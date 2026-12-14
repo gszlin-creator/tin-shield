@@ -21,6 +21,16 @@ try {
       route.fulfill({ path: resolve('playtest/Tin-Shield.html'), contentType: 'text/html' }),
     )
     await p.goto('https://kesh.test/')
+    await p.evaluate(async () => {
+      for (const selector of ['.part', '.badge']) {
+        const element = document.querySelector(selector)
+        const background = element && getComputedStyle(element).backgroundImage
+        if (!background?.startsWith('url("data:image/')) throw Error('Missing artwork ' + selector)
+        const image = new Image()
+        image.src = background.slice(5, -2)
+        await image.decode()
+      }
+    })
     const check = async (name) => {
       await p.evaluate(() => document.fonts.ready)
       const r = await p.evaluate(() => [

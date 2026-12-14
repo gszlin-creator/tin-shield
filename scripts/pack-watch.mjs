@@ -20,7 +20,8 @@ const images = new Map()
 const styles = read('dist/' + style[1]).replace(
   /url\(\/tin-shield\/([^)]+)\)/g,
   (_, file) => {
-    if (file.startsWith('assets/')) return 'url(' + embed(file) + ')'
+    // Large data URLs can exceed the browser's CSS custom property limit.
+    if (file.startsWith('assets/') || file.endsWith('.png')) return 'url(' + embed(file) + ')'
     if (!images.has(file)) images.set(file, '--atlas-' + images.size)
     return 'var(' + images.get(file) + ')'
   },
