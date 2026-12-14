@@ -2,15 +2,17 @@
 
 A solo idle RPG in Kesh. Your bald goblin takes the last shift at the guild. Train a class, gather and craft supplies, then take a rescue downstairs whenever you like.
 
-## First playable
+## Campaign build
 
 Run `npm ci` on Node 22, then `npm run dev`. Open [Tin Shield locally](http://127.0.0.1:5174/tin-shield/).
 
-- **Adventure** starts automatically. Training earns gold and class XP. The first two new patrols unlock after 5 and 15 wins. Choose **Bring Fen home** to pause training and play a short rescue.
-- **Classes** lets you switch freely at home. Warden has a stronger basic hit, Ranger triggers skills quickly and Mystic specialises in bursts. Each has its own XP, skill selection and specialisation. Unlock an alternate skill at level 3, a choice of two paths at level 5 and a permanent shared damage bonus at level 10.
-- **Trades** replaces the current activity. Mine ore, cut logs or fish. A bar takes two ore and one log. A meal takes two fish and one log. Eating it doubles class XP for ten wins. Processing stops when the next recipe cannot be paid.
-- **Gear** previews a head, coat and shield together. Equip one slot or a complete set. Fen and Saff each unlock a set. You can also earn the gear without playing the story by spending bars and combat gold.
-- **Journal** records the rescue and includes a confirmed reset. Saves live in the current browser under `tin-shield-solo-v1`. Idle progress settles for up to eight hours away. A rescue waits indefinitely at the current decision. Keep one tab open for a given save.
+- **Adventure** starts training at Wet stairs. Clear five rats to meet Fen. Use Map to revisit stages or turn on automatic travel. Choose boss fights manually.
+- **Hero** offers three classes, six advancements, three dual classes and four unlockable evolutions. Select skills in cast order. Change classes without losing XP.
+- **Trades** runs one activity at a time. Select a quantity to queue the inputs automatically. Change a tool through Gear and return to the same trade.
+- **Gear** previews combat equipment and profession tools. Temper or inscribe slots to carry bonuses across outfit changes.
+- **Guild** holds the bag, consumables, bestiary, badges and rescue log. Reset is under Log and requires confirmation.
+
+Saves use the existing tin-shield-solo-v1 browser key. The campaign migrates existing XP, inventory, rescues and gear on load. Use one tab per save. Up to eight hours settle on return. Interactive rescues suspend idle progress.
 
 ### Packaging and checks
 
@@ -20,4 +22,4 @@ Run `npm test`, `npm run lint` and `npm run playtest`. The last command requires
 
 ### Source
 
-The game entry is src/watch/main.ts. See [the playable design notes](docs/WATCH.md) for progression, art and rig details. [The initial pitch](docs/PROPOSAL.md) and its UI study are historical. This repository began as an independent [Guild Street snapshot](https://github.com/gszlin-creator/guild-street/tree/e32ae6aa6d36af4d7d748ab9b74367ef4044b94c). The older game, its tests, renderer and design documents remain as reference. No deployment automation is enabled.
+The game entry is src/watch/main.ts. See [the playable design notes](docs/WATCH.md) for progression, art and rig details. [The initial pitch](docs/PROPOSAL.md) and its UI study are historical. This repository began as an independent [Guild Street snapshot](https://github.com/gszlin-creator/guild-street/tree/e32ae6aa6d36af4d7d748ab9b74367ef4044b94c). The older game, its tests, renderer and design documents remain as reference. The published site uses a separate gh-pages branch.

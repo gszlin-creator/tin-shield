@@ -57,7 +57,7 @@ it('stops smithing at the last complete recipe and never spends a missing ingred
   settle(i, 10 * period)
   i.job = 4
   settle(i, 100 * period)
-  expect(i.bag).toEqual([0, 1, 0, 3, 0])
+  expect(i.bag.slice(0, 5)).toEqual([0, 1, 0, 3, 0])
   expect(i.job).toBe(-1)
 })
 it('limits double XP to funded wins and keeps gold unchanged', () => {

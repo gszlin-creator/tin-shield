@@ -1,0 +1,495 @@
+/* Keep labels off the painted lane, and ground units on the front paving. */
+.encounter,
+.encounter span,
+.spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.encounter {
+  background: #141b2a;
+  color: #ffe0a2;
+  padding: 9px 14px;
+  font-size: 0.94rem;
+  font-weight: 850;
+  border-bottom: 1px solid #916e44;
+}
+.encounter svg {
+  width: 16px;
+  height: 17px;
+}
+.encounter b {
+  color: #f8d3bf;
+  text-align: right;
+}
+.window .light {
+  background:
+    linear-gradient(90deg, #060a215e, transparent 26%, transparent 74%, #060a215e),
+    linear-gradient(#030e2744, transparent 70%, #06081c52);
+}
+.window .paint {
+  filter: brightness(0.82) saturate(0.94);
+}
+.green .paint,
+.bloom .paint,
+.root .paint {
+  background-image: url('/kesh/gardens.webp');
+  background-size: max(100cqw, 375cqh) max(80cqw, 300cqh);
+  background-position: 48% 0;
+}
+.bloom .paint {
+  background-position: 63% 50%;
+}
+.root .paint {
+  background-position: 58% 100%;
+}
+.ember .paint {
+  background-position: 85% 33.33%;
+  filter: sepia(0.4) saturate(1.6);
+}
+.way .paint {
+  background-image: url('/kesh/depths.webp');
+  background-position: 48% 100%;
+  background-size: max(100cqw, 300cqh) max(100cqw, 300cqh);
+}
+.enemy i.flora {
+  background-image: url('/kesh/blooms.webp');
+}
+.rig {
+  aspect-ratio: 40/41;
+  filter: drop-shadow(1px 2px 1px #100f1db0);
+}
+.rig svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.window .actor,
+.window .enemy {
+  bottom: 15%;
+  height: min(49cqh, 30cqw);
+}
+.window .actor {
+  left: 43%;
+}
+.battle .actor {
+  left: 25%;
+  height: min(45cqh, 26cqw);
+}
+.window .enemy {
+  left: 74%;
+  height: min(36cqh, 22cqw);
+}
+.window .boss {
+  height: min(61cqh, 35cqw);
+}
+.window .flying {
+  bottom: 28%;
+  animation: floaty 1.7s ease-in-out infinite;
+}
+.window .enemy i {
+  animation: breathe 2s steps(3) infinite;
+  transform-origin: 50% 100%;
+}
+.window .nod {
+  animation: nod 2s steps(2) infinite;
+}
+.implement {
+  transform-origin: 28px 29px;
+  animation: work 2s steps(7) infinite;
+}
+.work2 .implement,
+.work4 .implement,
+.work5 .implement {
+  animation-name: stir;
+}
+.strike .shield {
+  animation: push 0.6s steps(4);
+}
+.strike.role1 .actor {
+  animation: dash 0.62s steps(7);
+}
+.strike.role2 .actor {
+  animation: lift 0.65s steps(6);
+}
+.strike .enemy i {
+  animation: reply 0.95s steps(6);
+}
+.casting .actor {
+  filter: drop-shadow(0 0 7px var(--glow));
+}
+.vfx {
+  position: absolute;
+  width: 13cqh;
+  aspect-ratio: 1;
+  bottom: 32%;
+  left: 64%;
+  border: 4px solid var(--glow);
+  box-shadow:
+    0 0 10px var(--glow),
+    inset 0 0 8px var(--glow);
+  animation: cast 0.65s steps(6) both;
+  pointer-events: none;
+}
+.vfx.pulse,
+.vfx.renew,
+.vfx.bubble {
+  border-radius: 100%;
+}
+.vfx.renew,
+.vfx.barrier {
+  left: 20%;
+  bottom: 26%;
+  width: 21cqh;
+}
+.vfx.flare,
+.vfx.stun {
+  height: 4px;
+  width: 21cqh;
+  border: 0;
+  background: #ffdc82;
+  box-shadow:
+    0 9px var(--glow),
+    0 -9px var(--glow);
+}
+.vfx.burst {
+  box-shadow:
+    9px 9px #ffcb70,
+    -9px -9px #9af8ff;
+}
+.window[class*='work']:has(.implement) .vfx {
+  left: 55%;
+  bottom: 31%;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border: 0;
+  color: #ffc567;
+  box-shadow:
+    8px -12px currentColor,
+    -14px -5px currentColor,
+    18px 6px currentColor;
+  animation: craft 2s steps(8) infinite;
+}
+.window .vfx.leaves {
+  color: #aeef6c !important;
+}
+.window .vfx.splash {
+  color: #7edfff !important;
+}
+.window .vfx.bubble,
+.window .vfx.rune {
+  color: #eda0ff !important;
+}
+.window .vfx.steam {
+  color: #fff !important;
+}
+.hurt {
+  position: absolute;
+  top: 24%;
+  left: 19%;
+  font-weight: 950;
+  color: #ffa193;
+  animation: floaty 0.84s 0.6s both;
+  text-shadow: 1px 2px #2a0a26;
+}
+.window .hit {
+  top: 9%;
+  right: 9%;
+  font-size: 1rem;
+}
+@keyframes floaty {
+  50% {
+    translate: 0 -8px;
+  }
+}
+@keyframes nod {
+  50% {
+    transform: translateY(1px);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scaleY(0.96);
+  }
+}
+@keyframes work {
+  0%,
+  100% {
+    transform: rotate(8deg);
+  }
+  32% {
+    transform: rotate(-17deg);
+  }
+  50%,
+  62% {
+    transform: rotate(57deg);
+  }
+}
+@keyframes stir {
+  0%,
+  100% {
+    transform: rotate(22deg);
+  }
+  50% {
+    transform: translate(2px, -3px) rotate(-6deg);
+  }
+}
+@keyframes push {
+  50% {
+    transform: translate(3px, -2px);
+  }
+}
+@keyframes dash {
+  40% {
+    left: 50%;
+    bottom: 19%;
+  }
+}
+@keyframes lift {
+  45% {
+    bottom: 23%;
+  }
+}
+@keyframes reply {
+  30% {
+    translate: 2cqw 0;
+  }
+  72% {
+    translate: -9cqw 0;
+  }
+}
+@keyframes cast {
+  0% {
+    opacity: 0;
+    transform: translateX(-12cqw) scale(0.3);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6) rotate(135deg);
+  }
+}
+@keyframes craft {
+  0%,
+  47%,
+  100% {
+    opacity: 0;
+  }
+  49% {
+    opacity: 1;
+  }
+  90% {
+    transform: translate(10px, -24px) rotate(120deg);
+    opacity: 0;
+  }
+}
+.spread .pill {
+  flex: 0 0 auto;
+}
+.spread h1 {
+  margin: 3px 0;
+}
+.pairs,
+.jobGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.jobGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.jobGrid .pill {
+  padding: 8px 1px;
+  font-size: 0.84rem;
+}
+.jobGrid .badge,
+.sig {
+  width: 33px;
+  height: 33px;
+  margin: 0 auto 5px;
+  display: block;
+}
+.sig {
+  font-size: 25px;
+  color: #ffdc80;
+}
+section {
+  gap: 10px;
+  padding: 17px;
+  justify-content: flex-start;
+}
+section > .pill {
+  flex: none;
+}
+section .pill {
+  min-height: 40px;
+  min-width: 0;
+}
+section .action {
+  padding: 11px 14px;
+}
+section .result {
+  padding: 9px 12px;
+}
+.training small {
+  line-height: 1.18;
+}
+.training {
+  min-height: 68px;
+}
+@media (min-width: 851px) {
+  main {
+    grid-template-columns: 1.48fr minmax(390px, 1fr);
+  }
+  .stage {
+    align-self: start;
+    position: sticky;
+    top: 0;
+  }
+  .window {
+    flex: none;
+    height: clamp(300px, 31vw, 420px);
+  }
+  main {
+    overflow: clip;
+  }
+  section {
+    max-height: min(69vh, 710px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #806b54 #10182b;
+  }
+}
+@media (max-width: 850px) {
+  #app .window {
+    height: clamp(140px, 46vw, 290px);
+  }
+  #app main.compact .window {
+    height: clamp(96px, 30vw, 185px);
+  }
+  section {
+    gap: 8px;
+    padding: 12px;
+  }
+  .encounter {
+    font-size: 0.85rem;
+    padding: 6px 9px;
+  }
+  .training {
+    min-height: 58px;
+    padding: 7px 10px 10px;
+  }
+  .training b,
+  .training small {
+    font-size: 0.85rem;
+  }
+  .compact .encounter,
+  .compact .hit,
+  .compact .hurt {
+    display: none;
+  }
+  section .skill {
+    padding: 9px;
+  }
+  section .pill {
+    padding: 7px 4px;
+  }
+  section .action {
+    padding: 9px 12px;
+  }
+  section .eyebrow {
+    font-size: 0.74rem;
+  }
+  section h1 {
+    font-size: 1.6rem;
+  }
+  .jobGrid .pill {
+    font-size: 0.78rem;
+  }
+}
+@media (max-width: 370px) {
+  .jobGrid .pill {
+    font-size: 0.74rem;
+  }
+  section .pill {
+    font-size: 0.8rem;
+  }
+  .encounter {
+    font-size: 0.76rem;
+  }
+  section {
+    padding: 9px;
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .vfx {
+    display: none;
+  }
+}
+.jobGrid .sig {
+  display: grid;
+  place-items: center;
+  border: 1px solid #7e8488;
+  background: #273a54;
+  border-radius: 8px;
+}
+.jobGrid .sig svg {
+  stroke: #ffd795;
+}
+@media (min-width: 851px) {
+  .stage {
+    background: linear-gradient(#111b30, #0b1324);
+  }
+  .window {
+    height: clamp(280px, 29vw, 396px);
+  }
+}
+@media (max-width: 850px) {
+  .jobGrid .badge,
+  .jobGrid .sig {
+    width: 28px;
+    height: 28px;
+  }
+  .jobGrid .pill {
+    padding: 5px 0;
+  }
+  .jobGrid small {
+    font-size: 0.75rem;
+  }
+}
+.window.company .actor {
+  left: 30%;
+}
+.window.company .guest {
+  height: min(51cqh, 32cqw);
+}
+.window.work2 .vfx.splash {
+  bottom: 18%;
+  left: 62%;
+}
+.window.work0 .implement,
+.window.work1 .implement,
+.window.work3 .implement {
+  animation-timing-function: steps(9);
+}
+.window.work6 .vfx.rune {
+  transform: rotate(45deg);
+}
+.casting.role1 .vfx {
+  border-radius: 0 100% 0 100%;
+}
+.casting.role2 .vfx {
+  outline: 1px solid white;
+  outline-offset: 5px;
+}

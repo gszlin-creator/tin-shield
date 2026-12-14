@@ -371,12 +371,6 @@ section meter::-webkit-meter-optimum-value {
   .badge {
     width: 35px;
   }
-  #app:has(.jobs, .pill .badge) .window {
-    height: clamp(156px, 21svh, 245px);
-  }
-  #app:has(.jobs, .pill .badge) .window .hit {
-    display: none;
-  }
 }
 
 @media (max-width: 850px) {

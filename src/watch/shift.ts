@@ -31,16 +31,7 @@ export const foes = {
 }
 export type Enemy = keyof typeof foes
 export type Stage =
-  | 'inn'
-  | 'signal'
-  | 'fork'
-  | 'latch'
-  | 'fight'
-  | 'landing'
-  | 'fen'
-  | 'lamp'
-  | 'return'
-  | 'down'
+  'inn' | 'signal' | 'fork' | 'latch' | 'fight' | 'landing' | 'fen' | 'lamp' | 'return' | 'down'
 export interface Shift {
   stage: Stage
   kit: number
@@ -128,7 +119,11 @@ export interface Story {
   choices: Choice[]
 }
 type Choice = { label: string; hint: string; run: () => void }
-export function story(s: Shift, bonus = { guard: 0, health: 0, counter: kits[s.kit].power }): Story {
+export function story(
+  s: Shift,
+  bonus = { guard: 0, health: 0, counter: kits[s.kit].power },
+  channelOpen = true,
+): Story {
   const kit = { ...kits[s.kit], hp: kits[s.kit].hp + bonus.health, power: bonus.counter },
     enemy = foes[s.enemy]
   const choice = (label: string, hint: string, run: () => void) => ({ label, hint, run })
@@ -347,12 +342,14 @@ export function story(s: Shift, bonus = { guard: 0, health: 0, counter: kits[s.k
       return page(
         'Lower channel',
         'The second lamp',
-        s.light
-          ? s.rescued === 2
-            ? 'A new eel has nested by the channel lamp. Clear the water for the next watch.'
-            : 'An eel coils around a lantern. Something behind it scratches at the stone.'
-          : 'Your lamp goes out. Fen has marked a shortcut for next time.',
-        ...(s.light
+        !channelOpen
+          ? 'The Rat king holds the lower gate. Take Fen home and clear Bell vault.'
+          : s.light
+            ? s.rescued === 2
+              ? 'A new eel has nested by the channel lamp. Clear the water for the next watch.'
+              : 'An eel coils around a lantern. Something behind it scratches at the stone.'
+            : 'Your lamp goes out. Fen has marked a shortcut for next time.',
+        ...(s.light && channelOpen
           ? [
               choice('Follow the glow', 'Spend 1 light · Face a sump eel', () => {
                 s.light--
@@ -371,7 +368,7 @@ export function story(s: Shift, bonus = { guard: 0, health: 0, counter: kits[s.k
         s.rescued === 2
           ? 'Saff is asleep in your old pack. The Sunwarden regalia hangs on your peg.'
           : 'Fen lights the stair for every shift to come. His green mantle is yours. There’s still a light below.',
-        leave,
+        ...(channelOpen ? [leave] : []),
       )
   }
 }

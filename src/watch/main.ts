@@ -5,29 +5,57 @@ import './watch.css'
 import { atHome, foes, fresh, read, story } from './shift'
 import { rig, slots, pieces, effects, type Wear } from './rig'
 import {
-  access,
-  costs,
-  forge,
-  aInterval,
-  power,
-  jobs,
+  abilities,
+  effects as moves,
+  armour,
+  available,
+  changePath,
   classes,
-  makeIdle,
-  level,
-  rank,
+  costs,
+  evolutions,
+  forge,
+  gates,
+  gifts,
+  goods,
   hit,
-  skill,
-  perks,
-  supply,
+  hybridReady,
+  jobs,
+  level,
+  makeIdle,
+  mastery,
+  maxLife,
+  owns,
+  passives,
+  passiveLevel,
+  shortSites,
+  pay,
   period,
-  settle,
-  cap,
-  canWork,
+  perks,
+  plan,
+  rank,
+  regions,
+  resourceTips,
+  resources,
+  restore,
   routes,
+  schools,
+  settle,
+  sites,
+  skill,
+  specId,
+  startOrder,
+  stock,
+  supply,
+  threat,
+  traits,
+  travel,
   unlockedZone,
+  yieldCount,
   floor,
+  cap,
 } from './idle'
 import './idle.css'
+import './campaign.css'
 
 const app = document.querySelector<HTMLElement>('#app')!
 const key = 'tin-shield-solo-v1'
@@ -38,18 +66,26 @@ let s = fresh(),
 try {
   const data = JSON.parse(localStorage.getItem(key) || 'null')
   if (data?.idle && Array.isArray(data.idle.wear) && data.idle.time > 0) {
-    i = { ...makeIdle(), ...data.idle }
+    i = restore(data.idle)
     s = read(JSON.stringify(data.shift))
     mission = !!data.mission || !atHome(s)
   }
 } catch {
   saving = false
 }
-const tabs = ['Adventure', 'Classes', 'Trades', 'Gear', 'Journal']
+const tabs = ['Adventure', 'Hero', 'Trades', 'Gear', 'Guild']
 let tab = 0,
   slot = 0,
   preview: Wear = [...i.wear],
   selected = i.active
+let page = 0,
+  trade = 0,
+  site = i.tier,
+  tool = -1,
+  batch = 10,
+  map = false,
+  region = Math.floor(i.zone / 3),
+  guild = 0
 let message = ''
 let sound = false,
   audio: AudioContext | undefined
@@ -116,7 +152,9 @@ function advance() {
   settle(i, now)
   if (gap > 30000 && before.job !== -1) {
     const delta = i.bag
-      .map((v, x) => (v - before.bag[x] > 0 ? '+' + (v - before.bag[x]) + ' ' + jobs[x].makes : ''))
+      .map((v, x) =>
+        v - before.bag[x] > 0 ? '+' + (v - before.bag[x]) + ' ' + goods[Math.floor(x / 7)][x % 7] : '',
+      )
       .filter(Boolean)
     message =
       'While away · ' +
@@ -134,6 +172,35 @@ function advance() {
 advance()
 supply(s, i)
 save()
+function crop(n: number) {
+  const garden = [
+    [17, 17, 228, 211],
+    [258, 24, 244, 203],
+    [531, 10, 212, 225],
+    [23, 255, 220, 239],
+    [265, 274, 224, 220],
+    [504, 247, 264, 253],
+  ]
+  const row = n >> 2,
+    c = n % 4
+  const [x, y, w, h] =
+    n >= 16
+      ? garden[n - 16]
+      : [[0, 162, 317, 475][c], [0, 153, 302, 455][row], [162, 155, 158, 165][c], [148, 147, 151, 169][row]]
+  const W = n >= 16 ? 768 : 640,
+    H = n >= 16 ? 512 : 624
+  return (
+    'background-size:' +
+    (100 * W) / w +
+    '% ' +
+    (100 * H) / h +
+    '%;background-position:' +
+    (100 * x) / (W - w) +
+    '% ' +
+    (100 * y) / (H - h) +
+    '%'
+  )
+}
 function scene(effect: string) {
   const show = tab === 3,
     quest = mission && !show
@@ -141,11 +208,11 @@ function scene(effect: string) {
     fight = quest && s.stage === 'fight'
   const training = !quest && !show && i.job === 0
   const f = foes[s.enemy]
-  const target = [foes.rat, foes.mimic, foes.eel][(i.wins + 1) % 5 === 0 ? 2 : i.zone]
+  const target = routes[i.zone]
   const fen = quest && ((s.stage === 'fen' && !s.rescued) || (home && s.rescued))
   const pip = quest && ['signal', 'latch'].includes(s.stage)
   const cat = quest && ((home && s.rescued === 2) || (s.stage === 'lamp' && s.found === 2))
-  const room = show
+  let room = show
     ? 'forge'
     : !quest
       ? training
@@ -156,6 +223,13 @@ function scene(effect: string) {
         : ['landing', 'fen', 'lamp'].includes(s.stage) || (fight && s.enemy !== 'rat')
           ? 'sluice'
           : 'wet'
+  if (!show && !quest && i.job > 0 && i.job <= 3 && i.tier > 0)
+    room = [
+      ['mine', 'grove', 'quay'],
+      ['mine', 'grove', 'sluice'],
+      ['root', 'green', 'bloom'],
+      ['ember', 'root', 'way'],
+    ][i.tier][i.job - 1]
   const place = show
     ? 'Watch forge'
     : quest
@@ -163,13 +237,24 @@ function scene(effect: string) {
       : training
         ? routes[i.zone].name
         : jobs[i.job - 1]?.name || 'The Copper Kettle'
-  const targetName = fight ? f.name : target.name
-  return `<div class="window ${room} ${fight || training ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${effect}" role="img" aria-label="Goblin at ${place}">
- <div class="paint"></div><div class="light"></div>
- <div class="place">${icon('pin')}${place}</div>
- ${training && effect && i.damage ? '<span class="hit">' + (i.combo ? '' : skill(i).name + ' · ') + i.damage + '</span>' : ''}
- <div class="actor">${rig(show ? preview : i.wear)}</div>
- ${fight || training ? `<div class="enemy e${fight ? f.art : target.art}"><i></i></div><div class="foe">${targetName} · ${fight ? s.life : i.hp}/${fight ? f.hp : cap(i)} HP<meter min="0" max="${fight ? f.hp : cap(i)}" value="${fight ? s.life : i.hp}"></meter></div>` : ''}
+  const job = show ? tool : !quest ? i.job - 1 : -1
+  const art = fight ? f.art : target.art
+  const enemy = fight || training
+  const anim = training && effect && i.cast >= 0
+  const fx =
+    job >= 0
+      ? ['chips', 'leaves', 'splash', 'forgefire', 'steam', 'bubble', 'rune'][job]
+      : ['pulse', 'flare', 'barrier', 'stun', 'renew', 'burst'][i.cast]
+  const current = job >= 0 ? jobs[job].name : place
+  const movement = training && i.rest ? '' : effect
+  return `<div class="encounter"><span>${icon('pin')}${current}</span>${enemy ? `<b>${fight ? f.name : target.enemy} · ${fight ? s.life : i.hp}/${fight ? f.hp : cap(i)}</b>` : ''}</div>
+  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} ${anim ? 'casting' : ''}" style="--glow:${classes[i.active].hue}" role="img" aria-label="Goblin at ${current}">
+  <div class="paint"></div><div class="light"></div>
+  <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], i.active)}</div>
+  ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
+  ${training && effect && i.damage ? '<span class="hit">' + (anim ? abilities[i.active][i.cast] + ' · ' : '') + i.damage + '</span>' : ''}
+  ${anim || (!show && job >= 0) ? '<i class="vfx ' + fx + '"></i>' : ''}
+  ${training && effect && i.incoming ? '<span class="hurt">−' + i.incoming + '</span>' : ''}
  ${fen || pip ? '<i class="guest ' + (fen ? 'fen' : 'pip') + '"></i>' : ''}
  ${cat ? '<i class="cat"></i>' : ''}
  ${Array.from({ length: 13 }, (_, x) => '<b class="spark" style="left:' + ((x * 37) % 96) + '%;bottom:' + (12 + (x % 4) * 14) + '%;animation-delay:-' + x * 0.47 + 's"></b>').join('')}
@@ -179,7 +264,7 @@ function action(label: string, hint: string, id: string, primary = false) {
   return `<button class="action ${primary ? 'gold' : ''}" data-id="${id}"><span>${label}<small>${hint}</small></span>${icon('arrow')}</button>`
 }
 function adventure() {
-  const p = story(s, perks(i))
+  const p = story(s, perks(i), i.front >= 3)
   const label = atHome(s)
     ? s.stage === 'return'
       ? 'Homecoming'
@@ -214,229 +299,511 @@ function pill(id: string, name: string, active = false, disabled = false) {
 const group = (items: string[]) => '<div class="group">' + items.join('') + '</div>'
 const title = (label: string, heading: string) =>
   '<div class="eyebrow">' + label + '</div><h1>' + heading + '</h1>'
-function gear() {
-  const item = preview[slot],
-    unlocked = access(s, i)
-  const { bars: recipe, gold: cost } = costs[item]
-  const allowed = atHome(s)
-  const changed = i.wear[slot] !== item
+const line = (v: string) => '<small>' + v + '</small>'
+const info = (v: string) => '<div class="result">' + v + '</div>'
+const tierName = ['Worn', 'Bronze', 'Steel', 'Moonsteel', 'Star']
+function tools() {
+  const j = tool,
+    o = i.owned[j],
+    t = i.tools[j],
+    price = 35 * (o + 1) ** 2
   return (
-    title('Equipment · ' + slots[slot], pieces[slot][item]) +
-    group(slots.map((label, n) => pill('slot' + n, label, slot === n))) +
+    title('Trade gear · ' + jobs[j].name, tierName[t] + ' ' + jobs[j].tool) +
+    '<div class="jobGrid">' +
+    jobs.map((v, k) => pill('picktool' + k, v.tool, j === k)).join('') +
+    '</div>' +
+    (i.queue.length ? line('Finish or cancel the order to switch tools.') : '') +
+    info('Equipped · +' + t + ' output per cycle · ' + (500 + t * 500) + ' capacity') +
+    group(
+      tierName
+        .slice(0, o + 1)
+        .map((name, k) => pill('tool' + k, name, t === k, !atHome(s) || !!i.queue.length)),
+    ) +
+    (o < 4
+      ? action(
+          'Forge ' + tierName[o + 1] + ' ' + jobs[j].tool,
+          goods[o][3] + ' ' + i.bag[stock(3, o)] + '/5 · ' + price + ' gold · +1 output',
+          'improve',
+          true,
+        )
+      : info('Fully upgraded')) +
+    group([pill('returntrade', 'Back to ' + jobs[j].name), pill('battlekit', 'Combat gear')])
+  )
+}
+function gear() {
+  if (tool >= 0) return tools()
+  const item = preview[slot],
+    has = owns(s, i, slot, item),
+    cost = costs[item],
+    able = atHome(s),
+    p = i.plus[slot],
+    r = i.runes[slot]
+  const t = Math.min(3, Math.floor(p / 2))
+  const price = 25 * (p + 1) ** 2
+  return (
+    group([pill('battlekit', 'Combat', true), pill('tools', 'Trade gear')]) +
+    group(slots.map((label, n) => pill('slot' + n, label + (i.plus[n] ? ' +' + i.plus[n] : ''), slot === n))) +
     '<div class="rack">' +
     pieces[slot]
       .map((name, n) => {
         const look: Wear = [...preview]
         look[slot] = n
-        return `<button data-id="kit${n}" aria-label="Preview ${name}" aria-pressed="${n === item}">${rig(look)}${n === i.wear[slot] ? icon('check') : n > unlocked ? icon('lock') : ''}</button>`
+        return (
+          '<button data-id="kit' +
+          n +
+          '" aria-label="Preview ' +
+          name +
+          '" aria-pressed="' +
+          (n === item) +
+          '">' +
+          rig(look, i.form, -1, 0, i.active) +
+          (n === i.wear[slot] ? icon('check') : !owns(s, i, slot, n) ? icon('lock') : '') +
+          '</button>'
+        )
       })
       .join('') +
-    '</div><p>' +
-    effects[slot][item] +
-    '</p>' +
-    (!allowed
-      ? '<div class="result">Finish the rescue to change gear.</div>'
-      : !changed
-        ? '<div class="result">Equipped · Select another look to preview.</div>'
-        : item <= unlocked
-          ? action('Equip ' + pieces[slot][item], 'Only changes this slot', 'wear', true)
-          : '<div class="result">Free with ' +
-            (item === 1 ? 'Fen’s' : 'Saff’s') +
-            ' rescue, or craft the set.</div>' +
-            (i.bag[3] >= recipe && i.gold >= cost
-              ? action('Craft set', recipe + ' bars · ' + cost + ' gold', 'craft', true)
-              : action(
-                  'View trades',
-                  i.bag[3] + '/' + recipe + ' bars · ' + i.gold + '/' + cost + ' gold',
-                  'tab2',
-                ))) +
-    (allowed
-      ? group([
-          pill('revert', 'Clear preview', false, !preview.some((v, n) => v !== i.wear[n])),
-          pill('set', 'Equip full set', false, item > unlocked || i.wear.every((v) => v === item)),
-        ])
+    '</div>' +
+    '<b>' +
+    pieces[slot][item] +
+    '</b>' +
+    line(
+      effects[slot][item] +
+        ['', ' · +' + item + ' power & armour · +' + 8 * item + ' HP', ' · +' + item + ' power & armour'][slot],
+    ) +
+    (!able
+      ? info('Finish the rescue to change gear.')
+      : has
+        ? group([
+            pill('wear', i.wear[slot] === item ? 'Equipped' : 'Equip piece', false, i.wear[slot] === item),
+            pill('set', 'Equip set', false, !slots.every((_, k) => owns(s, i, k, item))),
+            pill('revert', 'Reset look'),
+          ])
+        : (item === 2 && i.front < 3
+            ? info('Defeat the Rat king to forge Sunwarden gear.')
+            : group([
+                pill(
+                  'piece',
+                  'Forge piece' +
+                    line(Math.ceil(cost.bars / 3) + ' bronze · ' + Math.ceil(cost.gold / 3) + 'g'),
+                ),
+                pill('craft', 'Forge set' + line(cost.bars + ' bronze · ' + cost.gold + 'g')),
+              ])) + line('Also earned by rescuing ' + (item === 1 ? 'Fen' : 'Saff'))) +
+    (able
+      ? '<b>Slot upgrades · kept on swap</b>' +
+        group([
+          pill(
+            'enhance',
+            'Temper +' + p + line(p === 8 ? 'Full' : 3 + p + ' ' + goods[t][3] + ' · ' + price + 'g'),
+            false,
+            p >= 8,
+          ),
+          pill(
+            'inscribe',
+            'Rune +' + r + line(r === 4 ? 'Full' : '2 ' + goods[r]?.[6] + ' · ' + 40 * (r + 1) + 'g'),
+            false,
+            r >= 4,
+          ),
+        ]) +
+        line(
+          [
+            'Per rank · +1 gold per win / +2 skill power',
+            'Per rank · +5 HP & 1 armour / +1 armour',
+            'Per rank · +2 power / +2 power',
+          ][slot],
+        ) +
+        pill('materials', 'Find materials')
       : '') +
     (mission ? pill('tab0', 'Back to rescue') : '')
   )
 }
 function classMenu() {
-  const c = classes[selected],
-    xp = i.xp[selected],
-    lv = rank(xp)
+  const a = selected,
+    c = classes[a],
+    xp = i.xp[a],
+    lv = rank(xp),
+    id = specId(i, a),
+    locked = !atHome(s)
+  const sub = group(['Class', 'Skills', 'Evolution'].map((n, k) => pill('hero' + k, n, page === k)))
+  if (page === 2)
+    return (
+      sub +
+      title('Bloodline · independent of class', evolutions[i.form]) +
+      evolutions
+        .map((name, k) =>
+          pill(
+            'form' + k,
+            name + line(traits[k] + (k ? ' · Clear ' + regions[k - 1] : '')),
+            i.form === k,
+            locked || i.front < k * 3,
+          ),
+        )
+        .join('')
+    )
+  const picker = group(
+    classes.map((j, k) => pill('class' + k, badge(k) + j.name + line('Lv ' + rank(i.xp[k])), a === k)),
+  )
+  if (page === 1)
+    return (
+      sub +
+      picker +
+      line('Tap in cast order · up to 3 skills. Tap again to remove.') +
+      '<div class="pairs">' +
+      abilities[a]
+        .map((name, k) => {
+          const pos = i.load[a].indexOf(k)
+          const move = skill({ ...i, active: a }, k)
+          return pill(
+            'skill' + k,
+            (pos >= 0 ? pos + 1 + '. ' : '') +
+              name +
+              line(
+                available(i, a, k)
+                  ? '+' + move.boost + ' / ' + move.interval + ' ' + resources[a] + ' · ' + moves[k]
+                  : k >= 4
+                    ? c.paths[k - 4]
+                    : 'Lv ' + [1, 3, 4, 7][k],
+              ),
+            pos >= 0,
+            locked || !available(i, a, k),
+          )
+        })
+        .join('') +
+      '</div><b>Passives · choose two</b><div class="pairs">' +
+      passives
+        .map((name, k) =>
+          pill(
+            'passive' + k,
+            name + line(gifts[k] + (lv < passiveLevel(a, k) ? ' · Lv ' + (k + 1) : '')),
+            i.passive[a].includes(k),
+            locked || lv < passiveLevel(a, k),
+          ),
+        )
+        .join('') +
+      '</div>'
+    )
+  const sample = { ...i, active: a }
   return (
-    title('Class mastery · Lv ' + lv, c.name) +
-    group(
-      classes.map((job, k) =>
-        pill('class' + k, badge(k) + job.name + '<small>Lv ' + rank(i.xp[k]) + '</small>', k === selected),
-      ),
-    ) +
-    '<div>' +
-    xp +
-    ' / ' +
-    floor(lv + 1) +
-    ' XP' +
-    meter(xp) +
-    '</div>' +
-    '<b>Auto skill</b>' +
-    group(
-      [c.skill, c.alt].map((name, n) =>
-        pill(
-          'skill' + n,
-          name +
-            '<small>' +
-            (n && lv < 3
-              ? 'Lv 3'
-              : '+' +
-                (power(selected, n === 1) + (selected === 2 && i.paths[selected] === 1 ? 12 : 0)) +
-                ' every ' +
-                (n ? 5 : aInterval(selected)) +
-                ' hits') +
-            '</small>',
-          n === i.skills[selected],
-          !atHome(s) || (!!n && lv < 3),
-        ),
-      ),
-    ) +
-    '<b>Specialise · Lv 5</b>' +
-    group(
-      c.paths.map((name, n) =>
-        pill(
-          'path' + n,
-          name + '<small>' + c.perks[n] + '</small>',
-          i.paths[selected] === n,
-          !atHome(s) || lv < 5,
-        ),
-      ),
-    ) +
-    '<small>' +
-    ['Warden · +2 per hit', 'Ranger · Fast skills', 'Mystic · Heavy bursts'][selected] +
-    '. Each Lv 10 class adds 1 damage to all classes.</small>' +
-    (!atHome(s)
-      ? '<div class="result">Finish the rescue to switch.</div>'
+    sub +
+    picker +
+    (locked
+      ? info('Finish the rescue to switch.')
       : action(
-          i.active === selected ? 'Train ' + c.name : 'Switch to ' + c.name,
-          'Start automatic combat · ' + routes[i.zone].name,
+          i.active === a ? 'Train ' + c.name : 'Switch to ' + c.name,
+          'Lv ' + lv + ' · ' + xp + ' / ' + floor(lv + 1) + ' XP · ' + routes[i.zone].name,
           'train',
           true,
-        ))
+        )) +
+    meter(xp) +
+    line(
+      maxLife(sample) +
+        ' HP · ' +
+        hit(sample) +
+        ' power · ' +
+        armour(sample) +
+        ' armour · ' +
+        (i.passive[a].includes(1) ? '1.2 hits' : '1 hit') +
+        ' / 2s · ' +
+        resourceTips[a],
+    ) +
+    '<b>Advancement ' +
+    (id < 0 ? '' : '· ' + c.paths[i.paths[a]] + ' Lv ' + rank(i.spec[id])) +
+    '</b>' +
+    (lv < 5 || i.front < 2 ? line('Guild trial · Reach class Lv 5 and clear Sluice walk.') : '') +
+    group(
+      c.paths.map((name, k) =>
+        pill(
+          'path' + k,
+          name + ' · ' + rank(i.spec[a * 2 + k]) + line(c.perks[k]),
+          i.paths[a] === k,
+          locked || lv < 5 || i.front < 2,
+        ),
+      ),
+    ) +
+    (id >= 0 ? meter(i.spec[id]) : '') +
+    line('Mastery · ' + mastery(i) + '/3 classes at Lv 10 · +1 shared power each') +
+    '<b>Dual classes · both paths Lv 5</b>' +
+    schools
+      .map((name, k) =>
+        pill(
+          'dual' + k,
+          name +
+            line(
+              [
+                'Bulwark + Oracle · heal 4 on cast',
+                'Vanguard + Pathfinder · evade alternate turns',
+                'Falconer + Invoker · +12 on cast',
+              ][k],
+            ),
+          i.hybrid === k,
+          locked || !hybridReady(sample, k) || a !== i.active,
+        ),
+      )
+      .join('')
   )
 }
-function quantity(j: number, count: number) {
-  const label = jobs[j].makes
-  return count + ' ' + (count === 1 ? label.replace(/s$/, '') : label)
-}
 function trades() {
+  const j = trade,
+    t = site,
+    job = jobs[j],
+    q = i.queue,
+    off = !atHome(s) || i.front < gates[t]
+  const recipe =
+    job.cost
+      .map((n, k) => (n ? n + ' ' + goods[t][k] : ''))
+      .filter(Boolean)
+      .join(' + ') || 'Gather'
+  const material = (k: number) => i.bag[stock(k, t)]
+  const orders = plan(i, j, t, batch)
   return (
-    title('Professions', 'Trades') +
-    '<div class="jobs">' +
+    group(shortSites.map((name, k) => pill('site' + k, name, site === k, i.front < gates[k]))) +
+    '<div class="jobGrid">' +
     jobs
-      .map((job, n) => {
-        const recipe = job.cost
-          .map((v, k) => (v ? quantity(k, v) : ''))
-          .filter(Boolean)
-          .join(' + ')
-        return `<button class="row" data-id="job${n}" aria-pressed="${i.job === n + 1}" ${!atHome(s) || !canWork(i, n) ? 'disabled' : ''}>${badge(n + 3)}<span>${job.name} · Lv ${rank(i.trade[n])}<small>${recipe || 'Gather'} → ${quantity(n, 1 + Math.floor(rank(i.trade[n]) / 5))}</small>${meter(i.trade[n])}</span><b>${i.bag[n]}<small>${job.makes}</small></b></button>`
-      })
+      .map((v, k) =>
+        pill(
+          'select' + k,
+          (k < 5 ? badge(k + 3) : '<i class="sig">' + icon(k === 5 ? 'oil' : 'star') + '</i>') +
+            (['Mine', 'Wood', 'Fish', 'Smith', 'Cook', 'Brew', 'Runes'][k] || v.name) +
+            line('Lv ' + rank(i.trade[k])),
+          k === j,
+        ),
+      )
       .join('') +
     '</div>' +
-    '<small>' +
-    (atHome(s)
-      ? 'Choose one trade to replace combat. Every five levels adds one item per cycle.'
-      : 'Trades pause during rescues.') +
-    '</small>' +
-    group([pill('tab3', 'Forge gear'), pill('meal', 'Eat · 10 wins ×2 XP', false, !i.bag[4] || !atHome(s))])
+    group([
+      pill('tools', tierName[i.tools[j]] + ' ' + job.tool + line('Change in Gear →')),
+      pill('bag', 'Stock · ' + material(j) + line(goods[t][j] + ' · View bag')),
+    ]) +
+    '<b>' +
+    job.name +
+    ' · ' +
+    recipe +
+    ' → ' +
+    yieldCount(i, j) +
+    ' ' +
+    goods[t][j] +
+    ' / 2s</b>' +
+    meter(i.trade[j]) +
+    (q.length ? info(q.map((o) => jobs[o.job].name + ' × ' + o.left).join(' → ')) : '') +
+    group([1, 10, 20, 50].map((n) => pill('amount' + n, '×' + n, n === batch))) +
+    (off
+      ? info('Trades pause during a rescue.')
+      : action(
+          (q.length ? 'Replace order · ' : 'Make ') + batch + ' ' + goods[t][j],
+          orders.map((o) => jobs[o.job].name + ' × ' + o.left).join(' → '),
+          'order',
+          true,
+        ) +
+        group([
+          pill('gather', j < 3 ? 'Gather until full' : 'Use available stock'),
+          pill('battlekit', 'Forge gear'),
+        ])) +
+    line(
+      sites[t] +
+        ' · Orders gather missing materials automatically. Lv 5 and 15 add one output each. Sites open after regions 1, 3 and 5.',
+    )
+  )
+}
+function bag() {
+  return (
+    group(shortSites.map((name, k) => pill('site' + k, name, site === k, i.front < gates[k]))) +
+    '<div class="pairs">' +
+    jobs
+      .map((j, k) => pill('stock' + k, goods[site][k] + ' · ' + i.bag[stock(k, site)] + line(j.name + ' →')))
+      .join('') +
+    '</div>' +
+    group([
+      pill(
+        'meal',
+        'Eat · ×2 XP' + line('10 wins · +' + (site + 1) * 3 + ' recovery'),
+        false,
+        !atHome(s) || !i.bag[stock(4, site)],
+      ),
+      pill(
+        'ward',
+        'Drink · resist' + line(10 * (site + 1) + ' wins · −6 damage'),
+        false,
+        !atHome(s) || !i.bag[stock(5, site)],
+      ),
+    ]) +
+    line(i.bonus + ' meal wins · ' + i.ward + ' protected wins remaining')
   )
 }
 function journal() {
+  const sub = group(['Guild', 'Bag', 'Log'].map((v, k) => pill('guild' + k, v, guild === k)))
+  if (guild === 1) return sub + bag()
+  if (guild === 2)
+    return (
+      sub +
+      title('Shift ' + (s.cleared + 1), 'Watch log') +
+      '<ol>' +
+      s.log.map((v) => '<li>' + esc(v) + '</li>').join('') +
+      '</ol>' +
+      line('Up to 8 hours away. Rescues wait for you. Sound is toggled in the header.') +
+      '<button class="link" data-id="reset">Start over</button>'
+    )
   return (
-    title('Shift ' + (s.cleared + 1), 'Journal') +
-    '<p>' +
-    (s.rescued === 2 || s.found === 2
-      ? 'Fen and Saff are safe.'
-      : 'Find Fen the lamp lighter, then trace the second light.') +
-    '</p>' +
-    '<ol>' +
-    s.log.map((line) => '<li>' + esc(line) + '</li>').join('') +
-    '</ol>' +
-    '<small>Automatic combat and trades continue for up to eight hours away. Story choices wait for you. Each rescue counter gains 1 damage every 3 class levels, up to 3.</small>' +
-    action(mission ? 'Resume rescue' : 'Return to adventure', story(s).place, 'tab0', true) +
-    '<button class="link" data-id="reset">Start over</button>'
+    sub +
+    title('Field journal · ' + i.front + '/18', 'Guild board') +
+    line(i.wins + ' victories · ' + i.losses + ' retreats · ' + s.rescued + '/2 rescued') +
+    (mission ? pill('tab0', 'Resume rescue') : contract()) +
+    regions
+      .map((v, k) =>
+        pill(
+          'claim' + k,
+          v +
+            line(
+              i.claims[k]
+                ? 'Badge earned'
+                : i.front >= 3 * k + 3
+                  ? 'Claim ' + (k + 1) * 100 + ' gold'
+                  : 'Defeat ' + routes[k * 3 + 2].enemy,
+            ),
+          !!i.claims[k],
+          !!i.claims[k] || i.front < 3 * k + 3,
+        ),
+      )
+      .join('') +
+    '<b>Bestiary · ' +
+    i.progress.filter(Boolean).length +
+    '/18</b>' +
+    line(routes.map((r, k) => (i.progress[k] ? r.enemy : '?')).join(' · '))
   )
+}
+function contract() {
+  const required = s.rescued ? 3 : 1
+  return i.front < required
+    ? pill('map', 'Clear ' + routes[required - 1].name + ' to find ' + (s.rescued ? 'Saff' : 'Fen'))
+    : action(
+        ['Bring Fen home', 'The second lamp', 'Night patrol'][s.rescued],
+        ['Lamplighter gear', 'Sunwarden gear', 'Replay the rescue'][s.rescued] + ' · Pauses work',
+        'quest',
+      )
 }
 function dashboard() {
   if (mission) return adventure() + (atHome(s) ? pill('back', 'Return to training') : '')
-  const ability = skill(i)
+  if (map)
+    return (
+      group([
+        pill('prev', '‹', false, !region),
+        pill('map', regions[region] + ' ×', true),
+        pill('next', '›', false, region === 5),
+      ]) +
+      routes
+        .slice(region * 3, region * 3 + 3)
+        .map((r, k) => {
+          const n = region * 3 + k
+          return pill(
+            'zone' + n,
+            (r.boss ? 'Boss · ' : '') +
+              r.name +
+              line(
+                r.enemy +
+                  ' · ' +
+                  r.hp +
+                  ' HP · ' +
+                  (i.progress[n] >= r.goal ? 'Cleared' : i.progress[n] + '/' + r.goal),
+              ),
+            n === i.zone,
+            n > unlockedZone(i),
+          )
+        })
+        .join('') +
+      pill('auto', 'Advance after clear · ' + (i.auto ? 'On' : 'Off') + line('Stops before bosses'), i.auto) +
+      line(
+        [
+          'Listen for a second lamp.',
+          'Break heavy armour with bursts.',
+          'Brace on turn three to stop tide healing.',
+          'Drink an antidote before venom surges.',
+          'Scorch pierces armour. Bring a tonic.',
+          'Silence drains resources unless protected.',
+        ][region],
+      )
+    )
+  const r = routes[i.zone],
+    a = skill(i),
+    m = threat(i),
+    next = i.progress[i.zone] >= r.goal && i.zone < 17
   return (
-    title('Solo adventure · ' + i.wins + ' wins', 'Drowned Cellars') +
-    group(
-      routes.map((r, n) =>
-        pill(
-          'zone' + n,
-          r.name +
-            '<small>' +
-            (n > unlockedZone(i) ? (n === 1 ? 5 : 15) + ' wins' : r.reward + ' gold') +
-            '</small>',
-          i.zone === n && i.job === 0,
-          n > unlockedZone(i),
-        ),
-      ),
+    '<div class="spread"><div>' +
+    title(
+      Math.floor(i.zone / 3) + 1 + '–' + ((i.zone % 3) + 1) + ' · ' + regions[Math.floor(i.zone / 3)],
+      r.name,
     ) +
+    '</div>' +
+    pill('map', 'Map') +
+    '</div>' +
+    (i.job !== 0 ? action('Resume combat', r.name + ' · ' + classes[i.active].name, 'resume', true) : '') +
     '<div class="skill">' +
     badge(i.active) +
     '<b>' +
-    ability.name +
-    '</b><small>' +
-    hit(i) +
-    ' damage per hit · +' +
-    ability.boost +
-    ' every ' +
-    ability.interval +
-    ' hits</small><div class="pips">' +
-    Array.from(
-      { length: ability.interval },
-      (_, n) => '<i class="' + (n < i.combo ? 'on' : '') + '"></i>',
-    ).join('') +
-    '</div></div>' +
-    (i.job !== 0
-      ? action('Resume combat', routes[i.zone].name + ' · ' + classes[i.active].name, 'resume', true)
-      : '') +
-    action(
-      s.rescued === 2 ? 'Night patrol' : s.rescued ? 'The second lamp' : 'Bring Fen home',
-      s.rescued === 2
-        ? 'Replay the rescue'
-        : 'Story quest · Unlock ' + (s.rescued ? 'Sunwarden' : 'Lamplighter') + ' gear',
-      'quest',
-      i.job === 0,
+    a.name +
+    ' · ' +
+    resources[i.active] +
+    ' ' +
+    i.charge +
+    '/' +
+    a.interval +
+    '</b>' +
+    line(
+      i.load[i.active].length === 1
+        ? hit(i) + ' power · +' + a.boost + ' every ' + a.interval + ' turns'
+        : i.load[i.active].map((n) => abilities[i.active][n]).join(' → '),
     ) +
-    '<small>Story pauses training. ' +
-    (i.bonus ? i.bonus + ' double XP wins left.' : 'Every fifth enemy has double HP.') +
-    '</small>'
+    '<div class="pips">' +
+    Array.from({ length: a.interval }, (_, k) => '<i class="' + (k < i.charge ? 'on' : '') + '"></i>').join(
+      '',
+    ) +
+    '</div></div>' +
+    (i.job === 0
+      ? group([
+          pill('brace', i.guard ? 'Braced' : 'Brace' + line('Block 15'), i.guard, !!i.rest || i.guard),
+          pill('rotation', m.label + line(m.power + ' raw · Skills →'), m.heavy),
+        ])
+      : '') +
+    (next
+      ? action(
+          (routes[i.zone + 1].boss ? 'Challenge ' : 'Travel to ') + routes[i.zone + 1].name,
+          routes[i.zone + 1].enemy + ' · ' + routes[i.zone + 1].hp + ' HP',
+          'zone' + (i.zone + 1),
+          true,
+        )
+      : info(
+          i.front === 18
+            ? 'The Way Hall is open'
+            : i.progress[i.zone] + ' / ' + r.goal + ' wins · ' + (r.boss ? 'Boss' : 'Clear to advance'),
+        )) +
+    contract() +
+    (i.bonus || i.ward ? line(i.bonus + ' double XP · ' + i.ward + ' protected wins') : '')
   )
 }
 function stats() {
   if (mission)
     return `<div class="stats"><span class="health">${icon('heart')} HP <b>${s.hp}/${[12, 10, 14][s.kit] + perks(i).health}</b></span><span>${icon('lamp')} Light <b>${s.light}</b></span><span>${icon('oil')} Oil <b>${s.oil}</b></span></div>`
-  return `<div class="training"><div><b>${i.job === -1 ? 'Resting' : i.job ? jobs[i.job - 1].name : 'Auto combat'}</b><small>${esc(i.last)}</small></div><button data-id="pause" ${i.job === -1 ? 'disabled' : ''}>${i.job === -1 ? 'Idle' : 'Pause'}</button><progress max="${period}" value="0"></progress></div>`
+  return `<div class="training"><div><b>${i.job === -1 ? 'Resting' : i.job ? jobs[i.job - 1].name : 'HP ' + i.life + '/' + maxLife(i) + ' · ' + classes[i.active].name}</b><small>${esc(i.last)}</small></div><button data-id="pause" ${i.job === -1 ? 'disabled' : ''}>${i.job === -1 ? 'Idle' : i.queue.length ? 'Cancel' : 'Pause'}</button><progress max="${period}" value="0"></progress></div>`
 }
 function header() {
   return `<div class="brand">${icon('crest')} Tin Shield</div><div class="profile">${classes[i.active].name} · Lv ${level(i)}${meter(i.xp[i.active])}</div><span class="money">${icon('coin')}${i.gold}</span><button class="audio" aria-label="Sound" aria-pressed="${sound}" data-id="sound">${icon(sound ? 'sound' : 'mute')}</button>`
 }
 function render(effect = '', auto = false) {
+  const scroll = app.querySelector('section')?.scrollTop
   const old = auto ? (document.activeElement as HTMLElement)?.dataset.id : undefined
   const notice = !saving ? 'Progress cannot be saved here.' : message
   app.innerHTML = `<header>${header()}</header>
  ${notice ? '<button class="notice" data-id="dismiss">' + esc(notice) + ' ×</button>' : ''}
- <main><div class="stage">${scene(effect)}${stats()}</div>
+ <main class="${tab ? 'compact' : ''}"><div class="stage">${scene(effect)}${stats()}</div>
  <section>${[dashboard, classMenu, trades, gear, journal][tab]()}</section></main>
  <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'hammer', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
+  if (scroll) app.querySelector('section')!.scrollTop = scroll
   if (old) app.querySelector<HTMLButtonElement>('[data-id="' + old + '"]')?.focus({ preventScroll: true })
 }
 app.addEventListener('click', (ev) => {
   const id = (ev.target as Element).closest('button')?.dataset.id
   if (!id) return
   advance()
+  const oldTab = tab
   let effect = ''
-  const n = Number(id.slice(-1)),
+  const n = Number(id.match(/\d+$/)?.[0]),
     home = atHome(s)
   message = ''
   if (id === 'sound') sound = !sound
@@ -446,12 +813,19 @@ app.addEventListener('click', (ev) => {
     i = makeIdle()
     mission = false
     preview = [...i.wear]
-    selected = slot = tab = 0
+    selected = slot = tab = site = trade = page = region = guild = 0
+    tool = -1
+    map = false
   } else if (id.startsWith('tab') || id === 'gear') {
+    tool = -1
+    page = 0
+    guild = 0
+    map = false
     tab = id === 'gear' ? 3 : n
     preview = [...i.wear]
     selected = i.active
   } else if (id === 'quest') {
+    tab = 0
     mission = true
     i.time = Date.now()
   } else if (id === 'back') {
@@ -460,8 +834,8 @@ app.addEventListener('click', (ev) => {
   } else if (id.startsWith('class')) selected = n
   else if (id.startsWith('slot')) slot = n
   else if (id.startsWith('kit')) preview[slot] = n
-  else if (id.startsWith('pick') && mission) {
-    const c = story(s, perks(i)).choices[n]
+  else if (id.startsWith('pick') && !id.startsWith('picktool') && mission) {
+    const c = story(s, perks(i), i.front >= 3).choices[n]
     effect =
       s.stage === 'signal'
         ? 'knocks'
@@ -473,68 +847,155 @@ app.addEventListener('click', (ev) => {
               : 'strike'
           : 'enter'
     c.run()
-    if (home !== atHome(s)) i.time = Date.now()
+  } else if (id === 'map') {
+    tab = 0
+    map = oldTab !== tab || !map
+    region = Math.floor(i.zone / 3)
+  } else if (id === 'prev') region--
+  else if (id === 'next') region++
+  else if (id === 'rotation') {
+    page = 1
+    tab = 1
+    selected = i.active
+  } else if (id.startsWith('hero')) page = n
+  else if (id.startsWith('guild')) guild = n
+  else if (id.startsWith('select')) trade = n
+  else if (id.startsWith('site')) site = n
+  else if (id.startsWith('amount')) batch = n
+  else if (id === 'tools') {
+    tool = trade
+    tab = 3
+    preview = [...i.wear]
+  } else if (id.startsWith('picktool')) tool = trade = n
+  else if (id === 'battlekit') {
+    tab = 3
+    tool = -1
+    preview = [...i.wear]
+  } else if (id === 'bag') {
+    tab = 4
+    guild = 1
+  } else if (id.startsWith('stock')) {
+    trade = n
+    tab = 2
+  } else if (id === 'materials' || id === 'returntrade') {
+    tab = 2
+    trade = id === 'materials' ? 3 : tool
+    tool = -1
+  } else if (id.startsWith('claim') && !i.claims[n] && i.front >= 3 * n + 3) {
+    i.gold += 100 * (n + 1)
+    i.claims[n] = 1
+    message = 'Guild badge earned'
   } else if (home) {
-    if (id === 'wear' && preview[slot] <= access(s, i)) {
-      i.wear[slot] = preview[slot]
+    const item = preview[slot]
+    const failed = 'Collect more materials or gold first.'
+    if (id === 'wear' && owns(s, i, slot, item)) {
+      i.wear[slot] = item
       preview = [...i.wear]
     }
-    if (id === 'set' && preview[slot] <= access(s, i)) {
-      i.wear = [preview[slot], preview[slot], preview[slot]]
+    if (id === 'set' && slots.every((_, k) => owns(s, i, k, item))) {
+      i.wear = [item, item, item]
       preview = [...i.wear]
     }
     if (id === 'revert') preview = [...i.wear]
-    if (id === 'craft') {
-      const item = preview[slot]
-      if (forge(s, i, item)) message = 'Set forged · All three pieces unlocked'
+    if (id === 'piece' || id === 'craft')
+      message = forge(s, i, item, id === 'piece' ? slot : undefined) ? 'Forged · ready to equip' : failed
+    if (id === 'enhance') {
+      const p = i.plus[slot]
+      if (p < 8 && pay(i, stock(3, Math.floor(p / 2)), 3 + p, 25 * (p + 1) ** 2)) i.plus[slot]++
+      else message = failed
     }
-    if (id.startsWith('skill')) {
-      i.skills[selected] = n
-      if (selected === i.active) i.combo = 0
+    if (id === 'inscribe') {
+      const r = i.runes[slot]
+      if (r < 4 && pay(i, stock(6, r), 2, 40 * (r + 1))) i.runes[slot]++
+      else message = failed
     }
-    if (id.startsWith('path')) i.paths[selected] = n
-    if (id === 'meal' && i.bag[4]) {
-      i.bag[4]--
+    if (id === 'improve') {
+      const o = i.owned[tool]
+      if (o < 4 && pay(i, stock(3, o), 5, 35 * (o + 1) ** 2)) {
+        i.tools[tool] = ++i.owned[tool]
+        message = 'Tool forged and equipped'
+      } else message = failed
+    }
+    if (id.startsWith('tool') && n <= i.owned[tool] && !i.queue.length) i.tools[tool] = n
+    if (id.startsWith('skill') || id.startsWith('passive')) {
+      const active = id.startsWith('skill'),
+        list = (active ? i.load : i.passive)[selected],
+        pos = list.indexOf(n)
+      if (pos >= 0) {
+        if (!active || list.length > 1) list.splice(pos, 1)
+        else message = 'Equip another skill first.'
+      } else if (list.length < (active ? 3 : 2)) list.push(n)
+      else message = 'Remove a selection first.'
+      if (selected === i.active) {
+        i.rotation = 0
+        i.charge = 0
+      }
+    }
+    if (id.startsWith('path')) {
+      changePath(i, selected, n)
+      message = 'Advanced · equip your new skill in Skills'
+    }
+    if (id.startsWith('dual')) i.hybrid = i.hybrid === n ? -1 : n
+    if (id.startsWith('form') && i.front >= n * 3) i.form = n
+    if (id === 'meal' && i.bag[stock(4, site)]) {
+      i.bag[stock(4, site)]--
       i.bonus += 10
-      message = 'Double XP for ' + i.bonus + ' victories'
+      i.meal = (site + 1) * 3
+      message = 'Double XP for ' + i.bonus + ' wins'
     }
-    if (id.startsWith('job') && canWork(i, n)) {
-      i.job = n + 1
-      i.time = Date.now()
-      i.last = jobs[n].name + ' started'
-      mission = false
+    if (id === 'ward' && i.bag[stock(5, site)]) {
+      i.bag[stock(5, site)]--
+      i.ward += 10 * (site + 1)
+      message = 'Protected for ' + i.ward + ' wins'
+    }
+    if (id === 'order' || id === 'gather') {
+      const orders = id === 'order' ? plan(i, trade, site, batch) : [{ job: trade, tier: site, left: Infinity }]
+      if (id === 'gather' && !jobs[trade].cost.every((v, k) => i.bag[stock(k, site)] >= v))
+        message = 'Choose Make to gather ingredients first.'
+      else {
+        startOrder(i, orders)
+        if (id === 'gather') i.queue = []
+        i.time = Date.now()
+        mission = false
+      }
     }
     if (id === 'pause') {
       i.job = -1
+      i.queue = []
       i.last = 'Choose a trade or resume combat.'
     }
+    if (id === 'auto') i.auto = !i.auto
+    if (id === 'brace') i.guard = true
     if (id === 'train' || id === 'resume' || id.startsWith('zone')) {
-      if (id === 'train') i.active = selected
-      if (id.startsWith('zone') && n !== i.zone) {
-        i.zone = n
-        i.hp = cap(i)
+      if (id === 'train' && selected !== i.active) {
+        i.active = selected
+        i.hybrid = -1
+        i.rotation = 0
+        i.charge = 0
       }
-      mission = false
+      travel(i, id.startsWith('zone') ? n : i.zone)
+      map = mission = false
       tab = 0
-      i.job = 0
       i.time = Date.now()
-      i.combo = 0
-      i.last = 'Training ' + classes[i.active].name
     }
   }
+  i.life = Math.min(maxLife(i), i.life)
   supply(s, i)
   chime(effect === 'knocks')
   save()
   render(effect)
   if (
+    tab !== oldTab ||
     id.startsWith('tab') ||
     id === 'quest' ||
     id === 'gear' ||
     id.startsWith('pick') ||
     id === 'train' ||
     id === 'resume'
-  )
+  ) {
     window.scrollTo(0, 0)
+    app.querySelector('section')!.scrollTop = 0
+  }
   if ((ev as MouseEvent).detail === 0) {
     const focus =
       app.querySelector<HTMLButtonElement>('[data-id="' + id + '"]:enabled') ??
@@ -553,9 +1014,7 @@ setInterval(() => {
   if (dt >= period && !app.querySelector('button:active')) {
     advance()
     save()
-    if (tab === 4) {
-      app.querySelector('header')!.innerHTML = header()
-    } else render(i.job === 0 && tab !== 3 ? 'strike' : '', true)
+    render(i.job === 0 && tab !== 3 ? 'strike' : '', true)
   }
   const bar = app.querySelector('progress')
   if (bar) bar.value = Date.now() - i.time
