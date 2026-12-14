@@ -56,10 +56,11 @@ import {
 } from './idle'
 import './idle.css'
 import './campaign.css'
+import { animatePanel } from './motion'
 import { framing, paintPanel } from './panel'
 
 const app = document.querySelector<HTMLElement>('#app')!
-void prepareAtlas().catch(() => {
+const atlas = prepareAtlas().catch(() => {
   // Keep the full painted sheet when canvas decoding is unavailable.
 })
 const key = 'tin-shield-solo-v1'
@@ -246,7 +247,7 @@ function scene(effect: string) {
   const current = job >= 0 ? jobs[job].name : place
   const movement = training && i.rest ? '' : effect
   return `<div class="encounter"><span>${icon('pin')}${current}</span>${enemy ? `<b>${fight ? f.name : target.enemy} · ${fight ? s.life : i.hp}/${fight ? f.hp : cap(i)}</b>` : ''}</div>
-  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} ${anim ? 'casting' : ''}" data-room="${room}" data-art="${art}" style="--glow:${classes[i.active].hue};${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
+  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} ${anim ? 'casting' : ''}" data-job="${job}" data-room="${room}" data-art="${art}" style="--glow:${classes[i.active].hue};${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
   <div class="paint"></div><div class="light"></div>
   <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], i.active)}</div>
   ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
@@ -794,6 +795,15 @@ function render(effect = '', auto = false) {
  <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'hammer', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
   const panel = app.querySelector<HTMLElement>('.window')!
   paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
+  const look = tab === 3 ? preview : i.wear
+  const grade = i.tools[Number(panel.dataset.job)] || 0
+  const role = i.active,
+    cast = mission ? -1 : i.cast,
+    form = i.form
+  void atlas.then((image) => {
+    if (image && panel.isConnected)
+      animatePanel(panel, image, look, form, grade, role, cast, Math.max(0, Date.now() - i.time) % period)
+  })
   if (scroll) app.querySelector('section')!.scrollTop = scroll
   if (old) app.querySelector<HTMLButtonElement>('[data-id="' + old + '"]')?.focus({ preventScroll: true })
 }
@@ -973,6 +983,7 @@ app.addEventListener('click', (ev) => {
         i.rotation = 0
         i.charge = 0
       }
+      effect = 'enter'
       travel(i, id.startsWith('zone') ? n : i.zone)
       map = mission = false
       tab = 0

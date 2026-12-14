@@ -14,7 +14,8 @@
     "sim:progress": "vite-node scripts/sim-progress.ts",
     "sim:campaign": "vite-node scripts/sim-campaign.ts",
     "arch:build": "vite-node scripts/arch/build.ts",
-    "pack": "npm run build && node scripts/pack-watch.mjs"
+    "pack": "npm run build && node scripts/pack-watch.mjs",
+    "playtest:motion": "node scripts/playtest-motion.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",

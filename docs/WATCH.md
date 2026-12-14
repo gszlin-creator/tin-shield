@@ -47,8 +47,34 @@ Trades displays the equipped work tool. Change opens that profession in Gear, wh
 
 Use Guild Street’s painted atlas strips and measured enemy gutters. Keep text off the painted lane. Place feet on the front paving with open space between actors. The stage contracts in management tabs. Avoid camera distortion and foreground blur.
 
-The goblin in src/watch/rig.ts uses the original painted atlas sampled to a 64-pixel-high grid. The battle sprite fills about 54% of the panel height in ordinary fights. Use Guild Street’s bestiary height ratios for enemies and pull back for tall bosses. The painter samples enemy and scenery atlases on a comparable pixel grid, with zoom anchored at the paving. Keep the sampling grid independent of the on-screen size. The body, head, hat, shield, class emblem and seven tools share fixed anchors. New equipment needs one layer. Use the existing colour ramps for highlights and deep plum outlines. Head motion, shield push and tool swings use separate groups. Warden lunges, Ranger dashes and Mystic rises. Six effect families combine with class colours for the 18 active skills. Trades reuse swing or stir movement plus material effects. Reduced motion disables the animations. The simulation never depends on rendering.
+### Character and equipment
 
-## Verification
+Use the painted goblin in `public/kesh/watch.png` at a density of 64 pixels per character cell. Keep the ear tips, eyes, scarf and boot soles readable. Ordinary fights use about 54% of the panel height for the visible character. Scale the entire lane back for larger enemies, keeping feet anchored to the paving. Use nearest-neighbour enlargement at every viewport.
 
-Run npm test and npm run playtest. The campaign tests simulate all three classes with staged gear and retries. These are balance fixtures, not estimates of wall-clock play time. The browser test starts from empty storage, advances the clock, rescues both characters, reloads in combat, advances a class and checks the trade, tool and inventory loop at four viewport sizes.
+The idle portrait and equipment rack use `src/watch/rig.ts`. The moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. Keep headwear, coat, shield, class and bloodline independently selectable. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change the metal accent. Show the same implement in Gear as in the work scene.
+
+### Motion and timing
+
+Author the hand and ankle targets in painted coordinates. The pelvis rests at (260, 640) and the ground is at y = 830. The elbow and knee solver in `animation/poses.ts` joins the targets. The scarf trails the shoulders. Pin the grip to the hand during the wind-up, contact and recovery. Register the work surface to the tool at impact. The canvas samples the pose down before scaling to the stage.
+
+| Action | Motion | Contact cue |
+| --- | --- | --- |
+| Travel | 16 frames over one second on entry | Alternate planted boots and swing the opposite arm |
+| Mining | Raise the two-handed pick, sink at the knees and pull free | Copper and sparks on frame 18 of 32, counting from zero |
+| Woodcutting | Draw back and chop twice | Chips over the block |
+| Fishing | Cast, wait, then reel in | Splash at the float |
+| Smithing | Two taps and a heavier blow | Sparks on the anvil |
+| Cooking | Slide, toss and catch | Food arcs above the pan |
+| Alchemy | Swirl, inspect and tip the flask | Green droplets |
+| Runecrafting | Set the chisel and cut three strokes | Violet sparks on the stone |
+| Warden | Brace, step into the bash and recover | Shield catches the rush before the counter |
+| Ranger | Longer strides and a quick return | Shield and free hand counterbalance the dash |
+| Mystic | Rise into the cast and settle | The hands lead the spell |
+
+Each class has a basic attack and six skill sequences. Keep the six existing effect families and class colours. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
+
+### Verification
+
+Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 gestures, the walking transition and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools and outfits in Gear.
+
+The campaign tests simulate all three classes with staged gear and retries. The browser playthrough starts from empty storage, advances the clock, rescues both characters, reloads in combat, advances a class and checks the trade, tool and inventory loop at four viewport sizes.

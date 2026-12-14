@@ -12,7 +12,7 @@ export const effects = [
   ['Reliable guard', '+1 damage on every third hit', '+2 counter damage'],
 ]
 export type Wear = [number, number, number]
-const frames = [
+export const frames = [
   {
     x: 24,
     left: 24,
@@ -82,6 +82,14 @@ const tools = [
 
 // Sample the painted Guild Street-style atlas once. All moving parts share the
 // same texel grid so changing outfit never changes the face or pose.
+export const palettes = [
+  [0, 0, 0],
+  [157, 186, 197],
+  [91, 205, 134],
+  [255, 123, 58],
+  [183, 149, 248],
+]
+
 export async function prepareAtlas() {
   const height = 64
   const probe = document.createElement('i')
@@ -104,13 +112,6 @@ export async function prepareAtlas() {
   ctx.globalAlpha = 0.42
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
   const base = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  const palettes = [
-    [0, 0, 0],
-    [157, 186, 197],
-    [91, 205, 134],
-    [255, 123, 58],
-    [183, 149, 248],
-  ]
   palettes.forEach(([r, g, b], form) => {
     const frame = ctx.createImageData(base.width, base.height)
     frame.data.set(base.data)
@@ -133,6 +134,7 @@ export async function prepareAtlas() {
     document.documentElement.style.setProperty('--watch' + form, 'url(' + canvas.toDataURL() + ')')
   })
   document.documentElement.classList.add('atlas-ready')
+  return image
 }
 export function rig([hat, coat, shield]: Wear, form = 0, job = -1, grade = 0, profession = -1) {
   const layer = (index: number, mask: number[][], part: string) => {
