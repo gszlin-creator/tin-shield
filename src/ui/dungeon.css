@@ -1,0 +1,271 @@
+/* Live dungeon window. Owned by src/ui/dungeon.ts. Frame colours follow the UI vars, with fallbacks. */
+
+.dungeon-dock[hidden] { display: none; }
+
+.dungeon-panel {
+  pointer-events: auto;
+  max-width: 560px;
+  margin: 0 auto;
+  border: 2px solid var(--edge, #0f0805);
+  border-radius: var(--radius, 6px);
+  background: var(--grain, none), var(--card-bg, linear-gradient(#3a2416, #2c1b10));
+  box-shadow: var(--bevel, none), var(--trim, none), var(--drop, none);
+  overflow: hidden;
+}
+.dungeon-panel[hidden] { display: none; }
+.dungeon-panel.flare { border-color: #e0583c; animation: dungeon-pulse 1.2s ease-in-out infinite; }
+@keyframes dungeon-pulse {
+  50% { box-shadow: 0 0 0 3px rgba(224, 88, 60, 0.45), 0 6px 18px rgba(0, 0, 0, 0.45); }
+}
+
+.dungeon-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 0;
+  background: var(--bar-bg, transparent);
+  color: var(--parchment, #f2dfb4);
+  font-family: var(--font-body, sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+}
+.dungeon-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dungeon-wave {
+  font-variant-numeric: tabular-nums;
+  color: var(--c-head, var(--brass, #e2a94b));
+}
+.dungeon-chevron { width: 12px; text-align: center; }
+
+.dungeon-view {
+  position: relative;
+  aspect-ratio: 2.4 / 1;
+  max-height: 24vh;
+  width: 100%;
+  background: #0a1416;
+  border-top: 2px solid var(--edge, #0f0805);
+  box-shadow: inset 0 0 0 1px var(--brass-lo, #8f5722);
+}
+.dungeon-panel.collapsed .dungeon-view { display: none; }
+/* A big boss grows the window (taller, so the camera pulls back and shows more of the room); other fights keep 2.4:1. */
+.dungeon-view { transition: aspect-ratio 0.6s ease, max-height 0.6s ease; }
+.dungeon-panel.boss:not(.collapsed) .dungeon-view { aspect-ratio: 1.55 / 1; max-height: 38vh; }
+.app.short .dungeon-panel.boss:not(.collapsed) .dungeon-view,
+.app.tiny .dungeon-panel.boss:not(.collapsed) .dungeon-view { aspect-ratio: 1.8 / 1; max-height: 31vh; }
+.street-pane .dungeon-view canvas.dungeon-canvas {
+  image-rendering: pixelated;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: auto;
+}
+.dungeon-view.no-gl::after {
+  content: 'The lamp light will not reach this far.';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted, #d2c6b4);
+  font-size: 14px;
+}
+
+.dungeon-caption {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  color: var(--text, #f7f1e6);
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.dungeon-panel.flare .dungeon-caption { color: var(--c-warn, #ffb4a0); }
+
+.dungeon-hp {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  max-width:calc(100% - 12px);
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  display: grid;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: rgba(8, 10, 24, 0.85);
+  pointer-events: none;
+}
+.dungeon-hero {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--text, #f7f1e6);
+  text-shadow: 0 1px 2px #000;
+}
+.dungeon-name { min-width: 0; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dungeon-track {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.dungeon-fill { display: block; height: 100%; background: #8ad46a; transition: width 0.4s ease; }
+.dungeon-hero.low .dungeon-fill { background: #e0583c; }
+.dungeon-hero.down { opacity: 0.45; }
+
+.dungeon-pick {
+  display: flex;
+  gap: 4px;
+  padding: 0 6px 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dungeon-pick[hidden] { display: none; }
+.dungeon-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 2px solid var(--edge, #0f0805);
+  border-radius: var(--radius, 6px);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: var(--trim, none);
+  color: var(--parchment, #f2dfb4);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+}
+.dungeon-tab.on {
+  background: linear-gradient(var(--brass-hi, #ffdc8e), var(--brass, #e2a94b));
+  color: var(--parchment-ink, #3a2212);
+  box-shadow: var(--bevel, none);
+}
+.dungeon-tab-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dungeon-tab-hint {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--parchment, #f2dfb4);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.dungeon-tab.flare { border-color: #e0583c; }
+.dungeon-tab.flare .dungeon-tab-hint { background: #c8402c; color: #fff; }
+.dungeon-tab.flare:not(.on) { animation: dungeon-pulse 1.2s ease-in-out infinite; }
+
+.dungeon-fade {
+  position: absolute;
+  inset: 0;
+  background: #050302;
+  opacity: 0;
+  pointer-events: none;
+}
+.dungeon-panel.boss .dungeon-caption {
+  color: var(--c-head, var(--brass-hi, #ffdc8e));
+  font-family: var(--font-body, sans-serif);
+  font-size: 14px;
+}
+
+.dungeon-bubble {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  max-width: 62%;
+  padding: 3px 8px;
+  border: 2px solid var(--edge, #0f0805);
+  border-radius: 8px;
+  background: var(--parchment, #f2dfb4);
+  color: var(--parchment-ink, #3a2212);
+  font-family: var(--font-body, sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  animation: dungeon-pop 0.18s ease-out;
+}
+.dungeon-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--parchment, #f2dfb4);
+}
+.dungeon-bubble[hidden] { display: none; }
+@keyframes dungeon-pop { from { transform: translate(-50%, -90%) scale(0.8); opacity: 0; } }
+
+/* Boss intro: letterbox bars and a name card. */
+.dungeon-view::before,
+.dungeon-view::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #000;
+  z-index: 1;
+  transition: height 0.35s ease;
+  pointer-events: none;
+}
+.dungeon-view::before { top: 0; }
+.dungeon-view::after { bottom: 0; }
+.dungeon-panel.intro .dungeon-view::before,
+.dungeon-panel.intro .dungeon-view::after { height: 14%; }
+.dungeon-intro {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  max-width: 55%;
+  padding: 5px 10px;
+  border-left: 3px solid var(--c-head, var(--brass, #e2a94b));
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.2));
+  color: var(--parchment, #f2dfb4);
+  opacity: 0;
+  transform: translate(12px, -50%);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+.dungeon-panel.intro .dungeon-intro { opacity: 1; transform: translate(0, -50%); }
+.dungeon-intro-name {
+  font-family: var(--font-body, sans-serif);
+  font-size: 16px;
+  color: var(--c-head, var(--brass-hi, #ffdc8e));
+  line-height: 1.1;
+}
+.dungeon-intro-line { font-size: 14px; line-height: 1.2; }
+.dungeon-panel.intro .dungeon-hp { opacity: 0; }
+.dungeon-panel.collapsed .west-view, .dungeon-view[hidden], .west-view[hidden] {display:none}
+.west-view progress {display:block;width:100%;height:6px;accent-color:#efbd64}
+.dungeon-hp:has(.dungeon-hero:only-child) {grid-template-columns:1fr}
+.dungeon-panel .dungeon-view .dungeon-caption {white-space:normal;bottom:2px;line-height:1.15;max-height:calc(2.3em + 4px);padding:2px 5px;border-radius:3px;background:#090f20e8}
+@media (prefers-reduced-motion:reduce) {
+  .dungeon-view {transition:none}
+}
+.west-travel .dungeon-title {white-space:normal;text-wrap:balance;line-height:1.15}

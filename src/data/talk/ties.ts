@@ -1,0 +1,56 @@
+import { lines, type TalkLine } from './dsl'
+
+/** Friends, close friends and light rivals. {friend} is the friend or rival in the party. */
+export const TIE_LINES: TalkLine[] = [
+  // Friends.
+  ...lines('clear', 'bond',
+    'Back to back with {friend}. My favourite way to stand.',
+    '{friend} and I have this down to a dance now. An ugly dance.',
+    'I knew where {friend} would be before they got there.',
+    'Nice one, {friend}. I owe you a drink. I owe you several.'),
+  ...lines('home', 'bond',
+    'Same table as {friend}, please. We have a lot of nonsense to go over.',
+    'I would go down again tomorrow if {friend} came too.',
+    '{friend} tells the story wrong. I will tell it right. Sit down.'),
+  ...lines('extraction', 'bond', 'I am not leaving without {friend}. Plan around that.', '{friend} is hurt and I am cross about it. Send help.'),
+  ...lines('supply', 'bond', '{friend} gave me the last of the bread. Send {ask} so I can give it back.'),
+  ...lines('retreat', 'bond', '{friend} said turn back, so we turned back. I trust that voice.'),
+  ...lines('cope', 'bond', 'No help? Then {friend} and I will manage. We usually do.'),
+  ...lines('boss', 'bond', '{friend}! We did it! Do not let go of me, my knees have stopped working.'),
+  ...lines('levelup', 'bond', 'Stronger. Good. Now I can keep up with {friend}.'),
+  ...lines('injured', 'bond', 'Do not look at me like that, {friend}. It is only a flesh wound. Mostly flesh.'),
+  ...lines('mourn', 'bond', 'I keep turning to say something to them.', 'We were going to grow old and complain together.'),
+
+  // Close friends.
+  ...lines('clear', 'close',
+    '{friend} and I do not even need to talk any more. We still do. Constantly.',
+    'Anything that wants {friend} goes through me first. It did. It regretted it.'),
+  ...lines('home', 'close', 'Wherever {friend} sits, that is my seat too.', 'If {friend} goes down again, I go down again. That is all.'),
+  ...lines('extraction', 'close', 'I will carry {friend} up every stair in Kesh if I have to. Rather not have to.'),
+
+  // Rivals: teasing and racing, never mean.
+  ...lines('clear', 'rival',
+    'That is three to me, {friend}. Keep up.',
+    'I got that one first. {friend} will say otherwise. {friend} is wrong.',
+    'Race you to the next landing, {friend}. Loser carries the lamp.',
+    'Did you see that, {friend}? Of course you did, you were busy missing.',
+    '{friend} counts the rats they hit. I count the ones they miss. My list is longer.',
+    'Fine, {friend}, that one was decent. Do not get used to me saying so.'),
+  ...lines('home', 'rival',
+    'Ask {friend} how many they got. Then ask me. Then you will know the truth.',
+    'Next run, {friend}. Next run I win properly.',
+    '{friend} owes me a drink. Or I owe them. We are still arguing about the rules.',
+    'I let {friend} win that one. Write it down that I said so.'),
+  ...lines('extraction', 'rival', 'Get us out, and do not tell {friend} I asked first.', '{friend} is fine, by the way. Not that I checked. I checked.'),
+  ...lines('supply', 'rival', 'Send {ask}. And do not give {friend} the bigger half.'),
+  ...lines('retreat', 'rival', 'We are leaving because {friend} looked tired. Not me. {friend}.'),
+  ...lines('cope', 'rival', 'No help? Good. Now we find out who is actually better, {friend}.'),
+  ...lines('boss', 'rival', 'That was my hit, {friend}. Everybody saw. Everybody, tell them.'),
+  ...lines('levelup', 'rival', 'One more level than {friend}. Finally, the world makes sense.', '{friend} is going to hate this. I love it.'),
+  ...lines('injured', 'rival', 'Do not laugh, {friend}. I can hear you not laughing.'),
+  ...lines('mourn', 'rival', 'Who am I supposed to beat now?', 'I never told them they were good. They were good.'),
+  ...lines('clear', 'rival arch:glory', 'The ballad will mention {friend}. In a footnote.'),
+  ...lines('clear', 'rival arch:greedy', 'You can have the glory, {friend}. I will have the purse.'),
+  ...lines('clear', 'rival arch:hothead', 'Stop hitting my rats, {friend}! Get your own rats!'),
+  ...lines('clear', 'rival arch:bold', 'First through the door again. Sorry, {friend}. Not sorry.'),
+]
