@@ -3,7 +3,7 @@ import '@fontsource-variable/bitter'
 import '@fontsource/pixelify-sans/latin-700.css'
 import './watch.css'
 import { atHome, foes, fresh, read, story } from './shift'
-import { rig, slots, pieces, effects, type Wear } from './rig'
+import { prepareAtlas, rig, slots, pieces, effects, type Wear } from './rig'
 import {
   abilities,
   effects as moves,
@@ -56,8 +56,12 @@ import {
 } from './idle'
 import './idle.css'
 import './campaign.css'
+import { framing, paintPanel } from './panel'
 
 const app = document.querySelector<HTMLElement>('#app')!
+void prepareAtlas().catch(() => {
+  // Keep the full painted sheet when canvas decoding is unavailable.
+})
 const key = 'tin-shield-solo-v1'
 let saving = true
 let s = fresh(),
@@ -212,24 +216,19 @@ function scene(effect: string) {
   const fen = quest && ((s.stage === 'fen' && !s.rescued) || (home && s.rescued))
   const pip = quest && ['signal', 'latch'].includes(s.stage)
   const cat = quest && ((home && s.rescued === 2) || (s.stage === 'lamp' && s.found === 2))
-  let room = show
-    ? 'forge'
-    : !quest
-      ? training
-        ? routes[i.zone].room
-        : jobs[i.job - 1]?.room || 'inn'
-      : home
-        ? 'inn'
-        : ['landing', 'fen', 'lamp'].includes(s.stage) || (fight && s.enemy !== 'rat')
-          ? 'sluice'
-          : 'wet'
-  if (!show && !quest && i.job > 0 && i.job <= 3 && i.tier > 0)
-    room = [
-      ['mine', 'grove', 'quay'],
-      ['mine', 'grove', 'sluice'],
-      ['root', 'green', 'bloom'],
-      ['ember', 'root', 'way'],
-    ][i.tier][i.job - 1]
+  const job = show ? tool : !quest ? i.job - 1 : -1
+  // The executing step owns the backdrop, including during multi-trade orders.
+  const room =
+    jobs[job]?.room ??
+    (show
+      ? 'forge'
+      : training
+        ? target.room
+        : !quest || home
+          ? 'inn'
+          : ['landing', 'fen', 'lamp'].includes(s.stage) || (fight && s.enemy !== 'rat')
+            ? 'sluice'
+            : 'wet')
   const place = show
     ? 'Watch forge'
     : quest
@@ -237,7 +236,6 @@ function scene(effect: string) {
       : training
         ? routes[i.zone].name
         : jobs[i.job - 1]?.name || 'The Copper Kettle'
-  const job = show ? tool : !quest ? i.job - 1 : -1
   const art = fight ? f.art : target.art
   const enemy = fight || training
   const anim = training && effect && i.cast >= 0
@@ -248,7 +246,7 @@ function scene(effect: string) {
   const current = job >= 0 ? jobs[job].name : place
   const movement = training && i.rest ? '' : effect
   return `<div class="encounter"><span>${icon('pin')}${current}</span>${enemy ? `<b>${fight ? f.name : target.enemy} · ${fight ? s.life : i.hp}/${fight ? f.hp : cap(i)}</b>` : ''}</div>
-  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} ${anim ? 'casting' : ''}" style="--glow:${classes[i.active].hue}" role="img" aria-label="Goblin at ${current}">
+  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} ${anim ? 'casting' : ''}" data-room="${room}" data-art="${art}" style="--glow:${classes[i.active].hue};${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
   <div class="paint"></div><div class="light"></div>
   <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], i.active)}</div>
   ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
@@ -794,6 +792,8 @@ function render(effect = '', auto = false) {
  <main class="${tab ? 'compact' : ''}"><div class="stage">${scene(effect)}${stats()}</div>
  <section>${[dashboard, classMenu, trades, gear, journal][tab]()}</section></main>
  <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'hammer', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
+  const panel = app.querySelector<HTMLElement>('.window')!
+  paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
   if (scroll) app.querySelector('section')!.scrollTop = scroll
   if (old) app.querySelector<HTMLButtonElement>('[data-id="' + old + '"]')?.focus({ preventScroll: true })
 }

@@ -28,6 +28,7 @@ try {
       await p.waitForTimeout(320)
     }
     await p.goto('https://kesh.test/')
+    await p.waitForSelector('.atlas-ready .rig .head')
     await p.evaluate(async () => {
       for (const selector of ['.paint', '.badge', '.enemy i']) {
         const element = document.querySelector(selector)
@@ -103,10 +104,16 @@ try {
     await go('order')
     await advance(4)
     await check('mine')
-    await advance(80)
+    assert.equal(await p.locator('.mine .implement').count(), 1)
+    await advance(38)
+    assert.equal(await p.locator('.timber .implement').count(), 1)
+    await advance(20)
+    assert.equal(await p.locator('.forge .implement').count(), 1)
+    await advance(22)
     assert.ok((await state()).idle.bag[3] >= 10)
     await go('select0')
     await go('tools')
+    assert.equal(await p.locator('.mine .implement').count(), 1)
     await go('improve')
     await go('returntrade')
     await check('trades')

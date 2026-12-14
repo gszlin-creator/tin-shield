@@ -31,11 +31,13 @@ Train any base class. The guild trial requires class level 5 and Sluice walk. Bo
 
 Select one to three skills in rotation order and up to two passives. Each move spends the indicated number of charges. The dual classes are Sanctum Knight, Briar Sentinel and Star Hunter. They grant healing, evasion and bonus cast damage respectively.
 
-The first four regions unlock Ironhide, Mosskin, Emberblood and Moonmarked. Evolution is reversible and independent of class. Tiny forehead and ear markings and a skin palette distinguish the forms. The original green goblin always remains available.
+The first four regions unlock Ironhide, Mosskin, Emberblood and Moonmarked. Evolution is reversible and independent of class. Skin palettes distinguish the forms. The original green goblin always remains available.
 
 ## Trades, equipment and the bag
 
 Select a site, trade and quantity. Make expands the recipe into an ordered list of gathering and processing cycles, crediting existing stock before ordering more. The plan guarantees at least the requested quantity when stock space allows. Tool yield and mastery can produce surplus. One order runs at a time. Replacing, cancelling or leaving the activity retains all completed output. The continuous mode uses available materials and stops on depletion or capacity.
+
+The active job determines the work scene, including during a queued order. The Gear tool preview uses that same scene. Mining, woodcutting, fishing and runecrafting use the four strips in trades.png. Smithing, cooking and alchemy use the forge, hearth and laboratory in workshops.webp.
 
 The quay, works, gardens and arch each have a separate inventory. Cooking feeds combat XP and recovery. Alchemy protects against surges. Smithing supplies tools and slot reinforcement. Runecrafting supplies slot inscriptions. The bag in Guild links back to each trade.
 
@@ -45,7 +47,7 @@ Trades displays the equipped work tool. Change opens that profession in Gear, wh
 
 Use Guild Street’s painted atlas strips and measured enemy gutters. Keep text off the painted lane. Place feet on the front paving with open space between actors. The stage contracts in management tabs. Avoid camera distortion and foreground blur.
 
-The goblin in src/watch/rig.ts is an original 40 × 41 grid. The body, head, hat, shield, class emblem and seven tools share fixed anchors. New equipment needs one layer. Use the existing colour ramps for highlights and deep plum outlines. Head motion, shield push and tool swings use separate groups. Warden lunges, Ranger dashes and Mystic rises. Six effect families combine with class colours for the 18 active skills. Trades reuse swing or stir movement plus material effects. Reduced motion disables the animations. The simulation never depends on rendering.
+The goblin in src/watch/rig.ts uses the original painted atlas sampled to a 64-pixel-high grid. The battle sprite fills about 54% of the panel height in ordinary fights. Use Guild Street’s bestiary height ratios for enemies and pull back for tall bosses. The painter samples enemy and scenery atlases on a comparable pixel grid, with zoom anchored at the paving. Keep the sampling grid independent of the on-screen size. The body, head, hat, shield, class emblem and seven tools share fixed anchors. New equipment needs one layer. Use the existing colour ramps for highlights and deep plum outlines. Head motion, shield push and tool swings use separate groups. Warden lunges, Ranger dashes and Mystic rises. Six effect families combine with class colours for the 18 active skills. Trades reuse swing or stir movement plus material effects. Reduced motion disables the animations. The simulation never depends on rendering.
 
 ## Verification
 

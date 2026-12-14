@@ -13,6 +13,7 @@
   position: absolute;
   inset: 0;
   background: url('/kesh/watch.png') no-repeat;
+  image-rendering: pixelated;
   background-size: 284.44444% 150.588235%;
 }
 .rack .rig {
@@ -27,20 +28,46 @@
     transform: translate(3%, -4%) rotate(-4deg);
   }
 }
-.mine .paint {
-  background-image: url('/kesh/roads.webp');
-  background-size: max(100cqw, 409cqh) max(100cqw, 409cqh);
-  background-position: 72% 66.66%;
+.mine .paint,
+.timber .paint,
+.pier .paint,
+.runes .paint {
+  background-image: url('/kesh/trades.png');
+  background-size: 406cqh 406cqh;
+  background-position: 45% 0.25%;
 }
-.grove .paint,
-.quay .paint {
+.timber .paint {
+  background-position: 33% 33.4%;
+}
+.pier .paint {
+  background-position: 39% 66.6%;
+}
+.runes .paint {
+  background-position: 46% 99.75%;
+}
+.grove .paint {
   background-image: url('/kesh/roads.webp');
   background-size: max(100cqw, 405cqh) max(100cqw, 405cqh);
   background-position: 50% 0;
 }
-.quay .paint {
-  background-image: url('/kesh/harbour.webp');
-  background-position: 47% 33.33%;
+/* Keep the floor visible when a compact panel crops into a half-width room. */
+.kitchen .paint,
+.forge .paint,
+.laboratory .paint {
+  background-size: max(203cqw, 406cqh) max(203cqw, 406cqh);
+  background-position: 99% calc(85cqh - max(43.2cqw, 86.4cqh));
+}
+.forge .paint,
+.laboratory .paint {
+  background-position-y: calc(85cqh - max(93.9cqw, 187.8cqh));
+}
+.laboratory .paint {
+  background-position-x: 1%;
+}
+.timber.work1 .actor,
+.mine.work0 .actor,
+.runes.work6 .actor {
+  left: 36%;
 }
 .vault .paint {
   background-image: url('/kesh/depths.webp');

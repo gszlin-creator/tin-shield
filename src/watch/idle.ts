@@ -135,7 +135,7 @@ export const routes = [
 export const jobs = ['Mining', 'Woodcutting', 'Fishing', 'Smithing', 'Cooking', 'Alchemy', 'Runecrafting'].map(
   (name, j) => ({
     name,
-    room: ['mine', 'grove', 'quay', 'forge', 'inn', 'bloom', 'vault'][j],
+    room: ['mine', 'timber', 'pier', 'forge', 'kitchen', 'laboratory', 'runes'][j],
     tool: ['Pick', 'Axe', 'Rod', 'Hammer', 'Pan', 'Flask', 'Chisel'][j],
     cost: [[], [], [], [2, 1], [0, 1, 2], [0, 2, 1], [1, 0, 0, 1]][j],
   }),

@@ -1,4 +1,4 @@
-// All sockets share a 40 × 41 local space. Eyes and boot soles register
+// All sockets share a 540 × 680 local space. Eyes and boot soles register
 // across sets. Each part owns its contour so mixing sets needs no new art.
 export const slots = ['Head', 'Coat', 'Shield']
 export const pieces = [
@@ -12,31 +12,63 @@ export const effects = [
   ['Reliable guard', '+1 damage on every third hit', '+2 counter damage'],
 ]
 export type Wear = [number, number, number]
-// One logical pixel per unit. Each layer moves around a joint in the same grid.
-const palettes = [
-  ['#486638', '#80ad43', '#badc59', '#f1f592'],
-  ['#46526e', '#779299', '#b4d2c2', '#e2efda'],
-  ['#235c4e', '#419861', '#7ad66d', '#d2ef99'],
-  ['#9b392c', '#e46332', '#ffab45', '#fff19a'],
-  ['#51417e', '#7864bb', '#ac9cf9', '#e5e7ff'],
+const frames = [
+  {
+    x: 24,
+    left: 24,
+    right: 505,
+    shield: [
+      [343, 367],
+      [352, 337],
+      [376, 303],
+      [412, 279],
+      [436, 278],
+      [475, 302],
+      [501, 368],
+      [500, 471],
+      [462, 509],
+      [424, 512],
+      [380, 491],
+      [350, 451],
+    ],
+  },
+  {
+    x: -466,
+    left: 19,
+    right: 525,
+    shield: [
+      [353, 319],
+      [407, 275],
+      [434, 242],
+      [519, 312],
+      [522, 428],
+      [490, 504],
+      [449, 567],
+      [428, 533],
+      [393, 487],
+      [361, 421],
+    ],
+  },
+  {
+    x: -987,
+    left: 8,
+    right: 540,
+    shield: [
+      [350, 299],
+      [409, 264],
+      [441, 237],
+      [467, 269],
+      [532, 299],
+      [533, 411],
+      [513, 481],
+      [443, 588],
+      [404, 532],
+      [366, 451],
+    ],
+  },
 ]
-const coats = [
-  ['#692924', '#a44b2d', '#de8140'],
-  ['#114446', '#227670', '#70c785'],
-  ['#372857', '#643d82', '#c0699a'],
-]
-const ink = '#201829'
-function pixels(x: number, y: number, rows: string[], colors: Record<string, string>) {
-  const paths: Record<string, string> = {}
-  rows.forEach((row, r) => {
-    for (let c = 0; c < row.length; c++) {
-      const color = colors[row[c]]
-      if (color) paths[color] = (paths[color] || '') + 'M' + (x + c) + ' ' + (y + r) + 'h1v1h-1Z'
-    }
-  })
-  return Object.entries(paths)
-    .map(([color, d]) => '<path fill="' + color + '" d="' + d + '"/>')
-    .join('')
+function polygon(coords: number[][]) {
+  return 'polygon(' + coords.map(([x, y]) => x / 5.4 + '% ' + y / 6.8 + '%').join(',') + ')'
 }
 const tools = [
   'M-7 1Q0 -5 7 1L2 0H-3Z',
@@ -47,201 +79,135 @@ const tools = [
   'M-2 -6H2V-2L5 2V5H-5V2L-2 -2Z',
   'M-2 1V-4L0 -8L2 -4V1Z',
 ]
+
+// Sample the painted Guild Street-style atlas once. All moving parts share the
+// same texel grid so changing outfit never changes the face or pose.
+export async function prepareAtlas() {
+  const height = 64
+  const probe = document.createElement('i')
+  probe.className = 'part'
+  probe.hidden = true
+  document.body.append(probe)
+  const image = new Image()
+  image.src = getComputedStyle(probe).backgroundImage.slice(5, -2)
+  probe.remove()
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round((image.width * height) / 680)
+  canvas.height = Math.round((image.height * height) / 680)
+  const ctx = canvas.getContext('2d')!
+  // Keep the crisp centre sample for eyes, clasps and trim, with an
+  // averaged sample underneath to tame speckling in the leather and cloth.
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  ctx.imageSmoothingEnabled = false
+  ctx.globalAlpha = 0.42
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  const base = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const palettes = [
+    [0, 0, 0],
+    [157, 186, 197],
+    [91, 205, 134],
+    [255, 123, 58],
+    [183, 149, 248],
+  ]
+  palettes.forEach(([r, g, b], form) => {
+    const frame = ctx.createImageData(base.width, base.height)
+    frame.data.set(base.data)
+    const d = frame.data
+    for (let k = 0; k < d.length; k += 4) {
+      if (d[k + 3] < 70) {
+        d[k + 3] = 0
+        continue
+      }
+      if (!form || Math.floor(k / 4 / canvas.width) > canvas.height * 0.41) continue
+      const strength = Math.min(
+        1,
+        Math.max(0, (d[k + 1] - d[k] + 55) / 20),
+        Math.max(0, (d[k + 1] - d[k + 2] - 6) / 35),
+      )
+      const light = d[k + 1] / 174
+      for (const [n, c] of [r, g, b].entries()) d[k + n] = d[k + n] * (1 - strength) + strength * light * c
+    }
+    ctx.putImageData(frame, 0, 0)
+    document.documentElement.style.setProperty('--watch' + form, 'url(' + canvas.toDataURL() + ')')
+  })
+  document.documentElement.classList.add('atlas-ready')
+}
 export function rig([hat, coat, shield]: Wear, form = 0, job = -1, grade = 0, profession = -1) {
-  const [s, m, l, h] = palettes[form],
-    [a, b, c] = coats[coat]
-  const gold = ['#a56c43', '#c18738', '#f0af39'][coat]
-  const p: Record<string, string> = {
-    x: ink,
-    s,
-    m,
-    l,
-    h,
-    a,
-    b,
-    c,
-    g: gold,
-    y: '#ffd05c',
-    w: '#fff3b7',
-    r: '#c43629',
-    o: '#ff7333',
-    d: '#752239',
-    t: '#69819c',
-    u: '#abc7cd',
+  const layer = (index: number, mask: number[][], part: string) => {
+    const f = frames[index]
+    return (
+      '<i class="part ' +
+      part +
+      '" style="background-position:' +
+      -f.x / 9.96 +
+      '% 45.93%;clip-path:' +
+      polygon(mask) +
+      '"></i>'
+    )
   }
-  const body = pixels(
-    5,
-    21,
+  const { left: l, right: r } = frames[coat]
+  const body = layer(
+    coat,
     [
-      '.......xxxxxxxxxxxx',
-      '......xrrrooorrdddx',
-      '.....xdrrrdddrrrdddx',
-      '...xxddxxggggggggggx',
-      '..xrrdxccxbccbbaccbx',
-      '.xrooxcbabxbbbaabbbax',
-      'xrrdxbbabaxgaabbggbbx',
-      'xddxssxaaxcbaaabbbabx',
-      'xxxmlmsxxgxxxxxxxxxgx',
-      '..xmmmsxabbaagyggabbx',
-      '...xxxxxaabbagwygbaax',
-      '......xbbbbaaaggbbbax',
-      '.....xcccbbaxxaabbcccx',
-      '.....xggggax..xaggggax',
-      '......xaaax....xaaaxx',
-      '.....xgggbx....xgggbx',
-      '.....xbccbbx...xabccbbx',
-      '.....xaaaaax...xaaaaaax',
-      '.....xxxxxxx...xxxxxxxx',
+      [l, 182],
+      [183, 182],
+      [231, 208],
+      [277, 214],
+      [331, 238],
+      [368, 245],
+      [398, 234],
+      [429, 265],
+      [420, 283],
+      [360, 315],
+      [351, 382],
+      [362, 444],
+      [391, 503],
+      [415, 543],
+      [r, 635],
+      [r, 680],
+      [l, 680],
     ],
-    p,
+    'body',
   )
-  const head = pixels(
-    1,
-    3,
+  const head = layer(
+    hat,
     [
-      '.............xxxxxxxxx',
-      '...........xxllhhhllllxx',
-      '..........xllhlllllllmlmx',
-      '.........xllhllllllmmmllmx',
-      'xx......xlhlllllmmmmmmmmmx.....xx',
-      'xlxxx...xllllllmmmlllllllmxxxxllx',
-      '.xllmxxxllllllmmmllllllllmmmmlmx',
-      '.xmlhlllllllmmmmmlmmmmmllmlsmmx',
-      '..xmddmmmllmmmmsxxxmmmlxmmddmx',
-      '...xmrrdsmmmmsxxwwyxxmmxxssmx',
-      '....xydrdsmmmsxwwyxxxmlxxxmx',
-      '....xyxssmmmmsxyyxxxsmlhlmxx',
-      '.....xysxmmmmmxxxxssmmlllhllx',
-      '.....xyxxssmmmmmmsmmmsxxmmmx',
-      '......xx.xsmmmwmmsxxxxxxxxx',
-      '..........xsmwxxxxxdrrrwwx',
-      '...........xssmmlllllmmmx',
-      '............xxssmmmmmssx',
-      '..............xxxxxxxxx',
+      [20, 0],
+      [527, 0],
+      [527, 250],
+      [400, 250],
+      [375, 262],
+      [330, 249],
+      [270, 222],
+      [220, 216],
+      [192, 193],
+      [20, 188],
     ],
-    p,
+    'head nod',
   )
-  const hood =
-    hat === 1
-      ? pixels(
-          8,
-          1,
-          [
-            '......xxxxxxxxxxx',
-            '....xxccccccccbbbxx',
-            '..xxcccbbbbbbbbbbabx',
-            '.xccbbbaaaggggggggggx',
-            'xcbbbaagyygggggggggggx',
-            'xbbaagggxxxxxxxxxxxxxx',
-            'xaagggxx',
-            'xgggxx',
-            'xxx',
-          ],
-          { ...p, a: '#10383d', b: '#216157', c: '#4fa281' },
-        )
-      : hat === 2
-        ? pixels(
-            9,
-            1,
-            [
-              '..........x.....x...x',
-              '.........xyx...xyx.xy',
-              '..xx.....xwyxxxwyxxyx',
-              '..xyx...xyyyygwwwygyx',
-              '...xyxxxggyyrroyyyygx',
-              '...xgyyyyggyrdryggggx',
-              '....xggggggyyyygxxxx',
-              '.....xxxxxxxxxxx',
-            ],
-            { ...p, g: '#be651d' },
-          )
-        : ''
-  const mark = [
-    '',
-    'M11 10h4v1h-2v2h-2ZM15 7h3v2h-3Z',
-    'M12 7V3h3v3h2V2h3v3h-2v3Z',
-    'M13 10V6h2V2h2v5h-2v3Z',
-    'M14 7h3v1h-2v2h2v1h-3Z',
-  ][form]
-  const disc = pixels(
-    20,
-    22,
-    [
-      '.....xxxxxxx',
-      '...xxwwyygggxx',
-      '..xwyuuutttgggx',
-      '.xwytuuttssstggx',
-      '.xytuutsssstttgx',
-      'xwytutsxgggxsttgx',
-      'xytutgxgywygxsstx',
-      'xytutxgywwyygxtgx',
-      'xgtutxgyyygggxtgx',
-      'xgtttsxgggggxstgx',
-      '.xgtsssxgggxsstx',
-      '.xggtsssstssstgx',
-      '..xggttttttgggx',
-      '...xxgggggggxx',
-      '.....xxxxxxx',
-    ],
-    {
-      ...p,
-      s: ['#364053', '#164539', '#5d2643'][shield],
-      t: ['#667589', '#328552', '#314080'][shield],
-      u: ['#b2c7c7', '#99d850', '#638adb'][shield],
-      g: ['#865139', '#ba8033', '#dd7627'][shield],
-    },
-  )
-  const trim = [
-    '',
-    'M22 29h3v2h2v2h-3v-2h-2ZM29 26v2h2v-3h2v4h-2v2h-2Z',
-    'M27 24h3v3h-3ZM27 32h3v3h-3ZM22 28h3v3h-3ZM32 28h3v3h-3Z',
-  ][shield]
-  const emblem = [
-    'M26 28h3v1h1v1h-1v1h-3v-1h-1v-1h1Z',
-    'M25 30h2v-2h2v-2h2v2h-2v2h-2v2h-2Z',
-    'M27 26h2v2h2v2h-2v2h-2v-2h-2v-2h2Z',
-  ][profession]
-  const metal = ['#b4c9d4', '#ef9a57', '#8ce8ce', '#d9b1ff', '#ffe17d'][grade]
-  const hand =
-    job >= 0
-      ? '<g class="implement"><path stroke="' +
-        ink +
-        '" stroke-width="4" d="M28 33l7 -12"/><path stroke="#cc8644" stroke-width="2" d="M28 33l7 -12"/><path transform="translate(35 21)" fill="' +
-        (job === 2 ? 'none' : metal) +
-        '" stroke="' +
-        (job === 2 ? metal : ink) +
-        '" d="' +
-        tools[job] +
-        '"/><path fill="' +
-        m +
-        '" stroke="' +
-        ink +
-        '" d="M24 26h7v5h-7Z"/></g>'
-      : '<g class="shield">' +
-        disc +
-        '<path fill="#ffe266" d="' +
-        trim +
-        '"/>' +
-        (emblem
-          ? '<path fill="' +
-            ['#b6eaff', '#97faaa', '#edbfff'][profession] +
-            '" stroke="#321d33" stroke-width=".6" d="' +
-            emblem +
-            '"/>'
-          : '') +
-        '</g>'
-  return (
-    '<div class="rig"><svg viewBox="0 0 40 41" shape-rendering="crispEdges" aria-hidden="true">' +
-    body +
-    '<g class="nod">' +
-    head +
-    hood +
-    '<path fill="' +
-    (form === 2 ? l : h) +
+  const metal = ['#adc6d9', '#f4a257', '#98ecd2', '#debaff', '#ffe896'][grade]
+  const tool =
+    '<svg viewBox="0 0 40 50" aria-hidden="true"><g class="implement" stroke="#251520" stroke-linejoin="round"><path stroke-width="3" d="M27 33l9 -13"/><path stroke="#b26f37" stroke-width="1.6" d="M27 33l9 -13"/><path transform="translate(36 20)" fill="' +
+    (job === 2 ? 'none' : metal) +
+    '" stroke="' +
+    (job === 2 ? metal : '#201724') +
     '" d="' +
-    mark +
-    '"/></g>' +
-    hand +
-    '</svg></div>'
+    tools[job] +
+    '"/><path fill="#733923" d="M23 24h6l2 2-1 4h-6z"/><path stroke="#df9451" d="M25 25h4m-3 2h4"/></g></svg>'
+  const guard = layer(shield, frames[shield].shield, 'shield')
+  return (
+    '<div class="rig form' +
+    form +
+    ' crest' +
+    profession +
+    '" style="--sheet:var(--watch' +
+    form +
+    ')">' +
+    body +
+    head +
+    (job >= 0 ? tool : guard) +
+    '</div>'
   )
 }

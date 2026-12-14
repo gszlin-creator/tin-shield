@@ -29,6 +29,8 @@
     linear-gradient(#030e2744, transparent 70%, #06081c52);
 }
 .window .paint {
+  transform-origin: 50% 84%;
+  transform: scale(var(--zoom));
   filter: brightness(0.82) saturate(0.94);
 }
 .green .paint,
@@ -57,7 +59,6 @@
   background-image: url('/kesh/blooms.webp');
 }
 .rig {
-  aspect-ratio: 40/41;
   filter: drop-shadow(1px 2px 1px #100f1db0);
 }
 .rig svg {
@@ -69,24 +70,21 @@
 .window .actor,
 .window .enemy {
   bottom: 15%;
-  height: min(49cqh, 30cqw);
+  height: calc(var(--hero) * min(100cqh, 58cqw));
 }
 .window .actor {
   left: 43%;
 }
 .battle .actor {
   left: 25%;
-  height: min(45cqh, 26cqw);
 }
 .window .enemy {
   left: 74%;
-  height: min(36cqh, 22cqw);
+  height: calc(var(--foe) * min(100cqh, 58cqw));
 }
-.window .boss {
-  height: min(61cqh, 35cqw);
-}
+
 .window .flying {
-  bottom: 28%;
+  bottom: 26%;
   animation: floaty 1.7s ease-in-out infinite;
 }
 .window .enemy i {
@@ -188,8 +186,8 @@
 }
 .hurt {
   position: absolute;
-  top: 24%;
-  left: 19%;
+  top: 6%;
+  left: 9%;
   font-weight: 950;
   color: #ffa193;
   animation: floaty 0.84s 0.6s both;
@@ -244,13 +242,13 @@
 }
 @keyframes dash {
   40% {
-    left: 50%;
+    left: 39%;
     bottom: 19%;
   }
 }
 @keyframes lift {
   45% {
-    bottom: 23%;
+    bottom: 21%;
   }
 }
 @keyframes reply {
@@ -258,7 +256,7 @@
     translate: 2cqw 0;
   }
   72% {
-    translate: -9cqw 0;
+    translate: -6cqw 0;
   }
 }
 @keyframes cast {
@@ -368,7 +366,7 @@ section .result {
 }
 @media (max-width: 850px) {
   #app .window {
-    height: clamp(140px, 46vw, 290px);
+    height: clamp(156px, 51vw, 300px);
   }
   #app main.compact .window {
     height: clamp(96px, 30vw, 185px);
@@ -492,4 +490,31 @@ section .result {
 .casting.role2 .vfx {
   outline: 1px solid white;
   outline-offset: 5px;
+}
+.rig .shield:after {
+  content: '';
+  position: absolute;
+  left: 79%;
+  top: 56%;
+  width: 4%;
+  aspect-ratio: 1;
+  background: #bbecff;
+  box-shadow: 0 0 3px #161323;
+  transform: rotate(45deg);
+}
+.crest1 .shield:after {
+  background: #9af799;
+  border-radius: 100% 0;
+}
+.crest2 .shield:after {
+  background: #dfbcff;
+  box-shadow: 0 0 5px #a57aff;
+  border-radius: 50%;
+}
+.rig svg {
+  position: relative;
+  z-index: 1;
+}
+.atlas-ready .rig .part {
+  background-image: var(--sheet);
 }
