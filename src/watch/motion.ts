@@ -1,5 +1,6 @@
+import { channel, inFlight } from './animation/channel'
 import { drawHero } from './animation/actor'
-import { bench, surface, sample, flash, ore, scale, floor, sparks } from './animation/pixels'
+import { targets, bench, surface, sample, flash, ore, scale, floor, sparks } from './animation/pixels'
 import { pose, axis, add, type Point, type Pose as Body } from './animation/poses'
 import { palettes, type Wear } from './rig'
 import { period } from './idle'
@@ -206,11 +207,27 @@ function workPose(job: number, f: number): Body {
   if (job === 0) return pose('mine', f)
   const [, lean, tilt, x, y] = interpolate(trades[job], (f * 100) / 32)
   const angle = [0, 31, 46, 34, 46, 11, 37][job] + tilt
+  const hand: Point = [
+    344 + x * 25 + lean * 5 + (job === 5 ? 92 : job === 3 ? 46 : 0),
+    [540, 503 + Math.max(0, lean) * 6, 540, 464, 540, 540, 448][job] + y * 30 + lean * 3,
+  ]
+  // Solve the grip backwards from the cutting edge as it reaches the work surface.
+  if (targets[job]) {
+    const [tx, ty] = targets[job]
+    const offset =
+      job === 6
+        ? axis(angle, 300)
+        : add(axis(angle, job === 1 ? 275 : 244), axis(angle + 90, job === 1 ? 135 : 92))
+    const distance = Math.min(...impacts[job].map((t) => Math.abs(f - Math.round(t * 0.32))))
+    const weight = Math.max(0, 1 - distance / 2)
+    hand[0] += weight * (260 + (tx - 42) / scale - offset[0] - hand[0])
+    hand[1] += weight * (830 + (ty - floor) / scale - offset[1] - hand[1])
+  }
   return {
     hips: [260 + lean * 4, 640 + lean * 3],
     lean,
     look: lean * 0.45,
-    hand: [344 + x * 25 + lean * 5, [540, 503, 540, 482, 540, 540, 448][job] + y * 30 + lean * 3],
+    hand,
     angle,
     near: [164, 780 - Math.max(0, lean) * 2],
     far: [374, 774],
@@ -221,8 +238,38 @@ function workPose(job: number, f: number): Body {
 function attackPose(role: number, cast: number, f: number): Body {
   if (!role && cast < 0) return pose('shield', f)
   const [, lean, angle, x, y] = interpolate(attacks[role][cast + 1], f * 2.5)
-  const reach = x * [14, 21, 9][role],
-    rise = role === 2 ? Math.min(0, y * 8) : 0
+  if (role === 1) {
+    const wind = Math.max(0, 1 - Math.abs(f - 6) / 6)
+    const follow = Math.max(0, Math.min(1, (f - 6) / 4, (39 - f) / 7))
+    const shift = follow * 54 - wind * 49 + x * 5
+    return {
+      hips: [260 + shift, 640 + wind * 34 + follow * 18 + lean],
+      lean: lean + 6 * follow - 7 * wind,
+      look: -3 * follow,
+      near: [165, 780 - 19 * follow],
+      far: [343 + 90 * follow, 774 - 38 * Math.sin(follow * Math.PI)],
+      hand: [282 - wind * 40 - follow * 90, 540 + 50 * follow + y * 7],
+      shield: [404 + shift + 123 * follow - 111 * wind, 552 - 78 * follow - 53 * wind + y * 4],
+      angle: angle - 30 * wind,
+      flutter: lean - 14 * follow,
+    }
+  }
+  if (role === 2) {
+    const lift = Math.max(0, Math.min(1, (f - 2) / 12, (39 - f) / 12))
+    return {
+      hips: [260 + lean * 2, 640 + 16 * Math.sin(f * 0.32) * lift],
+      lean: lean * 0.35 - lift * 5,
+      look: -8 * lift,
+      near: [165, 780],
+      far: [343, 774],
+      hand: [282 + lift * 85 + x * 8, 540 - lift * 90 + y * 6],
+      shield: [404 + lift * 67 + x * 5, 552 - lift * 267 + y * 4],
+      angle: angle - 34 * lift,
+      flutter: lean + lift * 11,
+    }
+  }
+  const reach = x * 14,
+    rise = 0
   return {
     hips: [260 + reach, 640 + lean * 3 + rise],
     lean,
@@ -260,6 +307,7 @@ export function animatePanel(
   role: number,
   cast: number,
   elapsed: number,
+  extras: Wear = [0, 0, 0],
 ) {
   const job = Number(panel.dataset.job),
     work = job >= 0
@@ -267,7 +315,8 @@ export function animatePanel(
   const guard = panel.classList.contains('guard')
   const combat = panel.classList.contains('battle') && (panel.classList.contains('strike') || guard)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!work && ((!walking && !combat) || reduced)) return
+  const resting = !work && ((!walking && !combat) || reduced)
+  if (resting && !extras.some(Boolean) && !panel.classList.contains('forge')) return
   const loop = work && !!panel.querySelector('.vfx') && !reduced
   const actor = panel.querySelector<HTMLElement>('.actor')!
   const enemy = panel.querySelector<HTMLElement>('.enemy')
@@ -276,6 +325,10 @@ export function animatePanel(
   const buffer = surface(384, 300),
     c = buffer.getContext('2d')!
   const mode = work ? 'mine' : walking ? 'walk' : 'shield'
+  const magic =
+    !resting && role && combat && !guard && enemy
+      ? channel(panel, actor, enemy, image, wear[2], role, cast)
+      : null
   const count = work ? 32 : walking ? 16 : guard ? 20 : 40
   const duration = work ? period : walking ? 1000 : guard ? 750 : !role && cast < 0 ? 1600 : 1050
   const start = performance.now() - (loop ? elapsed : 0)
@@ -292,23 +345,30 @@ export function animatePanel(
   function tick(now: number) {
     if (!panel.isConnected) return
     const step = Math.max(0, Math.floor(((now - start) * count) / duration))
-    if (!loop && !work && step >= count) {
+    if (!resting && !work && step >= count) {
       canvas.remove()
+      magic?.remove()
       panel.classList.remove('articulated')
       actor.style.removeProperty('translate')
       enemy?.style.removeProperty('translate')
+      if (extras.some(Boolean)) {
+        panel.classList.remove('strike', 'guard', 'enter', 'casting')
+        animatePanel(panel, image, wear, form, grade, role, cast, 0, extras)
+      }
       return
     }
-    const f = step % count
+    const f = resting ? (Math.floor((now - start) / 250) % 8) * 5 : step % count
     if (last !== f) {
       last = f
-      const p = work
-        ? workPose(job, f)
-        : walking
-          ? pose('walk', f)
-          : guard
-            ? pose('shield', f <= 11 ? f : Math.round(((20 - f) * 11) / 9))
-            : attackPose(role, cast, f)
+      const p = resting
+        ? pose('shield', 0)
+        : work
+          ? workPose(job, f)
+          : walking
+            ? pose('walk', f)
+            : guard
+              ? pose('shield', f <= 11 ? f : Math.round(((20 - f) * 11) / 9))
+              : attackPose(role, cast, f)
       let frame = cache.get(f)
       if (!frame) {
         c.clearRect(0, 0, 384, 300)
@@ -316,7 +376,20 @@ export function animatePanel(
         c.translate(126, 276)
         c.scale(3 * scale, 3 * scale)
         c.translate(-260, -830)
-        drawHero(c, image, mode, f, p, job, grade, wear, role)
+        if (resting) p.look = 2 * Math.sin((f * Math.PI) / 20)
+        drawHero(
+          c,
+          image,
+          resting ? 'shield' : mode,
+          f,
+          p,
+          job,
+          grade,
+          wear,
+          role,
+          !!magic && role === 1 && inFlight(f),
+          extras,
+        )
         c.restore()
         frame = sample(buffer, 128, 100)
         if (form) tint(frame.getContext('2d')!, form)
@@ -324,8 +397,15 @@ export function animatePanel(
       }
       ctx.clearRect(0, 0, 160, 112)
       if (job === 0) ore(ctx, ...rock)
-      if ([1, 3, 6].includes(job)) bench(ctx, job)
+      if (targets[job]) bench(ctx, job)
       ctx.drawImage(frame, 0, 5)
+      if (loop && job === 2) {
+        const x = Math.round(42 + (p.hand[0] + axis(p.angle, 473)[0] + 40 - 260) * scale)
+        const ripple = 3 + (f % 8)
+        ctx.fillStyle = '#7ed7ff'
+        ctx.fillRect(x - ripple, 95, 4, 1)
+        ctx.fillRect(x + ripple - 3, 95, 4, 1)
+      }
       if (loop && job === 4 && f >= 14 && f <= 23) {
         const t = (f - 14) / 9
         ctx.fillStyle = '#ffcc54'
@@ -336,17 +416,15 @@ export function animatePanel(
           const age = f - Math.round(t * 0.32)
           if (age < 0 || age >= 9) continue
           const origin = workPose(job, f - age)
-          const end = add(origin.hand, axis(origin.angle, [0, 300, 400, 260, 260, 240, 280][job]))
+          const end = add(origin.hand, axis(origin.angle, job === 2 ? 473 : job === 4 ? 263 : 240))
+          if (job === 2) end[0] += 40
           const [x, y] =
             job === 0
               ? rock
-              : job === 1
-                ? [87, 84]
-                : job === 3
-                  ? [87, 82]
-                  : job === 6
-                    ? [74, 87]
-                    : [Math.round(42 + (end[0] - 260) * scale), Math.round(floor + (end[1] - 830) * scale)]
+              : (targets[job] ?? [
+                  Math.round(42 + (end[0] - 260) * scale),
+                  Math.round(floor + (end[1] - 830) * scale),
+                ])
           flash(
             ctx,
             x,
@@ -364,8 +442,15 @@ export function animatePanel(
           )
         }
       }
-      if (walking) actor.style.translate = (((f - 15) * 24 * scale) / 64) * 125 + '% 0'
-      if (combat && enemy) {
+      if (!role && combat && !resting && (cast === 2 || cast === 4)) {
+        const effect = panel.querySelector<HTMLElement>('.vfx')
+        if (effect)
+          effect.style.left =
+            actor.offsetLeft + parseFloat(actor.style.translate || '0') - effect.offsetWidth / 2 + 'px'
+      }
+      if (!resting && walking) actor.style.translate = (((f - 15) * 24 * scale) / 64) * 125 + '% 0'
+      if (magic) magic.draw(p, f)
+      else if (!resting && combat && enemy) {
         const unit = actor.offsetHeight / 64
         const gap = enemy.offsetLeft - actor.offsetLeft - enemy.offsetWidth * 0.4
         const edge = (p.shield[0] + 80 - 260) * scale
@@ -379,12 +464,17 @@ export function animatePanel(
             : Math.min(1, f / 10, (39 - f) / 14)
         actor.style.translate = approach * drive + 'px 0'
         enemy.style.translate = -approach * brace + 'px 0'
-        if (bash || guard) flash(ctx, 67, 70, f - 11, ['#cceeff', '#fffef0', '#68adfc'])
+        if (bash || guard)
+          flash(ctx, Math.round(42 + edge), Math.round(floor + (p.shield[1] - 830) * scale), f - 11, [
+            '#cceeff',
+            '#fffef0',
+            '#68adfc',
+          ])
         if (bash && !guard) flash(ctx, 94, 72, f - 24, sparks)
       }
       canvas.dataset.frame = String(f)
     }
-    if (loop || !work) requestAnimationFrame(tick)
+    if (!reduced && (loop || !work)) requestAnimationFrame(tick)
   }
   tick(performance.now())
 }

@@ -1,0 +1,113 @@
+import { frames } from '../rig'
+import { scale, surface, sample } from './pixels'
+import type { Pose } from './poses'
+
+// Sample the equipped shield independently so it can leave the hand and return.
+function shieldSprite(image: HTMLImageElement, index: number) {
+  const sheet = surface(108, 108),
+    c = sheet.getContext('2d')!
+  const frame = frames[index]
+  c.translate(54, 54)
+  c.scale(scale * 3, scale * 3)
+  c.translate(-430, -390)
+  c.beginPath()
+  for (const [x, y] of frame.shield) c.lineTo(x, y)
+  c.clip()
+  c.drawImage(image, frame.x, -158)
+  return sample(sheet, 36, 36)
+}
+
+export function inFlight(f: number) {
+  return f >= 10 && f < 33
+}
+
+export function channel(
+  panel: HTMLElement,
+  actor: HTMLElement,
+  enemy: HTMLElement,
+  image: HTMLImageElement,
+  shield: number,
+  role: number,
+  cast: number,
+) {
+  const layer = surface(1, 1),
+    ctx = layer.getContext('2d')!
+  layer.className = 'channel'
+  panel.append(layer)
+  const disc = role === 1 ? shieldSprite(image, shield) : null
+  const color = disc ? '#81e79e' : '#c89afa'
+  function dot(x: number, y: number, r: number, fill: string) {
+    ctx.fillStyle = fill
+    ctx.fillRect(Math.round(x) - r, Math.round(y) - r, r * 2 + 1, r * 2 + 1)
+  }
+  function star(x: number, y: number, size: number) {
+    for (let n = -size; n <= size; n++) {
+      dot(x + n, y, 0, color)
+      dot(x, y + n, 0, color)
+    }
+    dot(x, y, 1, '#fff6bd')
+  }
+  function draw(p: Pose, f: number) {
+    const unit = actor.offsetHeight / 64
+    if (!unit) return
+    const width = Math.round(panel.clientWidth / unit),
+      height = Math.round(panel.clientHeight / unit)
+    if (layer.width !== width || layer.height !== height) {
+      layer.width = width
+      layer.height = height
+    }
+    ctx.clearRect(0, 0, width, height)
+    ctx.imageSmoothingEnabled = false
+    const x = actor.offsetLeft / unit + (p.shield[0] - 260) * scale
+    const y = (actor.offsetTop + actor.offsetHeight) / unit + (p.shield[1] - 830) * scale
+    const target = (enemy.offsetLeft - enemy.offsetWidth * 0.31) / unit
+    const high = (enemy.offsetTop + enemy.offsetHeight * 0.53) / unit
+    const defensive = cast === 2 || cast === 4
+    if (disc) {
+      if (!inFlight(f)) return
+      const trajectory = (frame: number) => {
+        const t = Math.max(0, Math.min(1, (frame - 10) / 22))
+        const reach = Math.sin(Math.PI * t) * (cast === 3 ? 1 - 0.36 * Math.abs(Math.sin(2 * Math.PI * t)) : 1)
+        const arc = [-9, -13, -5, 7, -6, 5, -17][cast + 1]
+        return [x + (target - x) * reach, y + (high - y) * reach + Math.sin(t * Math.PI * 2) * arc]
+      }
+      for (let n = 5; n > 0; n--) {
+        const [a, b] = trajectory(f - n * 0.6)
+        dot(a, b, n < 3 ? 1 : 0, n < 3 ? color : '#4e9888')
+      }
+      const [a, b] = trajectory(f)
+      ctx.save()
+      ctx.translate(Math.round(a), Math.round(b))
+      ctx.rotate(((f - 10) * Math.PI) / 3.67)
+      ctx.drawImage(disc, -18, -18)
+      ctx.restore()
+      if (Math.abs(f - 21) <= 2) star(a + 6, b, 6 - Math.abs(f - 21) * 2)
+    } else {
+      if (f < 5 || f > 34) return
+      const power = Math.min(1, (f - 5) / 9, (34 - f) / 8)
+      for (let n = 0; n < 24; n++) {
+        const angle = f * 0.13 + (n * Math.PI) / 12
+        dot(
+          x + Math.cos(angle) * 16 * power,
+          y + Math.sin(angle) * 16 * power,
+          n % 6 ? 0 : 1,
+          n % 6 ? color : '#fff4b4',
+        )
+      }
+      star(x, y, Math.round(6 * power))
+      if (f >= 16 && f <= 29) {
+        const t = Math.min(1, (f - 16) / 9)
+        const tx = defensive ? actor.offsetLeft / unit : target
+        const ty = defensive ? actor.offsetTop / unit + 35 : high
+        for (let n = 0; n < 7; n++) {
+          const u = Math.max(0, t - n * 0.047)
+          const a = x + (tx - x) * u,
+            b = y + (ty - y) * u - Math.sin(Math.PI * u) * (cast === 0 ? 18 : 7)
+          if (n === 0) star(a, b, 4 + Math.max(0, f - 24))
+          else dot(a, b, n < 4 ? 1 : 0, color)
+        }
+      }
+    }
+  }
+  return { draw, remove: () => layer.remove() }
+}

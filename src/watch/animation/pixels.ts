@@ -87,11 +87,11 @@ const sparks = ['#fff8b9', '#ffad33', '#e46a20', '#ffec94']
 export { surface, sample, shadow, flash, ore, scale, floor, sparks }
 
 // Small work surfaces share the actor's pixel grid. The top centre is the contact point.
+export const targets: Record<number, [number, number]> = { 1: [87, 84], 3: [87, 82], 6: [74, 87] }
 export function bench(ctx: CanvasRenderingContext2D, job: number) {
   const wood = job === 1,
     rune = job === 6
-  const x = rune ? 74 : 87,
-    y = rune ? 87 : wood ? 84 : 82
+  const [x, y] = targets[job]
   const [ink, dark, mid, lit, edge] = wood
     ? ['#211522', '#512733', '#894024', '#bd743b', '#fcc16a']
     : rune

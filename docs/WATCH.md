@@ -35,9 +35,19 @@ The first four regions unlock Ironhide, Mosskin, Emberblood and Moonmarked. Evol
 
 ## Trades, equipment and the bag
 
+Each class remembers a six-slot combat kit. The first switch to an untrained class copies the current equipment. Subsequent switches restore that class’s last choices. Unlocks, socket investments and profession tools are shared. Existing saves keep their original head, coat and shield and start with neutral wraps, boots and token.
+
+| Slot | River set | Sun set |
+| --- | --- | --- |
+| Main hand | River grips add 1 power | Sun gauntlet adds 4 damage on casts |
+| Boots | Reed runners grant an extra charge every fifth attack | Sun greaves dodge every seventh attack |
+| Accessory | Study charm adds 2 base XP per win | Guild seal adds 2 base gold per win |
+
+The gauntlet leaves the shield free for all three combat styles. Rescue Fen or forge the river set to unlock its supporting pieces. The second rescue or a full sun set unlocks the sun pieces. Forging the three individual armour pieces allows equipping the trio together. The three supporting slots can also be changed individually at home. Their bonuses apply to training combat.
+
 Select a site, trade and quantity. Make expands the recipe into an ordered list of gathering and processing cycles, crediting existing stock before ordering more. The plan guarantees at least the requested quantity when stock space allows. Tool yield and mastery can produce surplus. One order runs at a time. Replacing, cancelling or leaving the activity retains all completed output. The continuous mode uses available materials and stops on depletion or capacity.
 
-The active job determines the work scene, including during a queued order. The Gear tool preview uses that same scene. Mining, woodcutting, fishing and runecrafting use the four strips in trades.png. Smithing, cooking and alchemy use the forge, hearth and laboratory in workshops.webp.
+During an order the Now strip shows the active profession, tool and remaining cycles. The recipe controls below it can describe a different step. The active job determines the work scene, including during a queued order. The Gear tool preview uses that same scene. Mining, woodcutting, fishing and runecrafting use the four strips in trades.png. Smithing, cooking and alchemy use the forge, hearth and laboratory in workshops.webp.
 
 The quay, works, gardens and arch each have a separate inventory. Cooking feeds combat XP and recovery. Alchemy protects against surges. Smithing supplies tools and slot reinforcement. Runecrafting supplies slot inscriptions. The bag in Guild links back to each trade.
 
@@ -51,7 +61,7 @@ Use Guild Street’s painted atlas strips and measured enemy gutters. Keep text 
 
 Use the painted goblin in `public/kesh/watch.png` at a density of 64 pixels per character cell. Keep the ear tips, eyes, scarf and boot soles readable. Ordinary fights use about 54% of the panel height for the visible character. Scale the entire lane back for larger enemies, keeping feet anchored to the paving. Use nearest-neighbour enlargement at every viewport.
 
-The idle portrait and equipment rack use `src/watch/rig.ts`. The moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. Keep headwear, coat, shield, class and bloodline independently selectable. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change the metal accent. Show the same implement in Gear as in the work scene.
+The idle portrait and equipment rack use `src/watch/rig.ts`. The moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. Keep headwear, coat, shield, class and bloodline independently selectable. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change fittings, pommels and the profile of the pick and hammer. Show the same implement in Gear as in the work scene.
 
 ### Motion and timing
 
@@ -68,13 +78,13 @@ Author the hand and ankle targets in painted coordinates. The pelvis rests at (2
 | Alchemy | Swirl, inspect and tip the flask | Green droplets |
 | Runecrafting | Set the chisel and cut three strokes | Violet sparks on the stone |
 | Warden | Brace, step into the bash and recover | Shield catches the rush before the counter |
-| Ranger | Longer strides and a quick return | Shield and free hand counterbalance the dash |
-| Mystic | Rise into the cast and settle | The hands lead the spell |
+| Ranger | Wind up, throw the equipped shield and catch it | Show exactly one shield. Detach it on frame 10 and return it on frame 33 |
+| Mystic | Plant both boots and lift the shield | Centre the gathering light on the shield and send the spell to its recipient |
 
-Each class has a basic attack and six skill sequences. Keep the six existing effect families and class colours. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
+Each class has a basic attack and six skill sequences. Keep the class colours. The shield flight and spell layer in `src/watch/animation/channel.ts` uses the live panel dimensions to follow the hand and the target, including flying foes. Warden retains the close-range effects. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
 
 ### Verification
 
-Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 gestures, the walking transition and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools and outfits in Gear.
+Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 gestures, the walking transition, class effect layer and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools and outfits in Gear.
 
 The campaign tests simulate all three classes with staged gear and retries. The browser playthrough starts from empty storage, advances the clock, rescues both characters, reloads in combat, advances a class and checks the trade, tool and inventory loop at four viewport sizes.

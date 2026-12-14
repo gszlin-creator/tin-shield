@@ -5,6 +5,8 @@ import './watch.css'
 import { atHome, foes, fresh, read, story } from './shift'
 import { prepareAtlas, rig, slots, pieces, effects, type Wear } from './rig'
 import {
+  switchKit,
+  access,
   abilities,
   effects as moves,
   armour,
@@ -239,7 +241,7 @@ function scene(effect: string) {
         : jobs[i.job - 1]?.name || 'The Copper Kettle'
   const art = fight ? f.art : target.art
   const enemy = fight || training
-  const anim = training && effect && i.cast >= 0
+  const anim = training && effect === 'strike' && i.cast >= 0
   const fx =
     job >= 0
       ? ['chips', 'leaves', 'splash', 'forgefire', 'steam', 'bubble', 'rune'][job]
@@ -251,9 +253,9 @@ function scene(effect: string) {
   <div class="paint"></div><div class="light"></div>
   <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], i.active)}</div>
   ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
-  ${training && effect && i.damage ? '<span class="hit">' + (anim ? abilities[i.active][i.cast] + ' · ' : '') + i.damage + '</span>' : ''}
+  ${training && effect === 'strike' && i.damage ? '<span class="hit">' + (anim ? abilities[i.active][i.cast] + ' · ' : '') + i.damage + '</span>' : ''}
   ${anim || (!show && job >= 0) ? '<i class="vfx ' + fx + '"></i>' : ''}
-  ${training && effect && i.incoming ? '<span class="hurt">−' + i.incoming + '</span>' : ''}
+  ${training && effect === 'strike' && i.incoming ? '<span class="hurt">−' + i.incoming + '</span>' : ''}
  ${fen || pip ? '<i class="guest ' + (fen ? 'fen' : 'pip') + '"></i>' : ''}
  ${cat ? '<i class="cat"></i>' : ''}
  ${Array.from({ length: 13 }, (_, x) => '<b class="spark" style="left:' + ((x * 37) % 96) + '%;bottom:' + (12 + (x % 4) * 14) + '%;animation-delay:-' + x * 0.47 + 's"></b>').join('')}
@@ -331,6 +333,66 @@ function tools() {
 }
 function gear() {
   if (tool >= 0) return tools()
+  const names = ['Head', 'Coat', 'Shield', 'Main hand', 'Boots', 'Accessory']
+  const bonuses = [
+    ['Trail wraps', 'River grips', 'Sun gauntlet'],
+    ['Trail boots', 'Reed runners', 'Sun greaves'],
+    ['Watch token', 'Study charm', 'Guild seal'],
+  ]
+  const perks = [
+    ['Standard grip', '+1 power on all attacks', '+4 damage on skill casts'],
+    ['Standard stride', 'Extra charge every fifth attack', 'Dodge every seventh attack'],
+    ['No bonus', '+2 base XP per win', '+2 base gold per win'],
+  ]
+  const header =
+    group([pill('battlekit', classes[i.active].name + ' kit', true), pill('tools', 'Trade gear')]) +
+    '<div class="kitSlots">' +
+    names
+      .map((label, k) =>
+        pill(
+          'slot' + k,
+          label +
+            line(
+              k < 3
+                ? pieces[k][i.wear[k]] + (i.plus[k] ? ' +' + i.plus[k] : '')
+                : bonuses[k - 3][i.extras[k - 3]],
+            ),
+          k === slot,
+        ),
+      )
+      .join('') +
+    '</div>' +
+    line('Saved automatically for ' + classes[i.active].name)
+  if (slot >= 3) {
+    const k = slot - 3
+    return (
+      header +
+      '<div class="kitChoices">' +
+      bonuses[k]
+        .map((name, n) => {
+          const locked = n > access(s, i)
+          const current = i.extras[k] === n
+          return pill(
+            'extra' + n,
+            (current ? icon('check') : locked ? icon('lock') : '') +
+              name +
+              line(perks[k][n]) +
+              (locked
+                ? line(
+                    n === 1
+                      ? 'Rescue Fen or forge the river set'
+                      : 'Complete both rescues or forge the sun set',
+                  )
+                : ''),
+            current,
+            current || locked || !atHome(s),
+          )
+        })
+        .join('') +
+      '</div>' +
+      (!atHome(s) ? info('Return to the inn to change equipment.') : '')
+    )
+  }
   const item = preview[slot],
     has = owns(s, i, slot, item),
     cost = costs[item],
@@ -340,8 +402,7 @@ function gear() {
   const t = Math.min(3, Math.floor(p / 2))
   const price = 25 * (p + 1) ** 2
   return (
-    group([pill('battlekit', 'Combat', true), pill('tools', 'Trade gear')]) +
-    group(slots.map((label, n) => pill('slot' + n, label + (i.plus[n] ? ' +' + i.plus[n] : ''), slot === n))) +
+    header +
     '<div class="rack">' +
     pieces[slot]
       .map((name, n) => {
@@ -374,7 +435,12 @@ function gear() {
       : has
         ? group([
             pill('wear', i.wear[slot] === item ? 'Equipped' : 'Equip piece', false, i.wear[slot] === item),
-            pill('set', 'Equip set', false, !slots.every((_, k) => owns(s, i, k, item))),
+            pill(
+              'set',
+              item <= access(s, i) ? 'Equip all six' : 'Equip trio',
+              false,
+              !slots.every((_, k) => owns(s, i, k, item)),
+            ),
             pill('revert', 'Reset look'),
           ])
         : (item === 2 && i.front < 3
@@ -554,6 +620,17 @@ function trades() {
   const material = (k: number) => i.bag[stock(k, t)]
   const orders = plan(i, j, t, batch)
   return (
+    (q.length
+      ? '<div class="currentOrder"><b>Now · ' +
+        jobs[q[0].job].name +
+        ' · ' +
+        tierName[i.tools[q[0].job]] +
+        ' ' +
+        jobs[q[0].job].tool +
+        '</b>' +
+        line('Order · ' + q.map((o) => goods[o.tier][o.job] + ' × ' + o.left).join(' → ') + ' · cycles left') +
+        '</div>'
+      : '') +
     group(shortSites.map((name, k) => pill('site' + k, name, site === k, i.front < gates[k]))) +
     '<div class="jobGrid">' +
     jobs
@@ -569,7 +646,10 @@ function trades() {
       .join('') +
     '</div>' +
     group([
-      pill('tools', tierName[i.tools[j]] + ' ' + job.tool + line('Change in Gear →')),
+      pill(
+        'tools',
+        (q.length ? 'Recipe · ' : '') + tierName[i.tools[j]] + ' ' + job.tool + line('Change in Gear →'),
+      ),
       pill('bag', 'Stock · ' + material(j) + line(goods[t][j] + ' · View bag')),
     ]) +
     '<b>' +
@@ -582,7 +662,6 @@ function trades() {
     goods[t][j] +
     ' / 2s</b>' +
     meter(i.trade[j]) +
-    (q.length ? info(q.map((o) => jobs[o.job].name + ' × ' + o.left).join(' → ')) : '') +
     group([1, 10, 20, 50].map((n) => pill('amount' + n, '×' + n, n === batch))) +
     (off
       ? info('Trades pause during a rescue.')
@@ -802,7 +881,17 @@ function render(effect = '', auto = false) {
     form = i.form
   void atlas.then((image) => {
     if (image && panel.isConnected)
-      animatePanel(panel, image, look, form, grade, role, cast, Math.max(0, Date.now() - i.time) % period)
+      animatePanel(
+        panel,
+        image,
+        look,
+        form,
+        grade,
+        role,
+        cast,
+        Math.max(0, Date.now() - i.time) % period,
+        i.extras,
+      )
   })
   if (scroll) app.querySelector('section')!.scrollTop = scroll
   if (old) app.querySelector<HTMLButtonElement>('[data-id="' + old + '"]')?.focus({ preventScroll: true })
@@ -842,8 +931,10 @@ app.addEventListener('click', (ev) => {
     mission = false
     i.time = Date.now()
   } else if (id.startsWith('class')) selected = n
-  else if (id.startsWith('slot')) slot = n
-  else if (id.startsWith('kit')) preview[slot] = n
+  else if (id.startsWith('slot')) {
+    slot = n
+    preview = [...i.wear]
+  } else if (id.startsWith('kit')) preview[slot] = n
   else if (id.startsWith('pick') && !id.startsWith('picktool') && mission) {
     const c = story(s, perks(i), i.front >= 3).choices[n]
     effect =
@@ -898,12 +989,14 @@ app.addEventListener('click', (ev) => {
   } else if (home) {
     const item = preview[slot]
     const failed = 'Collect more materials or gold first.'
+    if (id.startsWith('extra') && slot >= 3 && n <= access(s, i)) i.extras[slot - 3] = n
     if (id === 'wear' && owns(s, i, slot, item)) {
       i.wear[slot] = item
       preview = [...i.wear]
     }
     if (id === 'set' && slots.every((_, k) => owns(s, i, k, item))) {
       i.wear = [item, item, item]
+      if (item <= access(s, i)) i.extras = [item, item, item]
       preview = [...i.wear]
     }
     if (id === 'revert') preview = [...i.wear]
@@ -978,10 +1071,8 @@ app.addEventListener('click', (ev) => {
     if (id === 'brace') i.guard = true
     if (id === 'train' || id === 'resume' || id.startsWith('zone')) {
       if (id === 'train' && selected !== i.active) {
-        i.active = selected
-        i.hybrid = -1
-        i.rotation = 0
-        i.charge = 0
+        switchKit(i, selected)
+        preview = [...i.wear]
       }
       effect = 'enter'
       travel(i, id.startsWith('zone') ? n : i.zone)

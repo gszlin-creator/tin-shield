@@ -10,6 +10,8 @@ import {
   limit,
   period,
   makeIdle,
+  switchKit,
+  restore,
   settle,
   skill,
   supply,
@@ -99,4 +101,33 @@ it('can unlock a complete set through trades before rescuing Fen, charging only 
   expect(access(s, i)).toBe(1)
   expect(forge(s, i, 1)).toBe(false)
   expect(i).toEqual(paid)
+})
+
+it('inherits gear on first training and restores independent kits after a reload', () => {
+  const i = makeIdle()
+  i.wear = [1, 0, 2]
+  i.extras = [2, 1, 0]
+  switchKit(i, 1)
+  expect(i.wear).toEqual([1, 0, 2])
+  i.wear[0] = 0
+  i.extras[1] = 2
+  const saved = restore(JSON.parse(JSON.stringify(i)))
+  switchKit(saved, 0)
+  expect(saved.wear).toEqual([1, 0, 2])
+  expect(saved.extras).toEqual([2, 1, 0])
+  switchKit(saved, 1)
+  expect(saved.extras).toEqual([2, 2, 0])
+  expect(saved.wear).toEqual([0, 0, 2])
+})
+it('keeps old saves playable with the original gear and no extra bonuses', () => {
+  const legacy = makeIdle()
+  legacy.wear = [1, 2, 1]
+  const old = JSON.parse(JSON.stringify(legacy))
+  delete old.kits
+  delete old.extras
+  const loaded = restore(old)
+  expect(loaded.extras).toEqual([0, 0, 0])
+  expect(hit(loaded)).toEqual(hit(legacy))
+  switchKit(loaded, 2)
+  expect(loaded.wear).toEqual(legacy.wear)
 })

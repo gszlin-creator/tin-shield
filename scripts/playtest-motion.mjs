@@ -57,6 +57,15 @@ try {
       const f = Math.floor((percent * (job ? 32 : 40)) / 100)
       await p.evaluate((ms) => (window.testTime = ms), (duration * percent) / 100 + 0.1)
       await p.waitForSelector('.actor canvas[data-frame="' + f + '"]')
+      if (!job && active && (percent === 45 || percent === 0)) {
+        const lit = await p.locator('.channel').evaluate((c) =>
+          c
+            .getContext('2d')
+            .getImageData(0, 0, c.width, c.height)
+            .data.some((v) => v > 0),
+        )
+        assert.equal(lit, percent === 45)
+      }
       signature.push(await canvas.evaluate((c) => c.toDataURL()))
       if (percent === 60 && process.env.MOTION_SHOTS)
         await p.locator('.window').screenshot({ path: '/tmp/move' + job + '-' + active + '-' + cast + '.png' })

@@ -166,6 +166,8 @@ export function makeIdle(now = Date.now()) {
     xp: zeros(3),
     paths: [-1, -1, -1],
     wear: [0, 0, 0] as Wear,
+    extras: [0, 0, 0] as Wear,
+    kits: Array<{ wear: Wear; extras: Wear } | null>(3).fill(null),
     trade: zeros(7),
     bag: zeros(28),
     gold: 0,
@@ -222,6 +224,20 @@ export function restore(raw: Idle) {
   }
   return i
 }
+// Class-local choices, shared inventory. First visit inherits the current kit.
+export function switchKit(i: Idle, next: number) {
+  if (!classes[next] || next === i.active) return
+  i.kits[i.active] = { wear: [...i.wear], extras: [...i.extras] }
+  const target = i.kits[next]
+  if (target) {
+    i.wear = [...target.wear]
+    i.extras = [...target.extras]
+  }
+  i.active = next
+  i.hybrid = -1
+  i.rotation = i.charge = 0
+  i.life = Math.min(i.life, maxLife(i))
+}
 export const level = (i: Idle) => rank(i.xp[i.active])
 export const path = (i: Idle, id: number, branch: number) => i.active === id && i.paths[id] === branch
 export const specId = (i: Idle, a = i.active) => (i.paths[a] < 0 ? -1 : a * 2 + i.paths[a])
@@ -241,6 +257,7 @@ export const branchLevel = (i: Idle) => (specId(i) < 0 ? 0 : rank(i.spec[specId(
 export const cap = (i: Idle) => routes[i.zone].hp
 export const hit = (i: Idle) =>
   4 +
+  Number(i.extras[0] === 1) +
   Math.min(level(i), 30) +
   (i.active === 0 ? 2 : 0) +
   (path(i, 0, 1) ? 5 : path(i, 1, 1) ? 4 : 0) +
@@ -398,6 +415,7 @@ function tick(i: Idle) {
     move = threat(i),
     ability = skill(i)
   i.hits++
+  if (i.extras[1] === 1 && i.hits % 5 === 0) i.charge++
   i.charge++
   if ((a === 0 && i.guard) || (a === 1 && i.hits % 6 === 0) || (a === 2 && move.heavy)) i.charge++
   const cast = i.charge >= ability.interval
@@ -411,7 +429,7 @@ function tick(i: Idle) {
   const atk = Math.max(1, hit(i) - (!cast && i.zone >= 3 && i.zone <= 5 ? 3 : 0))
   i.damage =
     atk +
-    (cast ? ability.boost : 0) +
+    (cast ? ability.boost + (i.extras[0] === 2 ? 4 : 0) : 0) +
     (k === 5 ? atk : 0) +
     (i.wear[2] === 1 && i.hits % 3 === 0 ? 1 : 0) +
     (has(i, 1) && i.hits % 5 === 0 ? atk : 0) +
@@ -424,7 +442,11 @@ function tick(i: Idle) {
     )
   i.last = (cast ? ability.name : 'Strike') + ' · ' + i.damage + ' damage'
   if (i.hp > 0) {
-    const dodge = (path(i, 1, 0) && move.heavy) || k === 3 || (i.hybrid === 1 && i.turn % 2 === 1)
+    const dodge =
+      (i.extras[1] === 2 && i.hits % 7 === 0) ||
+      (path(i, 1, 0) && move.heavy) ||
+      k === 3 ||
+      (i.hybrid === 1 && i.turn % 2 === 1)
     const block = armour(i) + (k === 2 ? 8 : 0) + (i.guard ? 15 : 0) + (i.ward ? 6 : 0)
     i.incoming = dodge ? 0 : Math.max(1, move.power - block) + (move.heavy && i.zone >= 9 && !i.ward ? 4 : 0)
     if (!dodge && move.heavy && !i.ward) {
@@ -452,11 +474,12 @@ function tick(i: Idle) {
   const cleared = i.progress[i.zone] >= r.goal
   const rate = cleared && r.boss ? 0.35 : 1
   const xp = Math.round(
-    ((r.reward * 2 + (i.wear[0] === 2 ? 2 : 0)) * rate * (i.bonus ? 2 : 1)) /
+    ((r.reward * 2 + Number(i.extras[2] === 1) * 2 + (i.wear[0] === 2 ? 2 : 0)) * rate * (i.bonus ? 2 : 1)) /
       (1 + Math.max(0, level(i) - 5 - i.zone * 2) ** 2),
   )
   const gold = Math.round(
-    ((r.reward + (path(i, 1, 1) ? 4 : 0) + i.plus[0] + (has(i, 4) ? 3 : 0)) * rate) /
+    ((r.reward + Number(i.extras[2] === 2) * 2 + (path(i, 1, 1) ? 4 : 0) + i.plus[0] + (has(i, 4) ? 3 : 0)) *
+      rate) /
       (1 + Math.floor(i.progress[i.zone] / 100)),
   )
   i.xp[a] += xp

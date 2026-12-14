@@ -102,6 +102,8 @@ export function drawHero(
   grade = 0,
   [hat, coat, shield]: Wear = [0, 0, 0],
   role = 0,
+  detached = false,
+  [glove, boots, charm]: Wear = [0, 0, 0],
 ) {
   // All atlas contours refer to the original painted, hairless trail-leather pose.
   function part(clip: number[], origin: Point, dest: Point, angle = 0, sx = 1, sy = 1) {
@@ -130,6 +132,18 @@ export function drawHero(
     stroke(c, a, b, width - 12, '#5a3126')
     part(clip, src, a, ((angle(d) - angle(s)) * 180) / Math.PI, 1, Math.hypot(...d) / Math.hypot(...s))
   }
+  function cuff(at: Point, kind: number, angle: number, r: number) {
+    if (!kind) return
+    c.save()
+    c.translate(...at)
+    c.rotate(angle)
+    polygon(c, [-r, -27, r, -27, r + 6, 12, 0, 29, -r - 6, 12], ink)
+    polygon(c, [-r + 6, -20, r - 6, -20, r, 7, 0, 21, -r, 7], kind === 1 ? '#23655b' : '#a85221')
+    stroke(c, [-r, -17], [r, -17], 10, kind === 1 ? '#86e2b2' : '#ffca5c')
+    circle(c, 0, 1, 10, '#ffe493')
+    circle(c, 2, 2, 5, ink)
+    c.restore()
+  }
   function leg(near: boolean) {
     const hip = attach(p, near ? [222, 644] : [311, 643]),
       ankle = near ? p.near : p.far
@@ -147,6 +161,7 @@ export function drawHero(
         ankle,
         tilt,
       )
+    cuff(add(ankle, [0, -16]), boots, rad(tilt), 44)
   }
   function arm(near: boolean, to: Point) {
     const shoulder = attach(p, near ? [207, 461] : [324, 454])
@@ -177,6 +192,8 @@ export function drawHero(
       Math.hypot(...delta) / 105,
       1,
     )
+    cuff(shoulder, coat, a * 0.25, 43)
+    if (near) cuff(add(to, [-Math.cos(a) * 43, -Math.sin(a) * 43]), glove, a + Math.PI / 2, 33)
   }
   function fist(where: Point) {
     circle(c, ...where, 30, ink)
@@ -278,7 +295,8 @@ export function drawHero(
       attach(p, [282, 376]),
       p.lean + p.look,
     )
-  if (!mining) {
+  if (detached) fist(farHand)
+  if (!mining && !detached) {
     if (shield) socket(shield, frames[shield].shield, [430, 390], p.shield, p.angle)
     else
       part(
@@ -291,7 +309,13 @@ export function drawHero(
         p.angle,
       )
   }
-  if (!mining && role) circle(c, ...p.shield, 17, role === 1 ? '#9af799' : '#dfbcff')
+  if (!mining && !detached && role) circle(c, ...p.shield, 17, role === 1 ? '#9af799' : '#dfbcff')
+  if (charm) {
+    const gem = attach(p, [196, 616])
+    circle(c, ...gem, 27, ink)
+    circle(c, ...gem, 19, '#ffce68')
+    circle(c, ...gem, 12, charm === 1 ? '#4be6ba' : '#da76ff')
+  }
   arm(true, p.hand)
   if (mining) {
     tool(c, p.hand, p.angle, job, grade)
@@ -322,8 +346,16 @@ function tool(c: C, hand: Point, angle: number, job: number, grade: number) {
     circle(c, x, y, r, col)
     circle(c, x - r * 0.28, y - r * 0.36, r * 0.32, light)
   }
+  if (grade >= 2) {
+    bar(30, 70, 47, edge)
+    boss(0, 64, grade === 4 ? 27 : 18, gold)
+  }
   if (!job) {
     pick(c, [0, 0], 0)
+    if (grade >= 3) {
+      polygon(c, [-43, -330, 0, -407, 43, -330], ink)
+      polygon(c, [-29, -332, 0, -386, 29, -332], edge)
+    }
     if (grade) boss(0, -315, 24, edge)
   } else {
     const reach = [0, 285, 392, 250, 205, 112, 160][job]
@@ -347,6 +379,11 @@ function tool(c: C, hand: Point, angle: number, job: number, grade: number) {
       stroke(c, add(tip, axis(angle + 90, 42)), end, 7, light)
       boss(...end, 17, '#e26339')
     } else if (job === 3) {
+      if (grade >= 3) {
+        bar(-234, -350, 52, edge)
+        line(-96, -244, -65, -244, 141, ink)
+        line(-89, -244, -66, -244, 126, edge)
+      }
       line(-83, -244, 94, -244, 118, ink)
       line(-72, -244, 83, -244, 94, steel)
       line(-72, -282, 83, -282, 16, edge)
@@ -368,11 +405,12 @@ function tool(c: C, hand: Point, angle: number, job: number, grade: number) {
       boss(-34, -245, 21, gold)
       boss(-23, -293, 18, '#9abe50')
     } else if (job === 5) {
-      bar(-100, -184, 43, edge)
-      boss(0, -228, 82, edge)
-      circle(c, 6, -217, 62, '#416382')
-      circle(c, 9, -207, 50, '#43b795')
-      circle(c, -19, -229, 14, light)
+      bar(-100, -184, 25, edge)
+      bar(-164, -186, 52, gold)
+      boss(0, -240, 68, edge)
+      circle(c, 4, -238, 55, '#416382')
+      circle(c, 5, -231, 42, '#43b795')
+      circle(c, -19, -251, 11, light)
       bar(-131, -152, 60, gold)
     } else {
       polygon(c, [-38, -125, -32, -226, 0, -307, 33, -226, 38, -125], ink)
