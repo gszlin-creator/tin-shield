@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tin Shield · A shift in Kesh</title>
+<style>
+@font-face{font-family:N;src:url(../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2)}
+@font-face{font-family:B;src:url(../node_modules/@fontsource-variable/bitter/files/bitter-latin-wght-normal.woff2)}
+@font-face{font-family:P;src:url(../node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-700-normal.woff2)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 30% 40%,#203b46,#0c1121 72%);color:#fff3d6;font:650 1rem/1.4 N,system-ui;min-height:100svh;display:grid;place-items:center;padding:24px}
+main{width:min(100%,920px);display:grid;grid-template-columns:1fr minmax(320px,395px);gap:9%;align-items:center}
+h1,h2,h3,p{margin:0}h1,h2{font:700 3.65rem/1.05 P,Georgia;color:#ffdd92}h2{font-size:1.7rem}h3{font-size:1.13rem;color:#ffda8e}
+aside p{margin:20px 0;color:#d5e1df;max-width:38ch}aside small{display:block;margin-bottom:16px}small{font:850 .875rem N,system-ui;letter-spacing:.08em;color:#86dfcc}
+blockquote{font:550 1.1rem/1.55 B,Georgia;margin:24px 0;padding-left:18px;border-left:3px solid #da9b44}
+article{border:2px solid #bc9051;background:#11192b;border-radius:16px;box-shadow:0 24px 60px #02030a88;overflow:hidden}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:15px;background:#182238}header b{color:#ffdc8e;font-size:.94rem}
+.scene{position:relative;aspect-ratio:2.02;overflow:hidden;border-block:2px solid #896237;background:#173046 url(../public/kesh/depths.webp) 42% 0/auto 300%;image-rendering:pixelated}
+.scene i{display:block;position:absolute;bottom:8%;width:21%;aspect-ratio:1;background:url(../public/kesh/pair.webp) 0 0/400% 200%;filter:drop-shadow(0 4px 2px #020613aa)}
+.scene .pip{left:4%;bottom:14%;background-position:0 100%}.scene .hero{left:24%}.scene .rat{right:7%;width:24%;background:url(../public/kesh/foes.webp) 0 0/400% 390%}
+svg{width:54%;position:absolute;right:0;bottom:5%;filter:drop-shadow(2px 3px #251c2d)}
+button{min-height:48px;cursor:pointer;font:800 1rem/1.25 N,system-ui;color:inherit;background:#202e47;border:1px solid #52617a;border-radius:8px;padding:11px;text-align:left}
+button:focus-visible{outline:3px solid #77f1dd;outline-offset:-3px}button:hover{filter:brightness(1.17)}
+.crew{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:12px 14px 0}.crew button{padding:9px;font-size:.91rem}
+meter{display:block;width:100%;height:13px;accent-color:#6fd8bc}
+section{min-height:292px;padding:16px;display:grid;align-content:start;gap:10px}
+section p{font:510 1rem/1.42 B,Georgia;color:#f6e7ca}
+section button span{display:block;margin-top:4px;font-weight:650;font-size:.92rem}
+.gold{background:linear-gradient(#ffe39d,#e6a445);color:#281a19;border-color:#f7c476}
+nav{border-top:1px solid #485370;background:#172236;padding:5px;gap:2px}
+nav button{flex:1;padding:7px 2px;text-align:center;background:none;border-color:transparent;font-size:.93rem}
+[aria-current=page]{color:#ffdf9e;border-bottom-color:#efb557;background:#332d31}
+.line em{color:#89e1c8;font-style:normal}hr{border:0;border-top:1px solid #485370;width:100%}
+@media(max-width:760px){body{padding:0;display:block}main{display:flex;flex-direction:column-reverse;gap:0;margin:auto;max-width:430px}article{width:100%;border:0;border-radius:0}aside{padding:26px 18px}h1{font-size:2.5rem}section{min-height:0}header{flex-wrap:wrap}}
+</style>
+<main>
+<aside><small>KESH &nbsp; / &nbsp; UI STUDY 01</small><h1>Tin Shield</h1>
+<blockquote>“Three knocks mean I’m here. Knock back, will you?”</blockquote>
+<p>You're the goblin on the last shift. A lamp lighter is missing, and the only friend who can open the sluice is about to get bitten.</p>
+<p>Try both responses. Visit Party and Journal mid-choice, then return to Adventure.</p>
+<small>DESIGN PREVIEW &nbsp; · &nbsp; NO SAVES</small></aside>
+<article aria-label="Phone interface concept">
+<header><div><small>DROWNED CELLARS</small><h2>Wet Stairs</h2></div><b>Light &nbsp; 2 / 3</b></header>
+<div class="scene" role="img" aria-label="A goblin carrying a shield stands in front of Pip in the flooded cellar.">
+<i class="pip"></i><i class="hero"><svg viewBox="0 0 20 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#211d2b" d="M0 3H4V2H8V0H12V2H16V3H20V15H18V18H16V20H13V22H11V24H9V22H7V20H4V18H2V15H0Z"/><path fill="#dc9e50" d="M1 4H6V3H9V2H11V3H15V4H19V14H17V17H15V19H12V21H8V19H5V17H3V14H1Z"/><path fill="#226064" d="M3 6H8V5H12V6H17V14H15V16H13V18H11V19H9V18H7V16H5V14H3Z"/><path fill="#133440" d="M10 5H12V6H17V14H15V16H13V18H11V19H10Z"/><path fill="#ffe19b" d="M9 7H11V10H14V12H11V15H9V12H6V10H9Z"/></svg></i><i class="rat"></i></div>
+<div class="crew"></div>
+<section aria-live="polite"></section>
+<nav aria-label="Main"><button data-go="Adventure">Adventure</button><button data-go="Party">Party</button><button data-go="Journal">Journal</button></nav>
+</article></main>
+<script>
+let result='',view='Adventure'
+function draw(){
+ const you=result==='cover'?10:12,pip=result==='clear'?4:8
+ document.querySelector('.crew').innerHTML=[['You',you,12],['Pip',pip,8]].map(([name,h,max])=>'<button data-go="Party">'+name+' · '+h+'/'+max+' HP<meter aria-label="'+name+' health" value="'+h+'" max="'+max+'"></meter></button>').join('')
+ document.querySelector('.rat').style.display=result?'none':'block'
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',view===b.dataset.go?'page':'false'))
+ const back='<button class="gold" data-go="Adventure">Return to Adventure</button>'
+ let panel
+ if(view==='Party')panel='<small>PARTY &nbsp; / &nbsp; TRAVEL ORDER</small><h3>01 &nbsp; You · Goblin</h3><p>Guard · Your shield keeps friends at work through danger.</p><hr><h3>02 &nbsp; Pip · Corvi</h3><p>Scout · Opens stubborn latches. One place remains at the inn.</p>'+back
+ else if(view==='Journal')panel='<small>JOURNAL &nbsp; / &nbsp; LAST SHIFT</small><h3>Bring Fen home</h3><p>Three knocks came from below the sluice. Fen still has the guild lamp.</p><hr><p>Inn → Wet Stairs → Sluice</p><p>'+(result==='cover'?'Pip opened the latch.':result==='clear'?'Rat gone. Oil recovered.':'Last safe spot · Inn')+'</p>'+back
+ else if(result)panel='<small>AFTER THE CHOICE</small><h3>'+(result==='cover'?'Pip slips the latch':'The oil is yours')+'</h3><p>'+(result==='cover'?'You lose 2 HP. Pip gets the door open before the water rises. The oil stays behind.':'Pip loses 4 HP and needs another beat at the latch. You pocket one flask of oil.')+'</p><p>Three knocks answer from below.</p><button class="gold" data-go="Journal">Read the lead</button><button data-go="reset">Try the other response</button>'
+ else panel='<small>FIND FEN &nbsp; / &nbsp; AT THE SLUICE</small><h3>Bilge rat → Pip · 4 damage</h3><p>“Almost got it. Give me a moment!”</p><button class="gold" data-go="cover">Cover Pip<span>You lose 2 HP · Latch opens now</span></button><button data-go="clear">Drive it off<span>Pip loses 4 HP · Latch delayed · +1 oil</span></button>'
+ document.querySelector('section').innerHTML=panel
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ const next=b.dataset.go
+ if(['reset','cover','clear'].includes(next)){result=next==='reset'?'':next;view='Adventure'}else view=next
+ draw()
+ if(!b.isConnected)document.querySelector('section button').focus({preventScroll:true})
+})
+draw()
+</script></html>
