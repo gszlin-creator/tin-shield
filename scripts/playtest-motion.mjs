@@ -24,12 +24,13 @@ try {
     window.requestAnimationFrame = (fn) => raf(() => fn(performance.now()))
   })
   const seen = new Set()
+  const presets = new Map()
   async function play(job, active, cast, reduced = false) {
     const idle = {
       ...fresh.idle,
       active,
       job,
-      ...(active === 2 && cast === 5 ? { wear: [2, 2, 2], form: 4 } : {}),
+      ...(active === 2 ? { wear: [2, 2, 2], form: 4 } : {}),
       time,
       hp: 122,
       zone: 2,
@@ -51,8 +52,9 @@ try {
       assert.equal(await canvas.count(), job ? 1 : 0)
       return
     }
-    const duration = job ? 2000 : !active && cast < 0 ? 1600 : 1050
+    const duration = job ? 2000 : !active ? 1600 : 1050
     const signature = []
+    const poses = []
     for (const percent of [0, 25, 45, 60, 75]) {
       const f = Math.floor((percent * (job ? 32 : 40)) / 100)
       await p.evaluate((ms) => (window.testTime = ms), (duration * percent) / 100 + 0.1)
@@ -66,11 +68,25 @@ try {
         )
         assert.equal(lit, percent === 45)
       }
-      signature.push(await canvas.evaluate((c) => c.toDataURL()))
+      const body = await canvas.evaluate((c) => c.toDataURL())
+      const overlay = job ? '' : await p.locator('.channel').evaluate((c) => c.toDataURL())
+      if (!job) {
+        assert.equal(await canvas.evaluate((c) => getComputedStyle(c.parentElement).filter), 'none')
+        poses.push(body)
+      }
+      signature.push(body + overlay)
       if (percent === 60 && process.env.MOTION_SHOTS)
         await p.locator('.window').screenshot({ path: '/tmp/move' + job + '-' + active + '-' + cast + '.png' })
     }
     assert.ok(new Set(signature).size >= 4)
+    if (!job) {
+      if (cast === -1) presets.set(active, poses)
+      else
+        assert.ok(
+          poses.every((v, n) => v === presets.get(active)[n]),
+          'Changed base pose for ' + [active, cast],
+        )
+    }
     const keyframes = signature.join()
     assert.ok(!seen.has(keyframes), 'Repeated motion for ' + [job, active, cast])
     seen.add(keyframes)
@@ -89,7 +105,7 @@ try {
   await play(1, 0, -1, true)
   await play(0, 2, 4, true)
   assert.deepEqual(errors, [])
-  console.log(seen.size, 'distinct gestures verified, articulated frames and reduced motion passed.')
+  console.log(seen.size, 'distinct actions verified, shared poses and reduced motion passed.')
 } finally {
   await browser.close()
 }

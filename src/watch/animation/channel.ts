@@ -1,3 +1,4 @@
+import { ramps, skillEffect } from './effects'
 import { frames } from '../rig'
 import { scale, surface, sample } from './pixels'
 import type { Pose } from './poses'
@@ -35,7 +36,7 @@ export function channel(
   layer.className = 'channel'
   panel.append(layer)
   const disc = role === 1 ? shieldSprite(image, shield) : null
-  const color = disc ? '#81e79e' : '#c89afa'
+  const color = ramps[role][2]
   function dot(x: number, y: number, r: number, fill: string) {
     ctx.fillStyle = fill
     ctx.fillRect(Math.round(x) - r, Math.round(y) - r, r * 2 + 1, r * 2 + 1)
@@ -47,7 +48,7 @@ export function channel(
     }
     dot(x, y, 1, '#fff6bd')
   }
-  function draw(p: Pose, f: number) {
+  function draw(p: Pose, f: number, travel: number) {
     const unit = actor.offsetHeight / 64
     if (!unit) return
     const width = Math.round(panel.clientWidth / unit),
@@ -58,13 +59,46 @@ export function channel(
     }
     ctx.clearRect(0, 0, width, height)
     ctx.imageSmoothingEnabled = false
-    const x = actor.offsetLeft / unit + (p.shield[0] - 260) * scale
+    const x = travel + actor.offsetLeft / unit + (p.shield[0] - 260) * scale
     const y = (actor.offsetTop + actor.offsetHeight) / unit + (p.shield[1] - 830) * scale
     const target = (enemy.offsetLeft - enemy.offsetWidth * 0.31) / unit
     const high = (enemy.offsetTop + enemy.offsetHeight * 0.53) / unit
-    const defensive = cast === 2 || cast === 4
+
+    // Anchor the graphic on the contact frame. Recovery follows the goblin.
+    const impact = [24, 21, 25][role]
+    const age = f - impact
+    const recovery = cast === 4
+    const tx = recovery ? actor.offsetLeft / unit + travel : cast === 2 ? x : target
+    const ty = recovery ? actor.offsetTop / unit + 36 : cast === 2 ? y : high
+    if (cast >= 0 && !disc && f >= impact - 8 && f < impact) {
+      const power = (f - impact + 8) / 8
+      for (let n = 0; n < 5; n++) {
+        const a = n * Math.PI * 0.4 + power
+        const r = 17 - 9 * power
+        dot(x + Math.cos(a) * r, y + Math.sin(a) * r, 0, color)
+      }
+    }
+    if (role === 0) {
+      if (cast < 0 && age >= 0 && age < 7) {
+        if (age < 3) star(target, high, 5 - age)
+        for (let i = 0; i < 8; i++) {
+          const d = (i + 1) * 0.37
+          dot(
+            target + Math.cos(d) * age * 3,
+            high - Math.sin(d) * age * 4 + age * age * 0.4,
+            0,
+            i % 2 ? color : '#ffedaa',
+          )
+        }
+      }
+      skillEffect(ctx, role, cast, age, tx, ty)
+      return
+    }
     if (disc) {
-      if (!inFlight(f)) return
+      if (!inFlight(f)) {
+        skillEffect(ctx, role, cast, age, tx, ty)
+        return
+      }
       const trajectory = (frame: number) => {
         const t = Math.max(0, Math.min(1, (frame - 10) / 22))
         const reach = Math.sin(Math.PI * t) * (cast === 3 ? 1 - 0.36 * Math.abs(Math.sin(2 * Math.PI * t)) : 1)
@@ -81,24 +115,23 @@ export function channel(
       ctx.rotate(((f - 10) * Math.PI) / 3.67)
       ctx.drawImage(disc, -18, -18)
       ctx.restore()
-      if (Math.abs(f - 21) <= 2) star(a + 6, b, 6 - Math.abs(f - 21) * 2)
+      if (cast < 0 && Math.abs(f - 21) <= 2) star(a + 6, b, 6 - Math.abs(f - 21) * 2)
     } else {
-      if (f < 5 || f > 34) return
-      const power = Math.min(1, (f - 5) / 9, (34 - f) / 8)
-      for (let n = 0; n < 24; n++) {
-        const angle = f * 0.13 + (n * Math.PI) / 12
-        dot(
-          x + Math.cos(angle) * 16 * power,
-          y + Math.sin(angle) * 16 * power,
-          n % 6 ? 0 : 1,
-          n % 6 ? color : '#fff4b4',
-        )
-      }
-      star(x, y, Math.round(6 * power))
-      if (f >= 16 && f <= 29) {
+      if (f < 5) return
+      const power = Math.max(0, Math.min(1, (f - 5) / 9, (34 - f) / 8))
+      if (power > 0)
+        for (let n = 0; n < 24; n++) {
+          const angle = f * 0.13 + (n * Math.PI) / 12
+          dot(
+            x + Math.cos(angle) * 16 * power,
+            y + Math.sin(angle) * 16 * power,
+            n % 6 ? 0 : 1,
+            n % 6 ? color : '#fff4b4',
+          )
+        }
+      if (power > 0) star(x, y, Math.round(6 * power))
+      if (f >= 16 && f <= (cast < 0 ? 29 : 25)) {
         const t = Math.min(1, (f - 16) / 9)
-        const tx = defensive ? actor.offsetLeft / unit : target
-        const ty = defensive ? actor.offsetTop / unit + 35 : high
         for (let n = 0; n < 7; n++) {
           const u = Math.max(0, t - n * 0.047)
           const a = x + (tx - x) * u,
@@ -108,6 +141,7 @@ export function channel(
         }
       }
     }
+    skillEffect(ctx, role, cast, age, tx, ty)
   }
   return { draw, remove: () => layer.remove() }
 }

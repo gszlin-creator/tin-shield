@@ -78,123 +78,17 @@ const trades: Pose[][] = [
 ]
 const impacts = [[56.25], [28, 73], [65], [19, 39, 71], [46], [42, 77], [29, 50, 70]]
 
-// Each class has a distinct basic strike followed by its six skill poses.
-// Shield translations use percentages of the shared rig, independent of scale.
-const attacks: Pose[][][] = [
-  [
-    [
-      [21, -4, -6, -3, 1],
-      [36, 6, 8, 5, -1],
-    ],
-    [
-      [18, -5, -8, -4, 2],
-      [32, 6, 9, 6, 0],
-      [49, 1, -4, 0, 0],
-      [62, 4, 6, 4, 0],
-    ],
-    [
-      [24, -7, -17, -1, -9],
-      [44, 8, 19, 4, 6],
-      [52, 5, 12, 3, 4],
-    ],
-    [
-      [18, -4, -13, -1, -6],
-      [34, 3, -7, 4, -7],
-      [72, 3, -7, 4, -7],
-    ],
-    [
-      [20, 5, 12, 0, 5],
-      [39, 8, 14, 6, 4],
-      [57, 8, 14, 6, 4],
-    ],
-    [
-      [20, -6, -10, -3, -5],
-      [44, -4, -12, -2, -4],
-      [55, 9, 7, 6, -2],
-    ],
-    [
-      [13, -3, 4, -2, 2],
-      [28, 6, 14, 4, 3],
-      [41, -5, -11, -3, -3],
-      [58, 7, -8, 6, -6],
-    ],
-  ],
-  [
-    [
-      [12, -4, -4, -3, 2],
-      [30, 5, 12, 4, -2],
-      [47, -2, 0, 0, 0],
-    ],
-    [
-      [11, 3, 6, 2, 2],
-      [23, 7, 16, 5, -1],
-      [40, -4, -6, -3, -3],
-    ],
-    [
-      [20, -6, -12, -4, 1],
-      [41, 9, 16, 5, 4],
-      [66, 4, 9, 2, 3],
-    ],
-    [
-      [22, 4, 18, 1, 6],
-      [39, 8, 25, 3, 9],
-      [61, -3, -6, 0, -1],
-    ],
-    [
-      [15, -5, -6, -3, -2],
-      [25, 4, 3, 5, -3],
-      [39, -4, -4, -3, 1],
-      [51, 4, 2, 5, 1],
-    ],
-    [
-      [20, 5, 9, 1, 4],
-      [42, -6, -17, -2, -7],
-      [68, -2, -5, 2, -3],
-    ],
-    [
-      [18, 6, 15, 1, 5],
-      [36, -6, -20, 2, -10],
-      [59, 8, 16, 5, 6],
-    ],
-  ],
-  [
-    [
-      [24, -4, -8, -1, -4],
-      [45, 3, -3, 4, -2],
-    ],
-    [
-      [24, -7, -20, 0, -10],
-      [42, -3, -9, 3, -7],
-      [60, 5, 10, 4, 2],
-    ],
-    [
-      [21, -4, -9, -3, 2],
-      [42, 4, 5, 5, -3],
-      [58, -2, -9, 1, -3],
-    ],
-    [
-      [22, -3, -18, 0, -8],
-      [52, 1, -14, 3, -6],
-      [76, 0, -10, 2, -5],
-    ],
-    [
-      [23, -8, -14, -4, -6],
-      [37, 7, 7, 6, -1],
-      [53, 5, 6, 4, 0],
-    ],
-    [
-      [24, 4, 8, -2, 4],
-      [55, -5, -12, -1, -7],
-      [74, -3, -7, 0, -4],
-    ],
-    [
-      [27, 6, 15, -4, 5],
-      [45, -7, -19, 2, -11],
-      [57, 2, 6, 6, -3],
-      [71, -3, -4, 2, -1],
-    ],
-  ],
+// One performance per class. Skill identity lives in the impact art.
+const throwPose: Pose[] = [
+  [12, -4, -4, -3, 2],
+  [30, 5, 12, 4, -2],
+  [47, -2, 0, 0, 0],
 ]
+const raisePose: Pose[] = [
+  [24, -4, -8, -1, -4],
+  [45, 3, -3, 4, -2],
+]
+
 function interpolate(sequence: Pose[], percent: number) {
   const keys = [rest, ...sequence, finish]
   const i = keys.findIndex((k) => k[0] > percent)
@@ -235,9 +129,9 @@ function workPose(job: number, f: number): Body {
     flutter: -lean,
   }
 }
-function attackPose(role: number, cast: number, f: number): Body {
-  if (!role && cast < 0) return pose('shield', f)
-  const [, lean, angle, x, y] = interpolate(attacks[role][cast + 1], f * 2.5)
+function attackPose(role: number, f: number): Body {
+  if (!role) return pose('shield', f)
+  const [, lean, angle, x, y] = interpolate(role === 1 ? throwPose : raisePose, f * 2.5)
   if (role === 1) {
     const wind = Math.max(0, 1 - Math.abs(f - 6) / 6)
     const follow = Math.max(0, Math.min(1, (f - 6) / 4, (39 - f) / 7))
@@ -254,32 +148,18 @@ function attackPose(role: number, cast: number, f: number): Body {
       flutter: lean - 14 * follow,
     }
   }
-  if (role === 2) {
-    const lift = Math.max(0, Math.min(1, (f - 2) / 12, (39 - f) / 12))
-    return {
-      hips: [260 + lean * 2, 640 + 16 * Math.sin(f * 0.32) * lift],
-      lean: lean * 0.35 - lift * 5,
-      look: -8 * lift,
-      near: [165, 780],
-      far: [343, 774],
-      hand: [282 + lift * 85 + x * 8, 540 - lift * 90 + y * 6],
-      shield: [404 + lift * 67 + x * 5, 552 - lift * 267 + y * 4],
-      angle: angle - 34 * lift,
-      flutter: lean + lift * 11,
-    }
-  }
-  const reach = x * 14,
-    rise = 0
+
+  const lift = Math.max(0, Math.min(1, (f - 2) / 12, (39 - f) / 12))
   return {
-    hips: [260 + reach, 640 + lean * 3 + rise],
-    lean,
-    angle,
-    look: -lean * 0.6,
-    near: [165 + reach * 0.55, 780 + rise - Math.max(0, lean) * 3],
-    far: [343 + reach * 1.25, 774 + rise - Math.abs(lean) * 3],
-    hand: [283 + reach + (role === 2 ? x * 16 : -x * 9), 540 + y * 14 + rise],
-    shield: [404 + reach + x * 13, 552 + y * 12 + rise],
-    flutter: -lean * 1.4,
+    hips: [260 + lean * 2, 640 + 16 * Math.sin(f * 0.32) * lift],
+    lean: lean * 0.35 - lift * 5,
+    look: -8 * lift,
+    near: [165, 780],
+    far: [343, 774],
+    hand: [282 + lift * 85 + x * 8, 540 - lift * 90 + y * 6],
+    shield: [404 + lift * 67 + x * 5, 552 - lift * 267 + y * 4],
+    angle: angle - 34 * lift,
+    flutter: lean + lift * 11,
   }
 }
 function tint(ctx: CanvasRenderingContext2D, form: number) {
@@ -317,7 +197,7 @@ export function animatePanel(
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const resting = !work && ((!walking && !combat) || reduced)
   if (resting && !extras.some(Boolean) && !panel.classList.contains('forge')) return
-  const loop = work && !!panel.querySelector('.vfx') && !reduced
+  const loop = work && panel.hasAttribute('data-working') && !reduced
   const actor = panel.querySelector<HTMLElement>('.actor')!
   const enemy = panel.querySelector<HTMLElement>('.enemy')
   const canvas = surface(160, 112),
@@ -325,12 +205,10 @@ export function animatePanel(
   const buffer = surface(384, 300),
     c = buffer.getContext('2d')!
   const mode = work ? 'mine' : walking ? 'walk' : 'shield'
-  const magic =
-    !resting && role && combat && !guard && enemy
-      ? channel(panel, actor, enemy, image, wear[2], role, cast)
-      : null
+  const effects =
+    !resting && combat && !guard && enemy ? channel(panel, actor, enemy, image, wear[2], role, cast) : null
   const count = work ? 32 : walking ? 16 : guard ? 20 : 40
-  const duration = work ? period : walking ? 1000 : guard ? 750 : !role && cast < 0 ? 1600 : 1050
+  const duration = work ? period : walking ? 1000 : guard ? 750 : !role ? 1600 : 1050
   const start = performance.now() - (loop ? elapsed : 0)
   const cache = new Map<number, HTMLCanvasElement>()
   const contact = (p: Body): Point => {
@@ -347,12 +225,12 @@ export function animatePanel(
     const step = Math.max(0, Math.floor(((now - start) * count) / duration))
     if (!resting && !work && step >= count) {
       canvas.remove()
-      magic?.remove()
+      effects?.remove()
       panel.classList.remove('articulated')
       actor.style.removeProperty('translate')
       enemy?.style.removeProperty('translate')
       if (extras.some(Boolean)) {
-        panel.classList.remove('strike', 'guard', 'enter', 'casting')
+        panel.classList.remove('strike', 'guard', 'enter')
         animatePanel(panel, image, wear, form, grade, role, cast, 0, extras)
       }
       return
@@ -368,7 +246,7 @@ export function animatePanel(
             ? pose('walk', f)
             : guard
               ? pose('shield', f <= 11 ? f : Math.round(((20 - f) * 11) / 9))
-              : attackPose(role, cast, f)
+              : attackPose(role, f)
       let frame = cache.get(f)
       if (!frame) {
         c.clearRect(0, 0, 384, 300)
@@ -387,7 +265,7 @@ export function animatePanel(
           grade,
           wear,
           role,
-          !!magic && role === 1 && inFlight(f),
+          !!effects && role === 1 && inFlight(f),
           extras,
         )
         c.restore()
@@ -442,36 +320,26 @@ export function animatePanel(
           )
         }
       }
-      if (!role && combat && !resting && (cast === 2 || cast === 4)) {
-        const effect = panel.querySelector<HTMLElement>('.vfx')
-        if (effect)
-          effect.style.left =
-            actor.offsetLeft + parseFloat(actor.style.translate || '0') - effect.offsetWidth / 2 + 'px'
-      }
       if (!resting && walking) actor.style.translate = (((f - 15) * 24 * scale) / 64) * 125 + '% 0'
-      if (magic) magic.draw(p, f)
-      else if (!resting && combat && enemy) {
+      let travel = 0
+      if (!resting && combat && enemy && (!role || guard)) {
         const unit = actor.offsetHeight / 64
         const gap = enemy.offsetLeft - actor.offsetLeft - enemy.offsetWidth * 0.4
         const edge = (p.shield[0] + 80 - 260) * scale
         const approach = Math.max(0, gap - edge * unit)
-        const bash = !role && cast < 0
-        const brace = guard ? Math.sin((Math.PI * f) / 20) : bash ? Math.max(0, 1 - Math.abs(f - 11) / 7) : 0
-        const drive = guard
-          ? 0
-          : bash
-            ? Math.max(0, Math.min(1, (f - 19) / 5, (37 - f) / 11))
-            : Math.min(1, f / 10, (39 - f) / 14)
-        actor.style.translate = approach * drive + 'px 0'
-        enemy.style.translate = -approach * brace + 'px 0'
-        if (bash || guard)
-          flash(ctx, Math.round(42 + edge), Math.round(floor + (p.shield[1] - 830) * scale), f - 11, [
-            '#cceeff',
-            '#fffef0',
-            '#68adfc',
-          ])
-        if (bash && !guard) flash(ctx, 94, 72, f - 24, sparks)
+        const brace = guard ? Math.sin((Math.PI * f) / 20) : Math.max(0, 1 - Math.abs(f - 11) / 7)
+        const drive = guard ? 0 : Math.max(0, Math.min(1, (f - 19) / 5, (37 - f) / 11))
+        travel = Math.round((approach * drive) / unit)
+        actor.style.translate = travel * unit + 'px 0'
+        enemy.style.translate = -Math.round((approach * brace) / unit) * unit + 'px 0'
+
+        flash(ctx, Math.round(42 + edge), Math.round(floor + (p.shield[1] - 830) * scale), f - 11, [
+          '#cceeff',
+          '#fffef0',
+          '#68adfc',
+        ])
       }
+      effects?.draw(p, f, travel)
       canvas.dataset.frame = String(f)
     }
     if (!reduced && (loop || !work)) requestAnimationFrame(tick)

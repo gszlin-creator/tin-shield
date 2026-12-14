@@ -242,19 +242,14 @@ function scene(effect: string) {
   const art = fight ? f.art : target.art
   const enemy = fight || training
   const anim = training && effect === 'strike' && i.cast >= 0
-  const fx =
-    job >= 0
-      ? ['chips', 'leaves', 'splash', 'forgefire', 'steam', 'bubble', 'rune'][job]
-      : ['pulse', 'flare', 'barrier', 'stun', 'renew', 'burst'][i.cast]
   const current = job >= 0 ? jobs[job].name : place
   const movement = training && i.rest ? '' : effect
   return `<div class="encounter"><span>${icon('pin')}${current}</span>${enemy ? `<b>${fight ? f.name : target.enemy} · ${fight ? s.life : i.hp}/${fight ? f.hp : cap(i)}</b>` : ''}</div>
-  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} ${anim ? 'casting' : ''}" data-job="${job}" data-room="${room}" data-art="${art}" style="--glow:${classes[i.active].hue};${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
+  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} " ${!show && job >= 0 ? 'data-working' : ''} data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
   <div class="paint"></div><div class="light"></div>
   <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], i.active)}</div>
   ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
   ${training && effect === 'strike' && i.damage ? '<span class="hit">' + (anim ? abilities[i.active][i.cast] + ' · ' : '') + i.damage + '</span>' : ''}
-  ${anim || (!show && job >= 0) ? '<i class="vfx ' + fx + '"></i>' : ''}
   ${training && effect === 'strike' && i.incoming ? '<span class="hurt">−' + i.incoming + '</span>' : ''}
  ${fen || pip ? '<i class="guest ' + (fen ? 'fen' : 'pip') + '"></i>' : ''}
  ${cat ? '<i class="cat"></i>' : ''}
