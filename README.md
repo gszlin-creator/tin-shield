@@ -20,7 +20,7 @@ Saves use the existing tin-shield-solo-v1 browser key. Floor victory totals dete
 
 `npm run build` creates a static production build in dist for the /tin-shield/ base path. `npm run pack` also assembles playtest/Tin-Shield.html with the game, art, fonts and font licences in one file. Open that file in a browser that allows local HTML. Local file storage depends on the browser. Use the development server for reliable repeat visits.
 
-Run `npm test`, `npm run lint` and `npm run playtest`. The last command requires Playwright Chromium or PLAYTEST_CHROME pointing at a local browser. It runs the packed file in an isolated offline context at four sizes.
+Run `npm test`, `npm run lint` and `npm run playtest`. The last command requires Playwright Chromium or PLAYTEST_CHROME pointing at a local browser. It runs phone touch checks against the production build and exercises the packed file in an isolated offline context at four sizes. Run this routine for every change before publishing. For a focused rerun after building, use `npm run playtest:touch`.
 
 ### Source
 

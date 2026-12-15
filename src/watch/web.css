@@ -32,7 +32,9 @@ section .webTitle .pill {
   overflow: clip;
   height: clamp(312px, 43vh, 465px);
   isolation: isolate;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
   cursor: grab;
   background:
     radial-gradient(ellipse at 40% 16%, #24375380, transparent 65%),
@@ -385,7 +387,7 @@ main:has(.sky) section {
 }
 .branches button {
   padding: 0;
-  min-height: 38px;
+  min-height: 42px;
   font: 700 clamp(14px, 3.8vw, 18px) var(--pixel);
   color: var(--branch, #97d6fd);
   background: #172238;

@@ -158,7 +158,13 @@ Use `src/watch/animation/effects.ts` for the six shared impact shapes. A wave si
 
 The projectile and spell layer in `src/watch/animation/channel.ts` uses the live panel dimensions to follow the hand and the target, including flying foes. Only the manual guard animation brings the enemy forward. Keep the same canvas through attack recovery and idle. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
 
+### Touch and scrolling
+
+Keep the bottom bar stationary and preserve the reader’s position across combat updates and Den room selections. Let the simulation and saving continue through touches and momentum scrolling. Defer automatic changes to controls until the gesture settles. On Goblindom, vertical swipes scroll the page, horizontal swipes pan the web, and the arrow controls move in both axes. Keep pinch zoom available. Use brightness for press feedback so buttons stay under the finger.
+
 ### Verification
+
+Every change goes through `npm run playtest` before publishing. It includes Chromium touch gestures at 320, 390 and 430 CSS pixels. Check page scrolling over the web, sideways panning, a Den tap held through a simulation tick, long menus, fixed navigation and every tab’s width. Extend `scripts/playtest-touch.mjs` for new gesture surfaces.
 
 Run `node scripts/playtest-hearths.mjs` after building to check all eight loops and Shrine swaps. Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 actions, the walking transition, class effect layer and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools in Hoard and outfits in Bloodline.
 

@@ -443,28 +443,35 @@ export function bindWeb() {
   let start: Point | null = null,
     origin: Point = [0, 0],
     drag = false
+  let pointer = -1
   sky.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return
+    pointer = e.pointerId
     start = [e.clientX, e.clientY]
     origin = [x, y]
     drag = false
   }
   sky.onpointermove = (e) => {
-    if (!e.buttons) {
+    if (e.pointerId !== pointer || !start) return
+    const touch = e.pointerType === 'touch'
+    if (!touch && !e.buttons) {
       start = null
       return
     }
-    if (!start) return
     const dx = e.clientX - start[0],
       dy = e.clientY - start[1]
-    if (!drag && Math.hypot(dx, dy) < 5) return
+    // Leave vertical and diagonal page gestures to the browser.
+    if (!drag && (touch ? Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) : Math.hypot(dx, dy) < 5)) return
     drag = true
     sky.setPointerCapture(e.pointerId)
     sky.classList.add('dragging')
     x = origin[0] - dx / scale
-    y = origin[1] - dy / scale
+    if (!touch) y = origin[1] - dy / scale
     draw()
   }
-  sky.onpointercancel = sky.onpointerup = () => {
+  sky.onpointercancel = sky.onpointerup = (e) => {
+    if (pointer !== e.pointerId) return
+    pointer = -1
     start = null
     sky.classList.remove('dragging')
   }

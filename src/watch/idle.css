@@ -416,3 +416,23 @@ section meter::-webkit-meter-optimum-value {
     scroll-margin-bottom: 90px;
   }
 }
+.notice[hidden] {
+  display: none;
+}
+@media (max-width: 850px) {
+  .training small {
+    display: block;
+    min-height: 2lh;
+  }
+  .training button {
+    min-width: 76px;
+  }
+  .nodeHead,
+  .trophy {
+    scroll-margin-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  nav {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

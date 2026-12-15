@@ -9,7 +9,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run",
     "lint": "eslint src",
-    "playtest": "npm run pack && node scripts/playtest-watch.mjs",
+    "playtest": "npm run pack && npm run playtest:touch && node scripts/playtest-watch.mjs",
     "sim:traits": "vite-node scripts/sim-traits.ts",
     "sim:progress": "vite-node scripts/sim-progress.ts",
     "sim:campaign": "vite-node scripts/sim-campaign.ts",
@@ -18,7 +18,8 @@
     "playtest:motion": "node scripts/playtest-motion.mjs",
     "playtest:web": "node scripts/playtest-web.mjs",
     "playtest:rigs": "node scripts/playtest-rigs.mjs",
-    "playtest:loading": "node scripts/playtest-loading.mjs"
+    "playtest:loading": "node scripts/playtest-loading.mjs",
+    "playtest:touch": "node scripts/playtest-touch.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",

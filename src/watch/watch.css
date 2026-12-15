@@ -42,11 +42,13 @@ button:focus-visible {
   outline: 3px solid var(--mint);
   outline-offset: -3px;
 }
-button:hover {
-  filter: brightness(1.12);
+@media (hover: hover) {
+  button:hover {
+    filter: brightness(1.12);
+  }
 }
 button:active {
-  transform: translateY(2px);
+  filter: brightness(1.16);
 }
 svg {
   width: 22px;

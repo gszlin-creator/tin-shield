@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { resolve } from 'node:path'
+
+const browser = await chromium.launch({ executablePath: process.env.PLAYTEST_CHROME || undefined })
+try {
+  for (const [width, height] of [
+    [390, 740],
+    [320, 568],
+    [430, 932],
+  ]) {
+    const p = await browser.newPage({
+      viewport: { width, height },
+      isMobile: true,
+      hasTouch: true,
+      offline: true,
+    })
+    p.setDefaultTimeout(4000)
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    const base = 'https://kesh.test/tin-shield/'
+    await p.route(base + '**', (r) =>
+      r.fulfill({ path: resolve('dist', r.request().url().slice(base.length) || 'index.html') }),
+    )
+    await p.clock.setFixedTime(new Date(100000))
+    await p.goto(base)
+    await p.evaluate(() => document.fonts.ready)
+    const client = await p.context().newCDPSession(p)
+    const send = (type, x, y) =>
+      client.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] })
+    const swipe = async (x, y, dx, dy) => {
+      await send('touchStart', x, y)
+      for (let n = 1; n <= 12; n++) {
+        await send('touchMove', x + (dx * n) / 12, y + (dy * n) / 12)
+        await p.waitForTimeout(18)
+      }
+      await p.waitForTimeout(100)
+      await send('touchEnd')
+      await p.waitForTimeout(240)
+    }
+    const tap = (id) =>
+      p
+        .locator('[data-id="' + id + '"]')
+        .first()
+        .tap()
+    const scroll = () => p.evaluate(() => scrollY)
+    const transform = () => p.locator('.cosmos').evaluate((el) => el.style.transform)
+    await tap('tab1')
+    const sky = await p.locator('.sky').boundingBox()
+    const y = Math.min(height - 95, sky.y + sky.height - 35)
+    const initial = await transform()
+    await swipe(width / 2, y, 6, -125)
+    assert.ok((await scroll()) > 50, 'Vertical swipe over the web must scroll the page')
+    assert.equal(await transform(), initial)
+    const before = await scroll()
+    await swipe(width * 0.7, y - before, -90, 6)
+    assert.notEqual(await transform(), initial)
+    assert.equal(await scroll(), before)
+    await tap('tab2')
+    await tap('select0')
+    const room = p.locator('[data-id=select1]')
+    await p.evaluate(() => window.scrollTo(0, 60))
+    const box = await room.boundingBox()
+    const target = await room.elementHandle()
+    const nav = await p.locator('nav').boundingBox()
+    const offset = await scroll()
+    assert.ok(offset > 0)
+    await send('touchStart', box.x + box.width / 2, box.y + box.height / 2)
+    await p.clock.setFixedTime(new Date(103000))
+    await p.waitForTimeout(350)
+    assert.ok(await target.evaluate((el) => el.isConnected), 'Tick interrupted a held touch')
+    assert.ok(
+      await p.evaluate(() => JSON.parse(localStorage.getItem('tin-shield-solo-v1')).idle.time >= 102000),
+      'Simulation stalled during touch',
+    )
+    await send('touchEnd')
+    await p.waitForSelector('[data-id=order]')
+    assert.equal(await scroll(), offset, 'Changing rooms jumped to the top')
+    await swipe(width / 2, height * 0.62, 4, -125)
+    const pos = await scroll()
+    assert.ok(pos > offset + 40, 'Long menu did not scroll')
+    await p.clock.setFixedTime(new Date(105000))
+    await p.waitForTimeout(450)
+    assert.equal(await scroll(), pos, 'Menu shifted after a tick')
+    assert.deepEqual(await p.locator('nav').boundingBox(), nav)
+    for (const n of [0, 1, 2, 3, 4]) {
+      await tap('tab' + n)
+      assert.ok(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'Overflow in tab ' + n,
+      )
+      assert.equal(await scroll(), 0)
+    }
+    assert.deepEqual(errors, [])
+    console.log(width, 'touch passed')
+    await p.close()
+  }
+} finally {
+  await browser.close()
+}

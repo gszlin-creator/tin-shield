@@ -980,8 +980,20 @@ function stats() {
 function header() {
   return `<div class="brand">${icon('crest')} Goblins!</div><div class="profile">${identity(i)} · Lv ${level(i)}${meter(combatXP(i))}</div><span class="money">${icon('coin')}${i.gold}</span><button class="audio" aria-label="Sound" aria-pressed="${sound}" data-id="sound">${icon(sound ? 'sound' : 'mute')}</button>`
 }
+// Keep the page, scroll container and bottom controls mounted between beats.
+app.innerHTML = `<header></header><button hidden class="notice" data-id="dismiss"></button>
+<main><div class="stage"></div><section></section></main>
+<nav>${tabs.map((name, n) => `<button data-id="tab${n}">${icon(['trail', 'star', 'den', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
+const menu = app.querySelector('section')!
+let previousMenu = ''
+let pendingPaint = false
 function render(effect = '', auto = false, healed = 0) {
-  const scroll = app.querySelector('section')?.scrollTop
+  const scroll = menu.scrollTop
+  // A new loot banner or wrapped combat line can move the whole menu.
+  const menuTop =
+    auto && window.scrollY > 0 && matchMedia('(max-width:850px)').matches
+      ? menu.getBoundingClientRect().top
+      : undefined
   const old = auto ? (document.activeElement as HTMLElement)?.dataset.id : undefined
   const notice = !saving ? 'Progress cannot be saved here.' : message
   const backdrop =
@@ -989,17 +1001,30 @@ function render(effect = '', auto = false, healed = 0) {
       ? `<div class="denTitle"><b>Tribe hoard</b><small>${treasures.filter((t) => found(i, t.id)).length}/20 found</small></div>${shrine(i, shelf)}
       <div class="hoardStats">${clans[clanOf(i)]} · ${hit(i)} power · ${armour(i)} armour · ${maxLife(i)} HP</div>`
       : scene(effect, healed)
-  app.innerHTML = `<header>${header()}</header>
- ${notice ? '<button class="notice" data-id="dismiss">' + esc(notice) + ' ×</button>' : ''}
- <main class="${tab ? 'compact' : ''}"><div class="stage">${backdrop}${stats()}</div>
- <section>${[dashboard, classMenu, den, hoard, journal][tab]()}</section></main>
- <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'den', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
+  pendingPaint = false
+  app.querySelector('header')!.innerHTML = header()
+  const banner = app.querySelector<HTMLButtonElement>('.notice')!
+  banner.hidden = !notice
+  banner.textContent = notice ? notice + ' ×' : ''
+  app.querySelector('main')!.classList.toggle('compact', !!tab)
+  app.querySelector('.stage')!.innerHTML = backdrop + stats()
+  const contents = [dashboard, classMenu, den, hoard, journal][tab]()
+  // Desktop hoard moves its trophy out of the menu and into the stage.
+  const refresh = !auto || contents !== previousMenu || tab === 3
+  if (refresh) {
+    menu.innerHTML = contents
+    previousMenu = contents
+  }
+  app.querySelectorAll('nav button').forEach((button, index) => {
+    if (tab === index) button.setAttribute('aria-current', 'page')
+    else button.removeAttribute('aria-current')
+  })
   const trophy = app.querySelector('.trophy')
   if (trophy && matchMedia('(min-width:851px)').matches) app.querySelector('.hoardStats')!.after(trophy)
   const panel = app.querySelector<HTMLElement>('.window')
   if (panel) {
     furnish(panel, i.rooms)
-    bindWeb()
+    if (refresh) bindWeb()
     paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
     const worker = panel.classList.contains('worker')
     const plain: Wear = [0, 0, 0]
@@ -1009,8 +1034,9 @@ function render(effect = '', auto = false, healed = 0) {
       cast = mission ? -1 : i.cast >= formSkill ? forms[i.cast - formSkill].effect : i.cast,
       form = worker ? 0 : i.form
     const body = Number(panel.dataset.body)
-    if (tab === 1 && page === 0) portraits()
-    else {
+    if (tab === 1 && page === 0) {
+      if (refresh) portraits()
+    } else {
       void (worker ? Promise.resolve(null) : body ? loadForm(body) : prepareAtlas())
         .then((image) => {
           if (!panel.isConnected) return
@@ -1038,7 +1064,11 @@ function render(effect = '', auto = false, healed = 0) {
         })
     }
   }
-  if (scroll) app.querySelector('section')!.scrollTop = scroll
+  if (scroll) menu.scrollTop = scroll
+  if (menuTop !== undefined) {
+    const shift = menu.getBoundingClientRect().top - menuTop
+    if (Math.abs(shift) >= 1) window.scrollBy(0, shift)
+  }
   if (old) app.querySelector<HTMLButtonElement>('[data-id="' + old + '"]')?.focus({ preventScroll: true })
 }
 app.addEventListener('click', (ev) => {
@@ -1284,8 +1314,7 @@ app.addEventListener('click', (ev) => {
     app.querySelector('section')!.scrollTop = 0
   }
   if (
-    id.startsWith('select') ||
-    id === 'hearth' ||
+    ((id.startsWith('select') || id === 'hearth') && matchMedia('(min-width:851px)').matches) ||
     id === 'returntrade' ||
     id.startsWith('stock') ||
     id === 'materials'
@@ -1312,18 +1341,40 @@ window.addEventListener('pagehide', () => {
   advance()
   save()
 })
+// Native scrolling cancels pointer events early. Follow the fingers through
+// touchend, then let momentum settle before replacing any hit targets.
+let touching = false
+let quietUntil = 0
+function settleScroll() {
+  quietUntil = performance.now() + 160
+}
+function trackTouch(event: TouchEvent) {
+  touching = event.touches.length > 0
+  if (!touching) settleScroll()
+}
+for (const type of ['touchstart', 'touchend', 'touchcancel'] as const)
+  document.addEventListener(type, trackTouch, { passive: true })
+document.addEventListener('scroll', settleScroll, { passive: true, capture: true })
 setInterval(() => {
-  if (document.hidden || mission || i.job === -1) return
-  const dt = Date.now() - i.time
-  if (dt >= period && !app.querySelector('button:active,.sky.dragging')) {
+  if (document.hidden || mission || (i.job === -1 && !pendingPaint)) return
+  if (i.job !== -1 && Date.now() - i.time >= period) {
     advance()
     save()
+    pendingPaint = true
+  }
+  if (
+    pendingPaint &&
+    !touching &&
+    performance.now() >= quietUntil &&
+    !app.querySelector('button:active,.sky.dragging')
+  ) {
     render(i.job === 0 && i.damage && tab !== 3 ? 'strike' : '', true, i.healed)
   }
   const bar = app.querySelector('progress')
   if (bar) bar.value = Date.now() - i.time
 }, 100)
 document.addEventListener('visibilitychange', () => {
+  touching = false
   advance()
   save()
   if (!document.hidden) render()
