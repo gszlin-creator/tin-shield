@@ -104,6 +104,7 @@ export function drawHero(
   role = 0,
   detached = false,
   [glove, boots, charm]: Wear = [0, 0, 0],
+  body = 0,
 ) {
   // All atlas contours refer to the original painted, hairless trail-leather pose.
   function part(clip: number[], origin: Point, dest: Point, angle = 0, sx = 1, sy = 1) {
@@ -212,6 +213,19 @@ export function drawHero(
     attach(p, [164, 444]),
     p.lean + p.flutter,
   )
+  if (body >= 3) {
+    // A split mantle swings behind the legs and leaves the coat sockets free.
+    c.save()
+    c.translate(...attach(p, [196, 424]))
+    c.rotate(rad(p.lean + p.flutter))
+    if (body === 4) c.scale(1.23, 1.09)
+    polygon(c, [-26, -8, 68, 12, 18, 272, -90, 349, -188, 334, -107, 228], ink)
+    polygon(c, [-14, 6, 52, 16, 7, 262, -92, 330, -161, 325, -91, 231], body === 4 ? '#772549' : '#383469')
+    polygon(c, [-8, 30, 12, 52, -50, 265, -123, 308, -73, 230], body === 4 ? '#c43941' : '#635995')
+    stroke(c, [-153, 322], [-90, 324], 15, '#e29942')
+    stroke(c, [-90, 324], [8, 257], 12, '#ffd777')
+    c.restore()
+  }
   leg(true)
   c.save()
   c.translate(...p.hips)
@@ -269,6 +283,32 @@ export function drawHero(
       p.hips,
       p.lean,
     )
+  if (body === 2 || body === 1) {
+    c.save()
+    c.translate(...attach(p, [218, 436]))
+    c.rotate(rad(p.lean))
+    if (body === 2) {
+      // A layered, shaggy ruff and two round ears.
+      for (let n = 0; n < 9; n++) {
+        const x = -156 + n * 43,
+          y = -38 + Math.sin(n * 0.44) * 52
+        polygon(c, [x, y, x + 61, y - 42, x + 26, y + 68, x - 17, y + 109, x - 4, y + 38, x - 49, y + 62], ink)
+        polygon(
+          c,
+          [x, y, x + 45, y - 26, x + 19, y + 56, x - 6, y + 76, x + 5, y + 16, x - 30, y + 40],
+          n % 2 ? '#863825' : '#b65a29',
+        )
+        stroke(c, [x + 4, y + 4], [x - 10, y + 30], 11, '#edac57')
+      }
+    } else {
+      c.translate(-35, 14)
+      c.scale(1.28, 1.15)
+      polygon(c, [-107, 31, -130, -34, -58, -8, -18, -72, 12, -21, 80, 12, 36, 82, -64, 65], ink)
+      polygon(c, [-94, 20, -106, -9, -43, 8, -18, -45, 6, -4, 54, 12, 30, 63, -61, 51], '#973027')
+      stroke(c, [-86, 32], [37, 49], 13, '#ffb54e')
+    }
+    c.restore()
+  }
   if (hat)
     socket(
       hat,
@@ -295,6 +335,37 @@ export function drawHero(
       attach(p, [282, 376]),
       p.lean + p.look,
     )
+  if (body) {
+    c.save()
+    c.translate(...attach(p, [282, 376]))
+    c.rotate(rad(p.lean + p.look))
+    if (body === 2) {
+      for (const x of [-87, 57]) {
+        const y = hat ? -126 : -100
+        circle(c, x, y, 55, ink)
+        circle(c, x, y, 44, '#ac552b')
+        circle(c, x, y + 6, 25, '#542333')
+        stroke(c, [x - 29, y - 18], [x + 11, y - 35], 11, '#f3b85b')
+      }
+    }
+    if (body <= 2) {
+      for (const x of [33, 87]) {
+        polygon(c, [x, -13, x + 30, -49, x + 28, 10, x - 5, 14], ink)
+        polygon(c, [x + 6, -7, x + 23, -33, x + 19, 3, x + 4, 6], '#ffe4ab')
+      }
+    } else {
+      c.translate(-5, hat ? -119 : -96)
+      c.scale(body === 4 ? 1.12 : 0.87, body === 4 ? 1.1 : 0.68)
+      polygon(c, [-108, -87, -43, -41, 0, -117, 46, -45, 114, -83, 90, 28, -90, 28], ink)
+      polygon(c, [-93, -63, -39, -20, 0, -96, 48, -21, 98, -60, 78, 17, -78, 17], '#be6926')
+      polygon(c, [-80, -38, -44, -6, 0, -74, 34, -9, 83, -36, 76, -2, -75, 2], '#ffcd51')
+      stroke(c, [-73, 8], [73, 8], 10, '#ffe796')
+      polygon(c, [-22, -19, 0, -51, 23, -18, 0, 9], ink)
+      circle(c, 0, -19, 14, body === 4 ? '#ff4754' : '#59efd5')
+      circle(c, -4, -24, 6, '#fff1ad')
+    }
+    c.restore()
+  }
   if (detached) fist(farHand)
   if (!mining && !detached) {
     if (shield) socket(shield, frames[shield].shield, [430, 390], p.shield, p.angle)

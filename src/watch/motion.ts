@@ -189,6 +189,7 @@ export function animatePanel(
   elapsed: number,
   extras: Wear = [0, 0, 0],
 ) {
+  const body = Number(panel.dataset.body) || 0
   const job = Number(panel.dataset.job),
     work = job >= 0
   const walking = !work && panel.classList.contains('enter')
@@ -196,7 +197,7 @@ export function animatePanel(
   const combat = panel.classList.contains('battle') && (panel.classList.contains('strike') || guard)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const resting = !work && ((!walking && !combat) || reduced)
-  if (resting && !extras.some(Boolean) && !panel.classList.contains('forge')) return
+  if (resting && !body && !extras.some(Boolean) && !panel.classList.contains('forge')) return
   const loop = work && panel.hasAttribute('data-working') && !reduced
   const actor = panel.querySelector<HTMLElement>('.actor')!
   const enemy = panel.querySelector<HTMLElement>('.enemy')
@@ -229,7 +230,7 @@ export function animatePanel(
       panel.classList.remove('articulated')
       actor.style.removeProperty('translate')
       enemy?.style.removeProperty('translate')
-      if (extras.some(Boolean)) {
+      if (body || extras.some(Boolean)) {
         panel.classList.remove('strike', 'guard', 'enter')
         animatePanel(panel, image, wear, form, grade, role, cast, 0, extras)
       }
@@ -253,6 +254,8 @@ export function animatePanel(
         c.save()
         c.translate(126, 276)
         c.scale(3 * scale, 3 * scale)
+        if (body === 2) c.scale(1.18, 1.04)
+        if (body === 1) c.scale(1.05, 1.07)
         c.translate(-260, -830)
         if (resting) p.look = 2 * Math.sin((f * Math.PI) / 20)
         drawHero(
@@ -267,6 +270,7 @@ export function animatePanel(
           role,
           !!effects && role === 1 && inFlight(f),
           extras,
+          body,
         )
         c.restore()
         frame = sample(buffer, 128, 100)

@@ -462,3 +462,177 @@ section .result {
 .currentOrder small {
   display: block;
 }
+
+/* Reserve a strip for both fighters, independent of the painted lane's zoom. */
+.stage {
+  container-type: inline-size;
+}
+.battleHealth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 12px;
+  background: linear-gradient(#202c42, #121a2b);
+  border-bottom: 1px solid #946e43;
+}
+.vital {
+  --tone: #89efd1;
+  --hp: #3dccaa;
+  --shade: #168172;
+}
+.vital-foe {
+  --tone: #ffb099;
+  --hp: #f37863;
+  --shade: #b44045;
+}
+.vitalLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  line-height: 1.2;
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.vitalLabel b {
+  color: var(--tone);
+  font-weight: 900;
+}
+.vitalLabel span {
+  font-weight: 950;
+  color: #fff8e7;
+}
+.vitalLabel em {
+  font-style: normal;
+  color: #c2cde1;
+  font-size: 0.92em;
+  font-weight: 750;
+}
+.vital.critical .vitalLabel span {
+  color: #ffcf66;
+}
+.critical .vitalLabel b:before {
+  content: '! ';
+  color: #ffcf66;
+}
+.vitalTrack {
+  height: 12px;
+  background: #090e1c;
+  border: 1px solid #050914;
+  box-shadow: 0 1px #53607b;
+  border-radius: 3px;
+  padding: 1px;
+  position: relative;
+}
+.vitalTrack i {
+  display: block;
+  height: 100%;
+  border-radius: 1px;
+  background: linear-gradient(var(--tone) 24%, var(--hp) 24% 75%, var(--shade) 75%);
+}
+.vitalTrack:after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), #0e132975 calc(25% - 1px) 25%);
+}
+.hpMark {
+  font: 700 15px var(--pixel);
+  color: #ffda8b;
+  text-shadow: 1px 2px #0b1020;
+}
+@container (max-width:480px) {
+  .battleHealth {
+    padding: 8px 9px 10px;
+    gap: 7px;
+  }
+  .vitalLabel {
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .vitalTrack {
+    height: 10px;
+  }
+  .hpMark {
+    font-size: 13px;
+  }
+}
+@container (max-width:450px) {
+  .vitalLabel {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .vital-foe .vitalLabel {
+    align-items: flex-end;
+  }
+  .vitalLabel span {
+    font-size: 14px;
+  }
+  .battleHealth {
+    padding-block: 6px 8px;
+  }
+  .stats {
+    font-size: 13px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+}
+
+.window .healing {
+  position: absolute;
+  top: 6%;
+  left: 8%;
+  z-index: 4;
+  font: 700 clamp(14px, 4cqw, 20px) var(--pixel);
+  color: #8effb1;
+  text-shadow:
+    -1px -1px #062722,
+    1px 2px #062722;
+  animation: damage-label 1.35s steps(6) both;
+  pointer-events: none;
+}
+.window .healing + .hurt {
+  top: 22%;
+}
+.training > div {
+  min-width: 0;
+}
+
+.heroTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.36fr 1fr;
+  gap: 4px;
+}
+.heroTabs .pill {
+  padding-inline: 2px;
+  font-size: clamp(13px, 3.6cqw, 16px);
+}
+.castList {
+  display: grid;
+  gap: 4px;
+}
+.castRow {
+  display: grid;
+  grid-template-columns: 24px 1fr 46px;
+  align-items: center;
+  background: #121d32;
+  border: 1px solid #394d6a;
+  border-radius: 8px;
+  padding: 4px 6px 4px 10px;
+  font-weight: 850;
+}
+.castRow strong {
+  font-size: 13px;
+  color: #ffda8b;
+}
+.castRow .pill {
+  padding: 6px;
+  font-size: 19px;
+}
+.castRow.upNext {
+  border-color: #6ed4c1;
+  color: #abffea;
+  background: #183a42;
+}

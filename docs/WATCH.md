@@ -1,21 +1,27 @@
 # Tin Shield · The Last Shift
 
-A solo watch in Kesh. The goblin keeps the same shield socket and silhouette from the Copper Kettle to the Way Hall. Class, bloodline, outfit and work tools can change independently.
+A solo watch in Kesh. The goblin keeps the same shield socket and silhouette from the Copper Kettle to the Poison Gardens. Class, bloodline, outfit and work tools can change independently.
 
 ## Rhythm
 
-One activity advances every two seconds for up to eight hours away. A story choice freezes the activity. Defeat retreats to a safer training stage and spends four turns recovering. The player can also choose a cleared stage on the map. Optional advance moves on at the moment a stage clears and stops before each boss.
+One activity advances every two seconds for up to eight hours away. A story choice freezes the activity. Defeat resets the opponent and spends four turns (eight seconds) recovering to full health. Trades can run during recovery. A third consecutive defeat on the same stage sends the goblin to the nearest earlier patrol, skipping bosses. Wet stairs always retries. A win or a change of stage clears the streak. Green numbers report actual HP restored, including victory healing, separately from incoming damage. The player can also choose a cleared stage on the map. Optional advance moves on at the moment a stage clears and stops before each boss.
 
-Each region has two patrols and a boss. Clearing Wet stairs unlocks Fen. Clearing Bell vault opens the second lamp even if a player has saved their light on Fen’s first rescue. Pip keeps the rope and Saff returns to the inn. Later regions tell their story through the route, enemies and guild badges. A completed region pays one guild reward.
+## The descent through Kesh
 
-| Region | Boss | Preparation |
-| --- | --- | --- |
-| Drowned Cellars | Rat king | Learn the third-turn surge. Bring the Lamplighter kit or forge a piece. |
-| Copperworks | Iron keeper | Plating takes three off normal blows. Skills bypass it. |
-| Mossbound Aqueduct | Root giant | Brace or evade the surge to stop tide healing. |
-| Poison Gardens | Thorn stag | A tonic blocks venom damage during surges. |
-| Emberdeep | Ash sentinel | Scorch burns through part of the armour bonus. |
-| The Way Hall | Last herald | Silence removes a charge. Bring protection or evade the surge. |
+Use Guild Street’s 20 floors in order. The map groups them into six chapters for the existing badges, trade gates and evolution unlocks. Clearing The Wet Stairs unlocks Fen. Defeating the Cellar King opens Saff’s rescue and the Sunwarden forge. Pip keeps the rope and Saff returns to the inn. The last fight frees Mother of Rue and opens the sluice. The Way Hall is reserved for later.
+
+| Dungeon | Chapter | Floors | Final opponent | Preparation |
+| --- | --- | --- | --- | --- |
+| Drowned Cellars | Drowned Cellars | 1–5 | Cellar King | Learn the third-turn surge. Bring the Lamplighter kit or forge a piece. |
+| Drowned Cellars | Understreet | 6–8 | Gate warden | Plating absorbs three damage from ordinary hits. Skills bypass it. |
+| Sunken Chapel | Sunken Chapel | 9–11 | Candle wisp | Brace or evade the surge to stop tide healing. |
+| Sunken Chapel | Bell Tower | 12–14 | Drowned Abbess | Silence removes a charge. Bring protection or evade the surge. |
+| Poison Gardens | Poison Gardens | 15–17 | Wicker porter | Scorch burns through part of the armour bonus. |
+| Poison Gardens | The Orchard | 18–20 | Mother of Rue | A tonic blocks venom damage during surges. |
+
+The floor names and notes come from `src/data/dungeon.ts`. Pick one enemy from the original wave roster in `src/data/monsters.ts` for each solo fight. The campaign tests check those pairings. Use the cellar, gate and chapel strips in depths.webp, then the greenhouse, pools and root wheel in gardens.webp. Keep profession backdrops for work. Atlas cells 13–15 are combat effects. The left health bar names the goblin’s class and the right names the opponent.
+
+Version 3 maps existing saves by chapter. Players who cleared the former second stage retain the equivalent Drowned Stacks clear and the added early floors. Partial progress goes toward the Slime Vaults and Smuggler Traps. Reward claims, class choices, work orders and inventory stay intact.
 
 Boss repeat rewards fall to 35%. Level gains taper above the local training range and gold falls with repeat clears. A level 1 Warden left on Wet stairs should reach about level 10 in eight hours. Profession stock starts at 500 of each item and capacity rises by 500 per tool rank. Older inventories are kept, including stock that exceeds new caps.
 
@@ -29,9 +35,23 @@ Train any base class. The guild trial requires class level 5 and Sluice walk. Bo
 | Ranger | Extra Focus every sixth hit | Pathfinder dodges surges. Falconer adds damage and gold. |
 | Mystic | Extra Mana on a surge | Oracle heals on casts. Invoker strengthens bursts. |
 
-Select one to three skills in rotation order and up to two passives. Each move spends the indicated number of charges. The dual classes are Sanctum Knight, Briar Sentinel and Star Hunter. They grant healing, evasion and bonus cast damage respectively.
+Equip one to three class skills and up to two class passives. Each move spends the indicated number of charges. The dual classes are Sanctum Knight, Briar Sentinel and Star Hunter. They grant healing, evasion and bonus cast damage respectively.
 
-The first four regions unlock Ironhide, Mosskin, Emberblood and Moonmarked. Evolution is reversible and independent of class. Skin palettes distinguish the forms. The original green goblin always remains available.
+### Bloodline and Form
+
+The first four chapters unlock Ironhide, Mosskin, Emberblood and Moonmarked. Evolution is reversible and independent of class. Skin palettes distinguish the forms. The original green goblin always remains available.
+
+Form is a separate, reversible choice. Its passive applies automatically in patrol combat. Select Skills → Form skills to add or remove the current form’s active.
+
+| Form | Clear floor | Passive | Active |
+| --- | --- | --- | --- |
+| Goblin | Starting form | Scrounger adds 1 gold per victory | Pocket sand evades a hit |
+| Hobgoblin | 5 | Drilled adds 1 armour | Shield wall blocks 12 |
+| Bugbear | 8 | Thick hide adds 16 max HP | Bear hug heals 6 |
+| Goblin Lord | 14 | Rally heals 3 after a win | Goblin toss launches one lesser goblin |
+| Goblin King | 20 | Royal levy adds 3 gold per victory | Goblin volley launches two lesser goblins |
+
+The global queue repeats in slot order across all classes. Each class remembers its own three skill choices. The optional fourth slot follows the current form. Empty slots are skipped. Move a skill up with its arrow to reorder the shared slots. Editing the order resets charge and starts the sequence again. The highlighted row shows the next cast. All skills draw from the current class resource. Pausing, offline progress and reloading use the same queue. Rescue choices remain manual.
 
 ## Trades, equipment and the bag
 
@@ -49,9 +69,9 @@ Select a site, trade and quantity. Make expands the recipe into an ordered list 
 
 During an order the Now strip shows the active profession, tool and remaining cycles. The recipe controls below it can describe a different step. The active job determines the work scene, including during a queued order. The Gear tool preview uses that same scene. Mining, woodcutting, fishing and runecrafting use the four strips in trades.png. Smithing, cooking and alchemy use the forge, hearth and laboratory in workshops.webp.
 
-The quay, works, gardens and arch each have a separate inventory. Cooking feeds combat XP and recovery. Alchemy protects against surges. Smithing supplies tools and slot reinforcement. Runecrafting supplies slot inscriptions. The bag in Guild links back to each trade.
+The quay, works, chapel and gardens each have a separate inventory. Cooking feeds combat XP and recovery. Alchemy protects against surges. Smithing supplies tools and slot reinforcement. Runecrafting supplies slot inscriptions. The bag in Guild links back to each trade.
 
-Trades displays the equipped work tool. Change opens that profession in Gear, where the player can forge, equip or return to the same trade. Each profession remembers its own tool. Equipment rewards from rescues still work alongside forging individual pieces. The Sunwarden forge requires the Rat king. Reinforcements and runes belong to the socket, so swaps preserve the investment.
+Trades displays the equipped work tool. Change opens that profession in Gear, where the player can forge, equip or return to the same trade. Each profession remembers its own tool. Equipment rewards from rescues still work alongside forging individual pieces. The Sunwarden forge requires the Cellar King. Reinforcements and runes belong to the socket, so swaps preserve the investment.
 
 ## Dungeon panel and movement
 

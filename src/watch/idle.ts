@@ -1,3 +1,5 @@
+import { milestones, routes } from './campaign'
+export { regions, routes, milestones } from './campaign'
 import type { Wear } from './rig'
 import { atHome, type Shift } from './shift'
 export const classes = [
@@ -29,12 +31,91 @@ export const classes = [
 export const resources = ['Guard', 'Focus', 'Mana']
 export const evolutions = ['Tin goblin', 'Ironhide', 'Mosskin', 'Emberblood', 'Moonmarked']
 export const traits = [
-  'Original form',
+  'Natural green',
   '+2 armour',
   'Heal 2 per cast',
   '+3 attack',
   '+2 starting Mana, Guard or Focus',
 ]
+// Save field "form" holds the original bloodline palette. Body is independent.
+export const forms = [
+  {
+    name: 'Goblin',
+    floor: 0,
+    passive: 'Scrounger',
+    perk: '+1 gold per victory',
+    active: 'Pocket sand',
+    boost: 8,
+    cost: 3,
+    effect: 3,
+    detail: 'Evade this hit',
+  },
+  {
+    name: 'Hobgoblin',
+    floor: 5,
+    passive: 'Drilled',
+    perk: '+1 armour',
+    active: 'Shield wall',
+    boost: 12,
+    cost: 3,
+    effect: 2,
+    detail: 'Block 12',
+  },
+  {
+    name: 'Bugbear',
+    floor: 8,
+    passive: 'Thick hide',
+    perk: '+16 max HP',
+    active: 'Bear hug',
+    boost: 24,
+    cost: 4,
+    effect: 1,
+    detail: 'Recover 6 HP',
+  },
+  {
+    name: 'Goblin Lord',
+    floor: 14,
+    passive: 'Rally',
+    perk: 'Heal 3 per victory',
+    active: 'Goblin toss',
+    boost: 26,
+    cost: 4,
+    effect: 0,
+    detail: 'Launch one goblin',
+  },
+  {
+    name: 'Goblin King',
+    floor: 20,
+    passive: 'Royal levy',
+    perk: '+3 gold per victory',
+    active: 'Goblin volley',
+    boost: 42,
+    cost: 5,
+    effect: 5,
+    detail: 'Launch two goblins',
+  },
+]
+export const formSkill = 6
+// Slot 3 follows the equipped form. Slots 0–2 resolve against the current class.
+export function castQueue(i: Idle, a = i.active) {
+  return i.castOrder.flatMap((slot) => (slot === 3 ? [formSkill] : i.load[a].slice(slot, slot + 1)))
+}
+export function toggleFormSkill(i: Idle) {
+  const slot = 3
+  const k = i.castOrder.indexOf(slot)
+  if (k < 0) i.castOrder.push(slot)
+  else i.castOrder.splice(k, 1)
+  i.rotation = i.charge = 0
+}
+export function moveCast(i: Idle, a: number, position: number) {
+  const slots = i.castOrder.filter((slot) => slot === 3 || slot < i.load[a].length)
+  if (position < 1 || position >= slots.length) return
+  const prev = i.castOrder.indexOf(slots[position - 1]),
+    next = i.castOrder.indexOf(slots[position])
+  i.castOrder[prev] = slots[position]
+  i.castOrder[next] = slots[position - 1]
+  i.rotation = i.charge = 0
+}
 export const resourceTips = ['Brace for extra Guard', 'Extra Focus every 6 hits', 'Extra Mana on a surge']
 export const passives = ['Hard shell', 'Fleet foot', 'Second wind', 'Keen edge', 'Lucky find', 'Deep well']
 export const passiveLevel = (a: number, k: number) => (k === a ? 1 : k + 1)
@@ -53,85 +134,6 @@ export const abilities = [
 ]
 export const effects = ['Strike', 'Heavy hit', 'Block 8', 'Stagger', 'Recover 8', 'Double strike']
 export const schools = ['Sanctum Knight', 'Briar Sentinel', 'Star Hunter']
-export const regions = [
-  'Drowned Cellars',
-  'Copperworks',
-  'Mossbound Aqueduct',
-  'Poison Gardens',
-  'Emberdeep',
-  'The Way Hall',
-]
-const rooms = [
-  'wet',
-  'sluice',
-  'vault',
-  'mine',
-  'forge',
-  'forge',
-  'grove',
-  'sluice',
-  'green',
-  'green',
-  'bloom',
-  'root',
-  'mine',
-  'forge',
-  'ember',
-  'wet',
-  'vault',
-  'way',
-]
-const enemies = [
-  'Bilge rat',
-  'Crate mimic',
-  'Rat king',
-  'Tin crab',
-  'Scrap thief',
-  'Iron keeper',
-  'Sump eel',
-  'Moss moth',
-  'Root giant',
-  'Glass snail',
-  'Maw lily',
-  'Thorn stag',
-  'Cinder ooze',
-  'Bell fiend',
-  'Ash sentinel',
-  'Lost pilgrim',
-  'Clock chest',
-  'Last herald',
-]
-const arts = [0, 3, 5, 1, 2, 7, 4, 16, 18, 17, 19, 21, 9, 10, 7, 8, 11, 12]
-export const routes = [
-  'Wet stairs',
-  'Sluice walk',
-  'Bell vault',
-  'Ore lifts',
-  'Brass mill',
-  'Kiln heart',
-  'Reed walk',
-  'Lock gates',
-  'Old cistern',
-  'Glasshouse',
-  'Lily pools',
-  'Heartwood',
-  'Coal road',
-  'Red foundry',
-  'Fire pit',
-  'Quiet steps',
-  'Sealed door',
-  'Last arch',
-].map((name, n) => ({
-  name,
-  room: rooms[n],
-  enemy: enemies[n],
-  art: arts[n],
-  boss: n % 3 === 2,
-  hp: [22, 42, 122, 66, 90, 260, 106, 120, 370, 144, 156, 480, 184, 205, 580, 233, 260, 750][n],
-  reward: [5, 11, 45, 23, 29, 85, 42, 50, 155, 69, 80, 224, 100, 113, 300, 142, 160, 480][n],
-  goal: n % 3 === 2 ? 1 : 5 + Math.floor(n / 3) * 3 + (n % 3) * 3,
-  element: ['Strike', 'Crush', 'Tide', 'Venom', 'Scorch', 'Silence'][Math.floor(n / 3)],
-}))
 export const jobs = ['Mining', 'Woodcutting', 'Fishing', 'Smithing', 'Cooking', 'Alchemy', 'Runecrafting'].map(
   (name, j) => ({
     name,
@@ -146,9 +148,9 @@ export const goods = [
   ['Silver', 'Ash', 'Koi', 'Moonsteel', 'Banquet', 'Elixir', 'Star rune'],
   ['Crystal', 'Heartwood', 'Ray', 'Star alloy', 'Ambrosia', 'Panacea', 'Elder rune'],
 ]
-export const shortSites = ['Quay', 'Works', 'Gardens', 'Arch']
-export const sites = ['Kettle quay', 'Copperworks', 'Glasshouse', 'Last arch']
-export const gates = [0, 3, 9, 15]
+export const shortSites = ['Quay', 'Works', 'Chapel', 'Gardens']
+export const sites = ['Kettle quay', 'Copperworks', 'Sunken Chapel', 'Glasshouse']
+export const gates = [0, milestones[1], milestones[3], milestones[5]]
 export const period = 2000,
   limit = 8 * 3600000
 export const rank = (xp: number) => 1 + Math.floor((Math.sqrt(1 + xp / 5) - 1) / 2)
@@ -159,7 +161,7 @@ function zeros(n: number) {
 export type Order = { job: number; tier: number; left: number }
 export function makeIdle(now = Date.now()) {
   return {
-    version: 2,
+    version: 3,
     time: now,
     job: 0,
     active: 0,
@@ -179,12 +181,14 @@ export function makeIdle(now = Date.now()) {
     crafted: [false, false],
     last: 'Your watch begins.',
     damage: 0,
-    progress: zeros(18),
+    progress: zeros(routes.length),
     front: 0,
     life: 36,
     turn: 0,
     rest: 0,
     losses: 0,
+    defeatStreak: 0,
+    healed: 0,
     charge: 0,
     rotation: 0,
     cast: -1,
@@ -196,6 +200,8 @@ export function makeIdle(now = Date.now()) {
     load: [[0], [0], [0]],
     passive: [[0], [1], [2]],
     form: 0,
+    body: 0,
+    castOrder: [0, 1, 2],
     hybrid: -1,
     tier: 0,
     queue: [] as Order[],
@@ -211,8 +217,24 @@ export function makeIdle(now = Date.now()) {
 export type Idle = ReturnType<typeof makeIdle>
 export function restore(raw: Idle) {
   const i = { ...makeIdle(), ...raw }
-  if (raw.version !== 2) {
-    i.version = 2
+  if (raw.version === 2) {
+    // The former second patrol corresponds to the Drowned Stacks. Grant the
+    // intervening floors only to saves that had already cleared that patrol.
+    const moved = (n: number) => (n < 2 ? n : n + 2)
+    i.version = 3
+    const reachedTraps = raw.front === 1 && raw.progress[1] >= routes[1].goal
+    i.front = reachedTraps ? 2 : moved(raw.front)
+    i.zone = raw.zone === 1 ? Math.min(i.front, 3) : moved(raw.zone)
+    i.progress = routes.map((route, n) => {
+      if (n === 1 || n === 2)
+        return n < i.front ? route.goal : Math.max(0, raw.progress[1] - (n === 2 ? routes[1].goal : 0))
+      if (n === 3 && raw.front < 2) return 0
+      return raw.progress[n ? n - 2 : 0]
+    })
+    i.hp = Math.min(i.hp, cap(i))
+    i.last = 'Watch resumed · ' + routes[i.zone].name
+  } else if (raw.version !== 3) {
+    i.version = 3
     i.bag = Array.from({ length: 28 }, (_, k) => raw.bag[k] || 0)
     i.trade = Array.from({ length: 7 }, (_, k) => raw.trade[k] || 0)
     i.load = ((raw as Idle & { skills?: number[] }).skills ?? [0, 0, 0]).map((k) => [k])
@@ -244,7 +266,12 @@ export const specId = (i: Idle, a = i.active) => (i.paths[a] < 0 ? -1 : a * 2 + 
 const has = (i: Idle, p: number) => i.passive[i.active].includes(p)
 export const mastery = (i: Idle) => i.xp.filter((x) => rank(x) >= 10).length
 export const maxLife = (i: Idle) =>
-  32 + Math.min(level(i), 25) * 4 + i.wear[1] * 8 + i.plus[1] * 5 + (has(i, 5) ? 12 : 0)
+  32 +
+  (i.body === 2 ? 16 : 0) +
+  Math.min(level(i), 25) * 4 +
+  i.wear[1] * 8 +
+  i.plus[1] * 5 +
+  (has(i, 5) ? 12 : 0)
 export const armour = (i: Idle) =>
   i.wear[1] +
   i.wear[2] +
@@ -252,6 +279,7 @@ export const armour = (i: Idle) =>
   i.runes[1] +
   (has(i, 0) ? 2 : 0) +
   (i.form === 1 ? 2 : 0) +
+  Number(i.body === 1) +
   (path(i, 0, 0) ? 3 : 0)
 export const branchLevel = (i: Idle) => (specId(i) < 0 ? 0 : rank(i.spec[specId(i)]))
 export const cap = (i: Idle) => routes[i.zone].hp
@@ -269,15 +297,24 @@ export const hit = (i: Idle) =>
   (has(i, 3) ? 3 : 0) +
   (i.form === 3 ? 3 : 0) +
   Math.min(10, branchLevel(i))
-export const unlockedZone = (i: Idle) => Math.min(17, i.front)
+export const unlockedZone = (i: Idle) => Math.min(routes.length - 1, i.front)
 export const aInterval = (id: number) => [3, 2, 4][id]
 export function available(i: Idle, a: number, k: number) {
   const lv = rank(i.xp[a])
   return k < 4 ? lv >= [1, 3, 4, 7][k] : i.paths[a] === k - 4
 }
-export function skill(i: Idle, k = i.load[i.active][i.rotation % i.load[i.active].length]) {
+export function skill(i: Idle, k?: number) {
+  if (k === undefined) {
+    const sequence = castQueue(i)
+    k = sequence[i.rotation % sequence.length]
+  }
+  if (k === formSkill) {
+    const f = forms[i.body]
+    return { id: k, name: f.active, interval: f.cost, boost: f.boost }
+  }
   const a = i.active
   return {
+    id: k,
     name: abilities[a][k],
     interval: [aInterval(a), 5, 3, 4, 3, 5][k],
     boost:
@@ -311,7 +348,7 @@ export function hybridReady(i: Idle, k: number) {
 export function threat(i: Idle) {
   const r = routes[i.zone],
     heavy = i.turn % 3 === 2
-  const base = 2 + Math.floor(i.zone * 1.05) + (r.boss && i.zone > 2 ? 2 : 0)
+  const base = 2 + Math.floor(r.difficulty * 1.05) + (r.boss && r.region > 0 ? 2 : 0)
   return { heavy, power: base * (heavy ? 2 : 1), label: heavy ? r.element + ' surge' : 'Strike' }
 }
 function resetFight(i: Idle) {
@@ -324,6 +361,7 @@ export function travel(i: Idle, z: number) {
   if (!routes[z] || z > unlockedZone(i)) return
   if (i.zone !== z) {
     i.zone = z
+    i.defeatStreak = 0
     resetFight(i)
   }
   i.job = 0
@@ -396,18 +434,48 @@ function work(i: Idle) {
     i.last += ' · Out of supplies'
   }
 }
+// Count effective healing separately from incoming damage on the same turn.
+function heal(i: Idle, amount: number) {
+  const gain = Math.max(0, Math.min(amount, maxLife(i) - i.life))
+  i.life += gain
+  i.healed += gain
+}
+
+function defeat(i: Idle) {
+  i.life = 0
+  i.rest = 4
+  i.charge = 0
+  i.losses++
+  i.defeatStreak++
+  if (i.defeatStreak >= 3 && i.zone > 0) {
+    i.zone--
+    if (routes[i.zone].boss) i.zone--
+    i.defeatStreak = 0
+    i.last = 'Three defeats · Fell back to ' + routes[i.zone].name
+  } else {
+    if (!i.zone) i.defeatStreak = 0
+    i.last = 'Down · Retrying ' + routes[i.zone].name
+  }
+  resetFight(i)
+}
+
 function tick(i: Idle) {
   i.damage = 0
   i.cast = -1
   i.incoming = 0
+  i.healed = 0
+  const recovering = i.rest > 0
+  if (recovering) {
+    i.rest--
+    // Finish at the current maximum even if the player changed kits mid-recovery.
+    heal(i, i.rest ? Math.ceil(maxLife(i) / 4) : maxLife(i))
+  }
   if (i.job > 0) {
     work(i)
     return
   }
-  if (i.rest) {
-    i.rest--
-    i.life = Math.min(maxLife(i), i.life + Math.ceil(maxLife(i) / 4))
-    i.last = i.rest ? 'Recovering · ' + i.rest * 2 + 's' : 'Ready'
+  if (recovering) {
+    i.last = i.rest ? 'Recovering at ' + routes[i.zone].name : 'Ready'
     return
   }
   const a = i.active,
@@ -420,13 +488,14 @@ function tick(i: Idle) {
   if ((a === 0 && i.guard) || (a === 1 && i.hits % 6 === 0) || (a === 2 && move.heavy)) i.charge++
   const cast = i.charge >= ability.interval
   if (cast) {
-    i.cast = i.load[a][i.rotation % i.load[a].length]
+    i.cast = ability.id
     i.rotation++
     i.charge = 0
   }
   const k = i.cast
+  const body = k === formSkill ? i.body : -1
   // Plated enemies shrug off basic hits, but a skill breaks through.
-  const atk = Math.max(1, hit(i) - (!cast && i.zone >= 3 && i.zone <= 5 ? 3 : 0))
+  const atk = Math.max(1, hit(i) - (!cast && r.element === 'Crush' ? 3 : 0))
   i.damage =
     atk +
     (cast ? ability.boost + (i.extras[0] === 2 ? 4 : 0) : 0) +
@@ -436,9 +505,12 @@ function tick(i: Idle) {
     (i.hybrid === 2 && cast ? 12 : 0)
   i.hp -= i.damage
   if (cast)
-    i.life = Math.min(
-      maxLife(i),
-      i.life + (k === 4 ? 8 : 0) + (path(i, 2, 0) ? 5 : 0) + (i.form === 2 ? 2 : 0) + (i.hybrid === 0 ? 4 : 0),
+    heal(
+      i,
+      (body === 2 ? 6 : k === 4 ? 8 : 0) +
+        (path(i, 2, 0) ? 5 : 0) +
+        (i.form === 2 ? 2 : 0) +
+        (i.hybrid === 0 ? 4 : 0),
     )
   i.last = (cast ? ability.name : 'Strike') + ' · ' + i.damage + ' damage'
   if (i.hp > 0) {
@@ -446,13 +518,14 @@ function tick(i: Idle) {
       (i.extras[1] === 2 && i.hits % 7 === 0) ||
       (path(i, 1, 0) && move.heavy) ||
       k === 3 ||
+      body === 0 ||
       (i.hybrid === 1 && i.turn % 2 === 1)
-    const block = armour(i) + (k === 2 ? 8 : 0) + (i.guard ? 15 : 0) + (i.ward ? 6 : 0)
-    i.incoming = dodge ? 0 : Math.max(1, move.power - block) + (move.heavy && i.zone >= 9 && !i.ward ? 4 : 0)
+    const block = armour(i) + (body === 1 ? 12 : k === 2 ? 8 : 0) + (i.guard ? 15 : 0) + (i.ward ? 6 : 0)
+    i.incoming = dodge ? 0 : Math.max(1, move.power - block) + (move.heavy && r.region >= 3 && !i.ward ? 4 : 0)
     if (!dodge && move.heavy && !i.ward) {
-      if (i.zone >= 15) i.charge = Math.max(0, i.charge - 1)
-      else if (i.zone >= 12) i.incoming += Math.floor(armour(i) / 2)
-      else if (i.zone >= 6 && i.zone < 9 && !i.guard) i.hp = Math.min(cap(i), i.hp + 4)
+      if (r.element === 'Silence') i.charge = Math.max(0, i.charge - 1)
+      else if (r.element === 'Scorch') i.incoming += Math.floor(armour(i) / 2)
+      else if (r.element === 'Tide' && !i.guard) i.hp = Math.min(cap(i), i.hp + 4)
     }
     i.life -= i.incoming
     if (path(i, 0, 0)) i.hp -= 3
@@ -460,13 +533,7 @@ function tick(i: Idle) {
     i.turn++
     i.guard = false
     if (i.life <= 0) {
-      i.life = 0
-      i.rest = 4
-      i.charge = 0
-      i.losses++
-      if (i.zone) i.zone -= routes[i.zone - 1].boss && i.zone >= 2 ? 2 : 1
-      resetFight(i)
-      i.last = 'Down · recovering at ' + routes[i.zone].name
+      defeat(i)
       return
     }
     if (i.hp > 0) return
@@ -475,27 +542,33 @@ function tick(i: Idle) {
   const rate = cleared && r.boss ? 0.35 : 1
   const xp = Math.round(
     ((r.reward * 2 + Number(i.extras[2] === 1) * 2 + (i.wear[0] === 2 ? 2 : 0)) * rate * (i.bonus ? 2 : 1)) /
-      (1 + Math.max(0, level(i) - 5 - i.zone * 2) ** 2),
+      (1 + Math.max(0, level(i) - 5 - r.difficulty * 2) ** 2),
   )
   const gold = Math.round(
-    ((r.reward + Number(i.extras[2] === 2) * 2 + (path(i, 1, 1) ? 4 : 0) + i.plus[0] + (has(i, 4) ? 3 : 0)) *
+    ((r.reward +
+      (i.body === 4 ? 3 : Number(i.body === 0)) +
+      Number(i.extras[2] === 2) * 2 +
+      (path(i, 1, 1) ? 4 : 0) +
+      i.plus[0] +
+      (has(i, 4) ? 3 : 0)) *
       rate) /
       (1 + Math.floor(i.progress[i.zone] / 100)),
   )
   i.xp[a] += xp
   i.gold += gold
   i.wins++
+  i.defeatStreak = 0
   if (specId(i) >= 0) i.spec[specId(i)] += xp
   if (i.bonus) i.bonus--
   if (i.ward) i.ward--
   i.progress[i.zone]++
-  i.life = Math.min(maxLife(i), i.life + 10 + (has(i, 2) ? 5 : 0) + i.meal)
+  heal(i, 10 + (i.body === 3 ? 3 : 0) + (has(i, 2) ? 5 : 0) + i.meal)
   if (!i.bonus) i.meal = 0
   i.last = xp ? 'Victory · +' + xp + ' XP · +' + gold + ' gold' : 'Outgrown · move to a later stage for XP'
   if (i.progress[i.zone] === r.goal) {
     i.front = Math.max(i.front, i.zone + 1)
-    i.last = r.name + ' cleared · ' + (i.front === 18 ? 'Hall restored' : 'Route unlocked')
-    if (i.auto && i.zone < 17 && !routes[i.zone + 1].boss) i.zone++
+    i.last = r.name + ' cleared · ' + (i.zone === routes.length - 1 ? 'Sluice opened' : 'Route unlocked')
+    if (i.auto && i.zone + 1 < routes.length && !routes[i.zone + 1].boss) i.zone++
   }
   resetFight(i)
 }
@@ -547,7 +620,7 @@ export function pay(i: Idle, id: number, qty: number, price: number) {
 }
 export function forge(s: Shift, i: Idle, item: number, slot?: number) {
   const c = costs[item]
-  if (!atHome(s) || !c || item <= access(s, i) || (item === 2 && i.front < 3)) return false
+  if (!atHome(s) || !c || item <= access(s, i) || (item === 2 && i.front < milestones[1])) return false
   if (slot !== undefined) {
     if (owns(s, i, slot, item) || !pay(i, 3, Math.ceil(c.bars / 3), Math.ceil(c.gold / 3))) return false
     i.parts[slot * 3 + item] = 1

@@ -343,7 +343,7 @@ export function story(
         'Lower channel',
         'The second lamp',
         !channelOpen
-          ? 'The Rat king holds the lower gate. Take Fen home and clear Bell vault.'
+          ? 'Take Fen home and defeat the Cellar King to open the lower gate.'
           : s.light
             ? s.rescued === 2
               ? 'A new eel has nested by the channel lamp. Clear the water for the next watch.'

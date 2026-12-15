@@ -1,3 +1,4 @@
+import { drawHero } from './actor'
 import { ramps, skillEffect } from './effects'
 import { frames } from '../rig'
 import { scale, surface, sample } from './pixels'
@@ -36,6 +37,14 @@ export function channel(
   layer.className = 'channel'
   panel.append(layer)
   const disc = role === 1 ? shieldSprite(image, shield) : null
+  const count = Number(panel.dataset.throws) || 0
+  const minion = count ? surface(54, 72) : null
+  if (minion) {
+    const g = minion.getContext('2d')!
+    g.scale(0.097, 0.097)
+    g.translate(0, -125)
+    drawHero(g, image, 'walk', 4)
+  }
   const color = ramps[role][2]
   function dot(x: number, y: number, r: number, fill: string) {
     ctx.fillStyle = fill
@@ -67,6 +76,23 @@ export function channel(
     // Anchor the graphic on the contact frame. Recovery follows the goblin.
     const impact = [24, 21, 25][role]
     const age = f - impact
+    if (minion) {
+      for (let j = 0; j < count; j++) {
+        const t = (age + 15 - j * 4) / 15
+        if (t < 0 || t > 1) continue
+        const start = actor.offsetLeft / unit + 9
+        const rise = actor.offsetTop / unit + 24
+        ctx.save()
+        ctx.translate(
+          Math.round(start + (target - start) * t),
+          Math.round(rise + (high - rise) * t - 4 * t * (1 - t) * (23 + j * 11)),
+        )
+        ctx.rotate(Math.PI * 2 * t)
+        ctx.drawImage(minion, -9, -12, 18, 24)
+        ctx.restore()
+      }
+      if (count === 2 && age >= 4 && age < 9) star(target, high, 10 - age)
+    }
     const recovery = cast === 4
     const tx = recovery ? actor.offsetLeft / unit + travel : cast === 2 ? x : target
     const ty = recovery ? actor.offsetTop / unit + 36 : cast === 2 ? y : high

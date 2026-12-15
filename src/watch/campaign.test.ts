@@ -1,6 +1,17 @@
+import { wavesFor, MONSTERS } from '../data/monsters'
+import { ALL_FLOORS } from '../data/dungeon'
+import { opponent } from './campaign'
 import { it, expect } from 'vitest'
 import {
   makeIdle,
+  castQueue,
+  moveCast,
+  toggleFormSkill,
+  formSkill,
+  switchKit,
+  forms,
+  maxLife,
+  milestones,
   settle,
   level,
   travel,
@@ -29,13 +40,13 @@ it.each([0, 1, 2])('can clear all stages with class %i and region-appropriate up
   i.active = a
   for (let n = 0; n < routes.length; n++) {
     if (n === 1) i.wear = [1, 1, 1]
-    if (n === 3) i.wear = [2, 2, 2]
+    if (n === 5) i.wear = [2, 2, 2]
     if (level(i) >= 5) {
       changePath(i, a, 0)
       i.load[a] = [2, 3, 4].filter((k) => available(i, a, k))
     }
-    i.plus.fill(Math.floor(n / 3))
-    i.runes.fill(Math.floor(n / 6))
+    i.plus.fill(routes[n].region)
+    i.runes.fill(Math.floor(routes[n].region / 2))
     travel(i, n)
     for (let turn = 0; turn < 400 && i.front <= n; turn++) {
       settle(i, i.time + period)
@@ -64,16 +75,75 @@ it('preserves legacy holdings, paths, gear and selected skills', () => {
   expect(result.wear).toEqual([1, 2, 1])
   expect(skill(result).name).toBe('Iron bell')
 })
-it('retreats on a defeat and restores health before the next fight', () => {
+it.each([
+  [2, 1],
+  [5, 3],
+  [4, 3],
+  [0, 0],
+])('retries stage %i twice before falling back to %i', (zone, fallback) => {
+  let i = makeIdle(0)
+  i.front = zone
+  travel(i, zone)
+  for (let loss = 1; loss <= 3; loss++) {
+    i.life = 1
+    settle(i, i.time + period)
+    expect([i.zone, i.losses, i.rest]).toEqual([loss < 3 ? zone : fallback, loss, 4])
+    expect(i.front).toBe(zone)
+    expect(i.hp).toBe(routes[i.zone].hp)
+    expect(i.defeatStreak).toBe(zone && loss < 3 ? loss : 0)
+    i = restore(JSON.parse(JSON.stringify(i)))
+    const hits = i.hits
+    for (let n = 1; n <= 4; n++) {
+      settle(i, i.time + period)
+      expect([i.life, i.healed, i.rest, i.hits]).toEqual([n * 9, 9, 4 - n, hits])
+    }
+  }
+})
+it('resets consecutive defeats on wins and changes of stage, not on retry', () => {
   const i = makeIdle(0)
-  i.front = 2
+  i.front = 3
   travel(i, 2)
   i.life = 1
-  settle(i, period)
-  expect([i.zone, i.losses, i.rest]).toEqual([1, 1, 4])
   settle(i, period * 5)
-  expect(i.life).toBe(36)
-  expect(i.wins).toBe(0)
+  travel(i, 2)
+  expect(i.defeatStreak).toBe(1)
+  i.hp = 1
+  i.life = 20
+  settle(i, i.time + period)
+  expect([i.defeatStreak, i.healed, i.life]).toEqual([0, 10, 30])
+  i.life = 1
+  settle(i, i.time + period)
+  expect(i.defeatStreak).toBe(1)
+  travel(i, 1)
+  expect(i.defeatStreak).toBe(0)
+  expect(i.rest).toBe(4)
+})
+it('recovers during an order with the same output online and offline', () => {
+  const i = makeIdle(0)
+  i.life = 1
+  settle(i, period)
+  startOrder(i, plan(i, 0, 0, 4))
+  const offline = structuredClone(i)
+  for (let n = 1; n <= 4; n++) {
+    settle(i, i.time + period)
+    expect([i.life, i.bag[0], i.rest]).toEqual([n * 9, n, 4 - n])
+  }
+  settle(offline, period * 5)
+  expect(offline).toEqual(i)
+})
+it('reports actual cast healing before retaliation and caps combined healing', () => {
+  const i = makeIdle(0)
+  i.life = 32
+  i.load[0] = [4]
+  i.charge = 4
+  i.hp = 22
+  settle(i, period)
+  expect([i.healed, i.incoming, i.life]).toEqual([4, 1, 35])
+  i.charge = 4
+  settle(i, period * 2)
+  expect([i.healed, i.life, i.wins]).toEqual([1, 36, 1])
+  settle(i, period * 3)
+  expect(i.healed).toBe(0)
 })
 it('locks the lower channel and a return trip before the first boss', () => {
   const s = fresh()
@@ -103,7 +173,7 @@ it('gates advancement, drops invalid skills and checks both dual masteries', () 
 })
 it('plans nested rune orders, survives a reload and never consumes another tier', () => {
   const i = makeIdle(0)
-  i.front = 9
+  i.front = 11
   i.tools[0] = 1
   i.bag[0] = 400
   startOrder(i, plan(i, 6, 2, 20))
@@ -144,4 +214,68 @@ it('draws every combination of tool, evolution and shield class independently', 
     for (let a = 0; a < 3; a++) looks.add(rig([0, 1, 2], f, -1, 0, a))
   }
   expect(looks.size).toBe(50)
+})
+
+it('uses a member of each original wave roster and keeps the original dungeon bosses', () => {
+  expect(routes).toHaveLength(20)
+  for (const [n, floor] of ALL_FLOORS.entries()) {
+    const route = routes[n]
+    expect(route.name).toBe(floor.name)
+    expect(
+      wavesFor(n + 1)
+        .flat()
+        .map(opponent),
+    ).toContainEqual({ art: route.art, enemy: route.enemy })
+    if (floor.boss) expect(route.boss).toBe(true)
+  }
+  expect(new Set(routes.map((r) => r.art)).size).toEqual(Object.keys(MONSTERS).length)
+})
+it('preserves every unlocked reward and stage when upgrading the old 18-stage save', () => {
+  for (let front = 0; front <= 18; front++) {
+    const old = {
+      ...makeIdle(100),
+      version: 2,
+      front,
+      zone: Math.min(17, front),
+      progress: Array.from({ length: 18 }, (_, k) => (k < front ? 100 : 0)),
+    }
+    const i = restore(old)
+    expect(i.progress).toHaveLength(20)
+    expect(i.progress.every((v, n) => v >= routes[n].goal === n < i.front)).toBe(true)
+    expect(milestones.filter((n) => n <= i.front).length - 1).toBe(Math.floor(front / 3))
+    expect(restore(JSON.parse(JSON.stringify(i)))).toEqual(i)
+  }
+})
+it('shares cast order between classes, skips empty slots and resumes after reload', () => {
+  const i = makeIdle(0)
+  i.load[0] = [0, 1]
+  i.body = 4
+  toggleFormSkill(i)
+  moveCast(i, 0, 2)
+  moveCast(i, 0, 1)
+  expect(castQueue(i)).toEqual([formSkill, 0, 1])
+  switchKit(i, 1)
+  expect(castQueue(i)).toEqual([formSkill, 0])
+  settle(i, 5 * period)
+  expect(i.cast).toBe(formSkill)
+  const j = restore(JSON.parse(JSON.stringify(i)))
+  expect(skill(j).name).toBe('Quickstep')
+  toggleFormSkill(j)
+  expect(castQueue(j)).toEqual([0])
+  expect(castQueue(j, 0)).toEqual([0, 1])
+})
+it.each(forms.map((f, n) => [n, f.cost]))('resolves form %i on its charge threshold', (body, cost) => {
+  const i = makeIdle(0)
+  i.body = body
+  i.form = 2
+  i.life = maxLife(i) - 10
+  i.hp = 120
+  toggleFormSkill(i)
+  moveCast(i, 0, 1)
+  i.charge = cost - 1
+  settle(i, period)
+  expect(i.cast).toBe(formSkill)
+  expect(i.last).toContain(forms[body].active)
+  expect(i.healed).toBe(body === 2 ? 8 : 2)
+  if (body === 0) expect(i.incoming).toBe(0)
 })

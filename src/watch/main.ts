@@ -2,7 +2,7 @@ import '@fontsource-variable/nunito'
 import '@fontsource-variable/bitter'
 import '@fontsource/pixelify-sans/latin-700.css'
 import './watch.css'
-import { atHome, foes, fresh, read, story } from './shift'
+import { atHome, foes, fresh, kits, read, story } from './shift'
 import { prepareAtlas, rig, slots, pieces, effects, type Wear } from './rig'
 import {
   switchKit,
@@ -15,6 +15,11 @@ import {
   classes,
   costs,
   evolutions,
+  forms,
+  formSkill,
+  castQueue,
+  moveCast,
+  toggleFormSkill,
   forge,
   gates,
   gifts,
@@ -36,6 +41,7 @@ import {
   plan,
   rank,
   regions,
+  milestones,
   resourceTips,
   resources,
   restore,
@@ -91,8 +97,9 @@ let page = 0,
   tool = -1,
   batch = 10,
   map = false,
-  region = Math.floor(i.zone / 3),
+  region = routes[i.zone].region,
   guild = 0
+let formMenu = false
 let message = ''
 let sound = false,
   audio: AudioContext | undefined
@@ -208,7 +215,31 @@ function crop(n: number) {
     '%'
   )
 }
-function scene(effect: string) {
+function storyHealth() {
+  return kits[s.kit].hp + perks(i).health
+}
+
+function healthBar(side: 'hero' | 'foe', name: string, value: number, maximum: number) {
+  const hp = Math.min(maximum, Math.max(0, value))
+  const percent = (hp * 100) / maximum
+  const label = side === 'hero' ? 'Goblin · ' + name : name
+  return `<div class="vital vital-${side}${percent <= 25 ? ' critical' : ''}" role="meter"
+     aria-label="${label} health" aria-valuemin="0" aria-valuemax="${maximum}" aria-valuenow="${hp}" aria-valuetext="${hp} of ${maximum} HP">
+    <div class="vitalLabel"><b>${name}</b><span>${hp}<em>/${maximum}</em></span></div>
+    <div class="vitalTrack"><i style="width:${percent}%"></i></div>
+  </div>`
+}
+
+function battleHealth(quest: boolean) {
+  const foe = foes[s.enemy]
+  return `<div class="battleHealth">
+  ${healthBar('hero', classes[i.active].name, quest ? s.hp : i.life, quest ? storyHealth() : maxLife(i))}
+  <span class="hpMark" aria-hidden="true">HP</span>
+  ${healthBar('foe', quest ? foe.name : routes[i.zone].enemy, quest ? s.life : i.hp, quest ? foe.hp : cap(i))}
+ </div>`
+}
+
+function scene(effect: string, healed: number) {
   const show = tab === 3,
     quest = mission && !show
   const home = atHome(s),
@@ -244,12 +275,16 @@ function scene(effect: string) {
   const anim = training && effect === 'strike' && i.cast >= 0
   const current = job >= 0 ? jobs[job].name : place
   const movement = training && i.rest ? '' : effect
-  return `<div class="encounter"><span>${icon('pin')}${current}</span>${enemy ? `<b>${fight ? f.name : target.enemy} · ${fight ? s.life : i.hp}/${fight ? f.hp : cap(i)}</b>` : ''}</div>
-  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} " ${!show && job >= 0 ? 'data-working' : ''} data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
+  const heading = enemy
+    ? battleHealth(!!fight)
+    : `<div class="encounter"><span>${icon('pin')}${current}</span></div>`
+  return `${heading}
+  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} " ${!show && job >= 0 ? 'data-working' : ''} data-body="${i.body}" data-throws="${anim && i.cast === formSkill ? Math.max(0, i.body - 2) : 0}" data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
   <div class="paint"></div><div class="light"></div>
   <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], i.active)}</div>
-  ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
-  ${training && effect === 'strike' && i.damage ? '<span class="hit">' + (anim ? abilities[i.active][i.cast] + ' · ' : '') + i.damage + '</span>' : ''}
+  ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 6 || art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
+  ${training && effect === 'strike' && i.damage ? '<span class="hit">' + (anim ? skill(i, i.cast).name + ' · ' : '') + i.damage + '</span>' : ''}
+  ${healed > 0 && !show ? `<span class="healing" aria-label="Recovered ${healed} HP">+${healed} HP</span>` : ''}
   ${training && effect === 'strike' && i.incoming ? '<span class="hurt">−' + i.incoming + '</span>' : ''}
  ${fen || pip ? '<i class="guest ' + (fen ? 'fen' : 'pip') + '"></i>' : ''}
  ${cat ? '<i class="cat"></i>' : ''}
@@ -260,7 +295,7 @@ function action(label: string, hint: string, id: string, primary = false) {
   return `<button class="action ${primary ? 'gold' : ''}" data-id="${id}"><span>${label}<small>${hint}</small></span>${icon('arrow')}</button>`
 }
 function adventure() {
-  const p = story(s, perks(i), i.front >= 3)
+  const p = story(s, perks(i), i.front >= milestones[1])
   const label = atHome(s)
     ? s.stage === 'return'
       ? 'Homecoming'
@@ -438,8 +473,8 @@ function gear() {
             ),
             pill('revert', 'Reset look'),
           ])
-        : (item === 2 && i.front < 3
-            ? info('Defeat the Rat king to forge Sunwarden gear.')
+        : (item === 2 && i.front < milestones[1]
+            ? info('Defeat the Cellar King to forge Sunwarden gear.')
             : group([
                 pill(
                   'piece',
@@ -483,7 +518,29 @@ function classMenu() {
     lv = rank(xp),
     id = specId(i, a),
     locked = !atHome(s)
-  const sub = group(['Class', 'Skills', 'Evolution'].map((n, k) => pill('hero' + k, n, page === k)))
+  const sub =
+    '<div class="heroTabs">' +
+    ['Class', 'Skills', 'Bloodline', 'Form'].map((n, k) => pill('hero' + k, n, page === k)).join('') +
+    '</div>'
+  const body = forms[i.body]
+  if (page === 3)
+    return (
+      sub +
+      title('Bloodline · ' + evolutions[i.form], body.name) +
+      pill('formmenu', 'Form skills →' + line(body.active + ' · ' + body.passive)) +
+      forms
+        .map((f, k) =>
+          pill(
+            'body' + k,
+            f.name +
+              line(f.perk + ' · ' + f.active) +
+              (i.front < f.floor ? line('Clear ' + f.floor + ' · ' + routes[f.floor - 1].name) : ''),
+            i.body === k,
+            locked || i.front < f.floor,
+          ),
+        )
+        .join('')
+    )
   if (page === 2)
     return (
       sub +
@@ -494,7 +551,7 @@ function classMenu() {
             'form' + k,
             name + line(traits[k] + (k ? ' · Clear ' + regions[k - 1] : '')),
             i.form === k,
-            locked || i.front < k * 3,
+            locked || i.front < milestones[k],
           ),
         )
         .join('')
@@ -502,15 +559,67 @@ function classMenu() {
   const picker = group(
     classes.map((j, k) => pill('class' + k, badge(k) + j.name + line('Lv ' + rank(i.xp[k])), a === k)),
   )
-  if (page === 1)
-    return (
+  if (page === 1) {
+    const sequence = castQueue(i, a)
+    const next = a === i.active ? i.rotation % sequence.length : 0
+    const queue =
       sub +
+      '<div class="spread"><b>Global skill queue</b>' +
+      line('Repeats · ' + c.name) +
+      '</div>' +
+      '<div class="castList">' +
+      sequence
+        .map((k, pos) => {
+          const move = skill({ ...i, active: a }, k)
+          return (
+            '<div class="castRow ' +
+            (pos === next ? 'upNext' : '') +
+            '"><b>' +
+            (pos + 1) +
+            '</b><span>' +
+            move.name +
+            line((k === formSkill ? 'Form' : 'Class') + ' · ' + move.interval + ' ' + resources[a]) +
+            '</span>' +
+            (pos === 0
+              ? '<strong>First</strong>'
+              : '<button class="pill" data-id="earlier' +
+                pos +
+                '" aria-label="Move ' +
+                move.name +
+                ' earlier">↑</button>') +
+            '</div>'
+          )
+        })
+        .join('') +
+      '</div>' +
+      line('The highlighted skill is next. Arrows reorder slots for all classes.') +
+      group([pill('classmenu', 'Class skills', !formMenu), pill('formmenu', 'Form skills', formMenu)])
+    if (formMenu)
+      return (
+        queue +
+        pill('hero3', body.name + ' · Change form →') +
+        '<b>Active · ' +
+        (sequence.includes(formSkill) ? 'Tap to remove' : 'Tap to queue') +
+        '</b>' +
+        pill(
+          'bodycast',
+          body.active +
+            line('+' + body.boost + ' damage · ' + body.cost + ' ' + resources[a]) +
+            line(body.detail),
+          sequence.includes(formSkill),
+          locked,
+        ) +
+        '<b>Passive · Always on</b>' +
+        info(body.passive + ' · ' + body.perk)
+      )
+    return (
+      queue +
       picker +
-      line('Tap in cast order · up to 3 skills. Tap again to remove.') +
+      line('Equip up to three class skills. Tap again to remove.') +
       '<div class="pairs">' +
       abilities[a]
         .map((name, k) => {
-          const pos = i.load[a].indexOf(k)
+          const pos = sequence.indexOf(k)
           const move = skill({ ...i, active: a }, k)
           return pill(
             'skill' + k,
@@ -541,6 +650,7 @@ function classMenu() {
         .join('') +
       '</div>'
     )
+  }
   const sample = { ...i, active: a }
   return (
     sub +
@@ -568,7 +678,7 @@ function classMenu() {
     '<b>Advancement ' +
     (id < 0 ? '' : '· ' + c.paths[i.paths[a]] + ' Lv ' + rank(i.spec[id])) +
     '</b>' +
-    (lv < 5 || i.front < 2 ? line('Guild trial · Reach class Lv 5 and clear Sluice walk.') : '') +
+    (lv < 5 || i.front < 2 ? line('Guild trial · Reach class Lv 5 and clear Slime Vaults.') : '') +
     group(
       c.paths.map((name, k) =>
         pill(
@@ -716,8 +826,8 @@ function journal() {
     )
   return (
     sub +
-    title('Field journal · ' + i.front + '/18', 'Guild board') +
-    line(i.wins + ' victories · ' + i.losses + ' retreats · ' + s.rescued + '/2 rescued') +
+    title('Field journal · ' + i.front + '/' + routes.length, 'Guild board') +
+    line(i.wins + ' victories · ' + i.losses + ' defeats · ' + s.rescued + '/2 rescued') +
     (mission ? pill('tab0', 'Resume rescue') : contract()) +
     regions
       .map((v, k) =>
@@ -727,23 +837,25 @@ function journal() {
             line(
               i.claims[k]
                 ? 'Badge earned'
-                : i.front >= 3 * k + 3
+                : i.front >= milestones[k + 1]
                   ? 'Claim ' + (k + 1) * 100 + ' gold'
-                  : 'Defeat ' + routes[k * 3 + 2].enemy,
+                  : 'Defeat ' + routes[milestones[k + 1] - 1].enemy,
             ),
           !!i.claims[k],
-          !!i.claims[k] || i.front < 3 * k + 3,
+          !!i.claims[k] || i.front < milestones[k + 1],
         ),
       )
       .join('') +
     '<b>Bestiary · ' +
     i.progress.filter(Boolean).length +
-    '/18</b>' +
+    '/' +
+    routes.length +
+    '</b>' +
     line(routes.map((r, k) => (i.progress[k] ? r.enemy : '?')).join(' · '))
   )
 }
 function contract() {
-  const required = s.rescued ? 3 : 1
+  const required = s.rescued ? milestones[1] : 1
   return i.front < required
     ? pill('map', 'Clear ' + routes[required - 1].name + ' to find ' + (s.rescued ? 'Saff' : 'Fen'))
     : action(
@@ -759,25 +871,30 @@ function dashboard() {
       group([
         pill('prev', '‹', false, !region),
         pill('map', regions[region] + ' ×', true),
-        pill('next', '›', false, region === 5),
+        pill('next', '›', false, region === regions.length - 1),
       ]) +
       routes
-        .slice(region * 3, region * 3 + 3)
+        .slice(milestones[region], milestones[region + 1])
         .map((r, k) => {
-          const n = region * 3 + k
-          return pill(
-            'zone' + n,
-            (r.boss ? 'Boss · ' : '') +
-              r.name +
-              line(
-                r.enemy +
-                  ' · ' +
-                  r.hp +
-                  ' HP · ' +
-                  (i.progress[n] >= r.goal ? 'Cleared' : i.progress[n] + '/' + r.goal),
-              ),
-            n === i.zone,
-            n > unlockedZone(i),
+          const n = milestones[region] + k
+          return (
+            pill(
+              'zone' + n,
+              n +
+                1 +
+                ' · ' +
+                (r.boss ? 'Boss · ' : '') +
+                r.name +
+                line(
+                  r.enemy +
+                    ' · ' +
+                    r.hp +
+                    ' HP · ' +
+                    (i.progress[n] >= r.goal ? 'Cleared' : i.progress[n] + '/' + r.goal),
+                ),
+              n === i.zone,
+              n > unlockedZone(i),
+            ) + (n === i.zone ? line(r.note) : '')
           )
         })
         .join('') +
@@ -787,22 +904,19 @@ function dashboard() {
           'Listen for a second lamp.',
           'Break heavy armour with bursts.',
           'Brace on turn three to stop tide healing.',
-          'Drink an antidote before venom surges.',
+          'Silence drains a charge unless protected.',
           'Scorch pierces armour. Bring a tonic.',
-          'Silence drains resources unless protected.',
+          'Drink an antidote before venom surges.',
         ][region],
       )
     )
   const r = routes[i.zone],
     a = skill(i),
     m = threat(i),
-    next = i.progress[i.zone] >= r.goal && i.zone < 17
+    next = i.progress[i.zone] >= r.goal && i.zone + 1 < routes.length
   return (
     '<div class="spread"><div>' +
-    title(
-      Math.floor(i.zone / 3) + 1 + '–' + ((i.zone % 3) + 1) + ' · ' + regions[Math.floor(i.zone / 3)],
-      r.name,
-    ) +
+    title('Floor ' + (i.zone + 1) + ' · ' + r.dungeon, r.name) +
     '</div>' +
     pill('map', 'Map') +
     '</div>' +
@@ -819,9 +933,11 @@ function dashboard() {
     a.interval +
     '</b>' +
     line(
-      i.load[i.active].length === 1
+      castQueue(i).length === 1
         ? hit(i) + ' power · +' + a.boost + ' every ' + a.interval + ' turns'
-        : i.load[i.active].map((n) => abilities[i.active][n]).join(' → '),
+        : castQueue(i)
+            .map((n) => skill(i, n).name)
+            .join(' → '),
     ) +
     '<div class="pips">' +
     Array.from({ length: a.interval }, (_, k) => '<i class="' + (k < i.charge ? 'on' : '') + '"></i>').join(
@@ -842,8 +958,8 @@ function dashboard() {
           true,
         )
       : info(
-          i.front === 18
-            ? 'The Way Hall is open'
+          i.front === routes.length
+            ? 'The sluice is open · Mother of Rue freed'
             : i.progress[i.zone] + ' / ' + r.goal + ' wins · ' + (r.boss ? 'Boss' : 'Clear to advance'),
         )) +
     contract() +
@@ -851,20 +967,35 @@ function dashboard() {
   )
 }
 function stats() {
-  if (mission)
-    return `<div class="stats"><span class="health">${icon('heart')} HP <b>${s.hp}/${[12, 10, 14][s.kit] + perks(i).health}</b></span><span>${icon('lamp')} Light <b>${s.light}</b></span><span>${icon('oil')} Oil <b>${s.oil}</b></span></div>`
-  return `<div class="training"><div><b>${i.job === -1 ? 'Resting' : i.job ? jobs[i.job - 1].name : 'HP ' + i.life + '/' + maxLife(i) + ' · ' + classes[i.active].name}</b><small>${esc(i.last)}</small></div><button data-id="pause" ${i.job === -1 ? 'disabled' : ''}>${i.job === -1 ? 'Idle' : i.queue.length ? 'Cancel' : 'Pause'}</button><progress max="${period}" value="0"></progress></div>`
+  if (mission) {
+    const status =
+      s.stage === 'fight' && tab !== 3
+        ? `<span>${icon('pin')}${story(s, perks(i), i.front >= milestones[1]).place}</span>`
+        : `<span class="health">${icon('heart')} HP <b>${s.hp}/${storyHealth()}</b></span>`
+    return `<div class="stats">${status}<span>${icon('lamp')} Light <b>${s.light}</b></span><span>${icon('oil')} Oil <b>${s.oil}</b></span></div>`
+  }
+  const activity =
+    i.job === -1
+      ? 'Paused'
+      : i.job
+        ? jobs[i.job - 1].name
+        : tab === 3
+          ? 'HP ' + i.life + '/' + maxLife(i) + ' · ' + classes[i.active].name
+          : routes[i.zone].name
+  const countdown = i.rest ? ' · Recovery ' + (i.rest * period) / 1000 + 's' : ''
+  const streak = i.job === 0 && i.defeatStreak ? ' · Defeats ' + i.defeatStreak + '/3' : ''
+  return `<div class="training"><div><b>${activity}${countdown}${streak}</b><small>${esc(i.last)}</small></div><button data-id="pause" ${i.job === -1 ? 'disabled' : ''}>${i.job === -1 ? 'Idle' : i.queue.length ? 'Cancel' : 'Pause'}</button><progress max="${period}" value="0"></progress></div>`
 }
 function header() {
   return `<div class="brand">${icon('crest')} Tin Shield</div><div class="profile">${classes[i.active].name} · Lv ${level(i)}${meter(i.xp[i.active])}</div><span class="money">${icon('coin')}${i.gold}</span><button class="audio" aria-label="Sound" aria-pressed="${sound}" data-id="sound">${icon(sound ? 'sound' : 'mute')}</button>`
 }
-function render(effect = '', auto = false) {
+function render(effect = '', auto = false, healed = 0) {
   const scroll = app.querySelector('section')?.scrollTop
   const old = auto ? (document.activeElement as HTMLElement)?.dataset.id : undefined
   const notice = !saving ? 'Progress cannot be saved here.' : message
   app.innerHTML = `<header>${header()}</header>
  ${notice ? '<button class="notice" data-id="dismiss">' + esc(notice) + ' ×</button>' : ''}
- <main class="${tab ? 'compact' : ''}"><div class="stage">${scene(effect)}${stats()}</div>
+ <main class="${tab ? 'compact' : ''}"><div class="stage">${scene(effect, healed)}${stats()}</div>
  <section>${[dashboard, classMenu, trades, gear, journal][tab]()}</section></main>
  <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'hammer', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
   const panel = app.querySelector<HTMLElement>('.window')!
@@ -872,7 +1003,7 @@ function render(effect = '', auto = false) {
   const look = tab === 3 ? preview : i.wear
   const grade = i.tools[Number(panel.dataset.job)] || 0
   const role = i.active,
-    cast = mission ? -1 : i.cast,
+    cast = mission ? -1 : i.cast === formSkill ? forms[i.body].effect : i.cast,
     form = i.form
   void atlas.then((image) => {
     if (image && panel.isConnected)
@@ -897,6 +1028,7 @@ app.addEventListener('click', (ev) => {
   advance()
   const oldTab = tab
   let effect = ''
+  let healed = 0
   const n = Number(id.match(/\d+$/)?.[0]),
     home = atHome(s)
   message = ''
@@ -913,6 +1045,7 @@ app.addEventListener('click', (ev) => {
   } else if (id.startsWith('tab') || id === 'gear') {
     tool = -1
     page = 0
+    formMenu = false
     guild = 0
     map = false
     tab = id === 'gear' ? 3 : n
@@ -925,13 +1058,16 @@ app.addEventListener('click', (ev) => {
   } else if (id === 'back') {
     mission = false
     i.time = Date.now()
+  } else if (id === 'formmenu' || id === 'classmenu') {
+    formMenu = id === 'formmenu'
+    page = 1
   } else if (id.startsWith('class')) selected = n
   else if (id.startsWith('slot')) {
     slot = n
     preview = [...i.wear]
   } else if (id.startsWith('kit')) preview[slot] = n
   else if (id.startsWith('pick') && !id.startsWith('picktool') && mission) {
-    const c = story(s, perks(i), i.front >= 3).choices[n]
+    const c = story(s, perks(i), i.front >= milestones[1]).choices[n]
     effect =
       s.stage === 'signal'
         ? 'knocks'
@@ -942,15 +1078,18 @@ app.addEventListener('click', (ev) => {
               ? 'heal'
               : 'strike'
           : 'enter'
+    const hp = s.hp
     c.run()
+    if (c.label === 'Burn oil') healed = s.hp - hp
   } else if (id === 'map') {
     tab = 0
     map = oldTab !== tab || !map
-    region = Math.floor(i.zone / 3)
+    region = routes[i.zone].region
   } else if (id === 'prev') region--
   else if (id === 'next') region++
   else if (id === 'rotation') {
     page = 1
+    formMenu = false
     tab = 1
     selected = i.active
   } else if (id.startsWith('hero')) page = n
@@ -977,7 +1116,7 @@ app.addEventListener('click', (ev) => {
     tab = 2
     trade = id === 'materials' ? 3 : tool
     tool = -1
-  } else if (id.startsWith('claim') && !i.claims[n] && i.front >= 3 * n + 3) {
+  } else if (id.startsWith('claim') && !i.claims[n] && i.front >= milestones[n + 1]) {
     i.gold += 100 * (n + 1)
     i.claims[n] = 1
     message = 'Guild badge earned'
@@ -1034,7 +1173,13 @@ app.addEventListener('click', (ev) => {
       message = 'Advanced · equip your new skill in Skills'
     }
     if (id.startsWith('dual')) i.hybrid = i.hybrid === n ? -1 : n
-    if (id.startsWith('form') && i.front >= n * 3) i.form = n
+    if (id === 'bodycast') toggleFormSkill(i)
+    else if (id.startsWith('body') && i.front >= forms[n].floor && i.body !== n) {
+      i.body = n
+      i.rotation = i.charge = 0
+    }
+    if (id.startsWith('earlier')) moveCast(i, selected, n)
+    if (id.startsWith('form') && i.front >= milestones[n]) i.form = n
     if (id === 'meal' && i.bag[stock(4, site)]) {
       i.bag[stock(4, site)]--
       i.bonus += 10
@@ -1053,7 +1198,7 @@ app.addEventListener('click', (ev) => {
       else {
         startOrder(i, orders)
         if (id === 'gather') i.queue = []
-        i.time = Date.now()
+        if (!i.rest || mission) i.time = Date.now()
         mission = false
       }
     }
@@ -1071,19 +1216,22 @@ app.addEventListener('click', (ev) => {
       }
       effect = 'enter'
       travel(i, id.startsWith('zone') ? n : i.zone)
+      if (!i.rest || mission) i.time = Date.now()
       map = mission = false
       tab = 0
-      i.time = Date.now()
     }
   }
   i.life = Math.min(maxLife(i), i.life)
   supply(s, i)
   chime(effect === 'knocks')
   save()
-  render(effect)
+  render(effect, false, healed)
   if (
     tab !== oldTab ||
     id.startsWith('tab') ||
+    id.startsWith('hero') ||
+    id === 'formmenu' ||
+    id === 'classmenu' ||
     id === 'quest' ||
     id === 'gear' ||
     id.startsWith('pick') ||
@@ -1111,7 +1259,7 @@ setInterval(() => {
   if (dt >= period && !app.querySelector('button:active')) {
     advance()
     save()
-    render(i.job === 0 && tab !== 3 ? 'strike' : '', true)
+    render(i.job === 0 && i.damage && tab !== 3 ? 'strike' : '', true, i.healed)
   }
   const bar = app.querySelector('progress')
   if (bar) bar.value = Date.now() - i.time
