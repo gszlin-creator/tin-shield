@@ -12,11 +12,11 @@ One activity advances every two seconds for up to eight hours away. A story choi
 
 ## The descent through Kesh
 
-Keep the 20 floors in campaign order. The map groups them into six chapters for the existing badges, trade gates and evolution unlocks. Clearing The Wet Stairs unlocks Fen. Defeating the Cellar King opens Saff’s rescue and the Sunwarden forge. Pip keeps the rope and Saff returns to the inn. The last fight frees Mother of Rue and opens the sluice. The Way Hall is reserved for later.
+Keep the 20 floors in campaign order. The map groups them into six chapters for the existing badges, trade gates and evolution unlocks. Clearing The Wet Stairs unlocks Fen. Defeating the Cellar King opens Saff’s rescue. Pip keeps the rope and Saff returns to the inn. The last fight frees Mother of Rue and opens the sluice. The Way Hall is reserved for later.
 
 | Dungeon | Chapter | Floors | Final opponent | Preparation |
 | --- | --- | --- | --- | --- |
-| Drowned Cellars | Drowned Cellars | 1–5 | Cellar King | Learn the third-turn surge. Bring the Lamplighter kit or forge a piece. |
+| Drowned Cellars | Drowned Cellars | 1–5 | Cellar King | Learn the third-turn surge. Rescue Fen and display the Bilge fang. |
 | Drowned Cellars | Understreet | 6–8 | Gate warden | Plating absorbs three damage from ordinary hits. Skills bypass it. |
 | Sunken Chapel | Sunken Chapel | 9–11 | Candle wisp | Brace or evade the surge to stop tide healing. |
 | Sunken Chapel | Bell Tower | 12–14 | Drowned Abbess | Silence removes a charge. Bring protection or evade the surge. |
@@ -78,9 +78,9 @@ Each two-second combat beat resolves one auto or one queued skill. Autos add cha
 
 The global queue repeats in slot order across all classes. Each class remembers its own three skill choices. The optional fourth slot adds Pocket sand. Empty slots are skipped. Move a skill up with its arrow to reorder the shared slots. Editing the order resets charge and starts the sequence again. The highlighted row shows the next cast. Adventurers use their class resource. Other branches spend charge. Pausing, offline progress and reloading use the same queue. Rescue choices remain manual.
 
-## Den, equipment and the bag
+## Den, Hoard and the bag
 
-Under the Kettle has one hearth and seven working rooms. The hearth shows the current hero or formation. Every job and tool preview uses a small crew goblin with plain clothing, the room’s equipped tool and its own work loop. Visiting a room previews it. Starting a job replaces patrol or the previous order. One successful cycle grants one HP to the hero, up to the normal maximum. The four-turn defeat recovery takes precedence. The player can visit the hearth during work and resume combat when ready.
+Under the Kettle has one hearth and seven working rooms. The hearth shows the current hero or formation. Every job and tool preview uses a small goblin in a patched loincloth, the room’s equipped tool and its own work loop. Visiting a room previews it. Starting a job replaces patrol or the previous order. One successful cycle grants one HP to the hero, up to the normal maximum. The four-turn defeat recovery takes precedence. The player can visit the hearth during work and resume combat when ready.
 
 | Room | Crew | Tool |
 | --- | --- | --- |
@@ -95,23 +95,29 @@ Under the Kettle has one hearth and seven working rooms. The hearth shows the cu
 The first expansion costs six Copper and six Oak. The second costs 24 of each. Use Quay materials. Finish or stop work before building so ingredients remain available for the order. Each expansion adds 250 capacity at every site and 20% of base profession XP per cycle. Each extra crate in the workshop corresponds to one expansion. Hang the room’s pennant over the hearth after the first and add a gold hem after the second.
 
 
-Each class remembers a six-slot combat kit. Goblin evolutions share a fourth kit. The first switch to an untrained class copies the current equipment. Subsequent switches restore that class’s last choices. Unlocks, socket investments and profession tools are shared. Existing saves keep their original head, coat and shield and start with neutral wraps, boots and token.
+### Workers and hearths
 
-| Slot | River set | Sun set |
-| --- | --- | --- |
-| Main hand | River grips add 1 power | Sun gauntlet adds 4 damage on casts |
-| Boots | Reed runners grant an extra charge every fifth attack | Sun greaves dodge every seventh attack |
-| Accessory | Study charm adds 2 base XP per win | Guild seal adds 2 base gold per win |
+The crew has a separate rig in `animation/worker.ts`. Keep the notched ear, brass hoop, single tusk, cloth patch and splayed toes legible. Knees and elbows bend against the existing ankle and tool targets. Reuse the professional tools and room props. Never load a hero sheet to draw the worker.
 
-The third equipment slot changes name and art with the active identity. It retains its tier, upgrades and bonuses. Rescue Fen or forge the river set to unlock its supporting pieces. The second rescue or a full sun set unlocks the sun pieces. Forging the three individual armour pieces allows equipping the trio together. The three supporting slots can also be changed individually at home. Their bonuses apply to training combat.
+The 2 × 4 atlas in `public/kesh/hearths.webp` follows the same painted pixel scale as combat. The Warden checks the shield in the watch room. The Ranger tends a bow in the fletching room. The Mystic floats a book in the library. Their advanced paths inherit the rooms. Kin doze in the bunks, Hobs lean towards stew, Bugbears nap in the moss den, royalty toss a coin in the throne room and petals drift through Thornback’s grotto. Keep the forty-frame idle phase continuous across work ticks. Reduced motion holds a single pose.
+
+### The tribe’s Hoard
+
+The tribe believes that a treasure belongs to every goblin who knows where it is buried. A unique find permanently empowers every branch. Fen’s torch and Saff’s collar join as permanent rescue gifts. Both add 6 HP and 1 power each. The torch adds 1 armour. Trail, Reed and Gilt are appearance choices under Hero → Bloodline.
+
+One collectible belongs to each campaign floor. Use the victories on that floor as the source of truth, including offline wins. The floor’s clear requirement plus the extra wins in `hoard.ts` gives the guaranteed discovery threshold. A hunt keeps automatic travel on that floor until discovery. Never auto-enter a boss fight. The five branch filters are Guild, Kin, Hobs, Wild and Crown. Guild includes all classes and paths. A player can collect a treasure on any branch.
+
+The Shrine has one Claw, one Shell and one Spark shelf. Displaying a new treasure replaces the one on its shelf. A display bonus applies only to the matching branch. Two matching treasures grant an extra charge every fifth auto. Three also heal 4 HP on every cast. Switching branches preserves the display. Show the replacement, active branch and synergy before a swap. Every branch has at least one choice per shelf. Reinforcements and runes benefit the whole tribe even on empty shelves. Claw adds power, Shell improves defence and Spark increases gold and skill damage.
+
+### Orders
 
 Select a site, trade and quantity. Make expands the recipe into an ordered list of gathering and processing cycles, crediting existing stock before ordering more. The plan guarantees at least the requested quantity when stock space allows. Tool yield and mastery can produce surplus. One order runs at a time. Replacing, cancelling or leaving the activity retains all completed output. The continuous mode uses available materials and stops on depletion or capacity.
 
-During an order the Now strip shows the active profession, tool and remaining cycles. The recipe controls below it can describe a different step. The active job determines the work scene, including during a queued order. The Gear tool preview uses that same scene. Mining, woodcutting, fishing and runecrafting use the four strips in trades.png. Smithing, cooking and alchemy use the forge, hearth and laboratory in workshops.webp.
+During an order the Now strip shows the active profession, tool and remaining cycles. The recipe controls below it can describe a different step. The active job determines the work scene, including during a queued order. The Hoard tool preview uses that same scene. Mining, woodcutting, fishing and runecrafting use the four strips in trades.png. Smithing, cooking and alchemy use the forge, hearth and laboratory in workshops.webp.
 
 The quay, works, chapel and gardens each have a separate inventory. Cooking feeds combat XP and recovery. Alchemy protects against surges. Smithing supplies tools and slot reinforcement. Runecrafting supplies slot inscriptions. The bag in Guild links back to each trade.
 
-The Den displays the equipped work tool. Change opens that profession in Gear, where the player can forge, equip or return to the same trade. Each profession remembers its own tool. Equipment rewards from rescues still work alongside forging individual pieces. The Sunwarden forge requires the Cellar King. Reinforcements and runes belong to the socket, so swaps preserve the investment.
+The Den displays the equipped work tool. Change opens that profession in Hoard, where the player can forge, equip or return to the same trade. Each profession remembers its own tool. Den tools are independent of the Shrine.
 
 ## Dungeon panel and movement
 
@@ -121,7 +127,7 @@ Use Guild Street’s painted atlas strips and measured enemy gutters. Keep text 
 
 Use the painted goblin in `public/kesh/watch.png` at a density of 64 pixels per character cell. Keep the ear tips, eyes, scarf and boot soles readable. Ordinary fights use about 54% of the panel height for the visible character. Scale the entire lane back for larger enemies, keeping feet anchored to the paving. Use nearest-neighbour enlargement at every viewport.
 
-The Gear rack uses the stage renderer. The active rig loads independently from the other branches. The versioned client embeds WebP copies from src/watch/sheets. Keep their dimensions identical to the public PNG originals, which serve as fallbacks. When changing art, refresh both files and run npm run playtest:loading after building. A failed load offers a retry without touching the save. The idle and moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. The three new sheets use rigged brow bands, coat clasps and implement details to preserve their painted silhouettes. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change fittings, pommels and the profile of the pick and hammer. Show the same implement in Gear as in the work scene.
+The active rig loads independently from the other branches. The versioned client embeds WebP copies from src/watch/sheets. Keep their dimensions identical to the public PNG originals, which serve as fallbacks. When changing art, refresh both files and run npm run playtest:loading after building. A failed load offers a retry without touching the save. The idle and moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. The three new sheets use rigged brow bands, coat clasps and implement details to preserve their painted silhouettes. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change fittings, pommels and the profile of the pick and hammer. Show the same implement in Den tools as in the work scene.
 
 ### Motion and timing
 
@@ -154,13 +160,13 @@ The projectile and spell layer in `src/watch/animation/channel.ts` uses the live
 
 ### Verification
 
-Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 actions, the walking transition, class effect layer and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools and outfits in Gear.
+Run `node scripts/playtest-hearths.mjs` after building to check all eight loops and Shrine swaps. Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 actions, the walking transition, class effect layer and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools in Hoard and outfits in Bloodline.
 
-The campaign tests simulate all three classes with staged gear and retries. The browser playthrough starts from empty storage, advances the clock, rescues both characters, reloads in combat, advances a class and checks the trade, tool and inventory loop at four viewport sizes.
+The campaign tests simulate all three classes with staged Shrine upgrades and retries. The browser playthrough starts from empty storage, advances the clock, rescues both characters, reloads in combat, advances a class and checks the trade, tool and inventory loop at four viewport sizes.
 
 
 ## Art and rig checks
 
 `kin-bands.png` contains three complete group compositions, the two royals and their volunteer. Each has its own silhouette. Cut riders, runners and the pennant individually. The other goblin branches and the running helper use `kin-forms.png`. The six guild paths use `kin-paths.png` in class order. The second row begins at y 476 to preserve the falcon and staff tips. Keep these crop bounds and hinges together in `animation/formation.ts`. The guild paths use artwork IDs 11–16 only in the renderer.
 
-Run `npm run playtest:rigs` for 19 identities across ten actions. Add `RIG_FRAMES=/tmp/frames` to capture a comparison reel. After building, run `npm run playtest:web` for navigation, mastery, queue and switching checks. The campaign tests also take each goblin branch to the final floor using staged equipment.
+Run `npm run playtest:rigs` for 19 identities across ten actions. Add `RIG_FRAMES=/tmp/frames` to capture a comparison reel. After building, run `npm run playtest:web` for navigation, mastery, queue and switching checks. The campaign tests also take each goblin branch to the final floor using staged Shrine upgrades.

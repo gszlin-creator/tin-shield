@@ -1,3 +1,7 @@
+import { shrine, collection } from './shrine'
+import { clans, clanOf, display, found, treasures, sockets } from './hoard'
+import './hoard.css'
+import { hearths, roomOf } from './animation/hearth'
 import { web, bindWeb, selectNode } from './web'
 import {
   capacity,
@@ -5,7 +9,7 @@ import {
   roomNames,
   roomCost,
   artOf,
-  implement,
+  armour,
   identity,
   combatXP,
   styleOf,
@@ -21,23 +25,20 @@ import '@fontsource-variable/bitter'
 import '@fontsource/pixelify-sans/latin-700.css'
 import './watch.css'
 import { atHome, foes, fresh, kits, read, story } from './shift'
-import { prepareAtlas, slots, pieces, effects, type Wear } from './rig'
+import { prepareAtlas, type Wear } from './rig'
 import {
   switchKit,
-  access,
   abilities,
   effects as moves,
   available,
   changePath,
   classes,
-  costs,
   evolutions,
   forms,
   formSkill,
   castQueue,
   moveCast,
   toggleFormSkill,
-  forge,
   gates,
   gifts,
   goods,
@@ -46,7 +47,6 @@ import {
   level,
   makeIdle,
   maxLife,
-  owns,
   passives,
   passiveLevel,
   shortSites,
@@ -79,7 +79,7 @@ import './campaign.css'
 import './web.css'
 import './den.css'
 import { furnish } from './den'
-import { paintRack, animatePanel } from './motion'
+import { animatePanel } from './motion'
 import { framing, paintPanel } from './panel'
 
 const app = document.querySelector<HTMLElement>('#app')!
@@ -98,10 +98,13 @@ try {
 } catch {
   saving = false
 }
-const tabs = ['Adventure', 'Hero', 'Den', 'Gear', 'Guild']
+const tabs = ['Adventure', 'Hero', 'Den', 'Hoard', 'Guild']
 let tab = 0,
   slot = 0,
-  preview: Wear = [...i.wear],
+  shelf = -1,
+  filter = -1,
+  treasure = 0,
+  shrinePage = 0,
   selected = i.active
 let page = 0,
   hearth = true,
@@ -178,6 +181,8 @@ function advance() {
   const gap = now - i.time
   const before = structuredClone(i)
   settle(i, now)
+  const added = treasures.filter((t) => found(i, t.id) && !found(before, t.id))
+  if (added.length) message = 'Hoard · ' + added.map((t) => t.name).join(' · ')
   if (gap > 30000 && before.job !== -1) {
     const delta = i.bag
       .map((v, x) =>
@@ -185,6 +190,7 @@ function advance() {
       )
       .filter(Boolean)
     message =
+      (added.length ? message + ' · ' : '') +
       'While away · ' +
       (before.job
         ? delta.join(' · ') || 'Out of supplies'
@@ -269,17 +275,18 @@ function scene(effect: string, healed: number) {
   const job = show ? tool : quest || resting ? -1 : den && i.job <= 0 ? trade : i.job - 1
   const worker = job >= 0
   // The executing step owns the backdrop, including during multi-trade orders.
-  const room =
-    jobs[job]?.room ??
-    (show
-      ? 'forge'
-      : training
-        ? target.room
-        : !quest || home
-          ? 'inn'
-          : ['landing', 'fen', 'lamp'].includes(s.stage) || (fight && s.enemy !== 'rat')
-            ? 'sluice'
-            : 'wet')
+  const room = resting
+    ? 'hearth' + roomOf(i.body, i.active)
+    : (jobs[job]?.room ??
+      (show
+        ? 'forge'
+        : training
+          ? target.room
+          : !quest || home
+            ? 'inn'
+            : ['landing', 'fen', 'lamp'].includes(s.stage) || (fight && s.enemy !== 'rat')
+              ? 'sluice'
+              : 'wet'))
   const place = show
     ? 'Watch forge'
     : quest
@@ -290,7 +297,11 @@ function scene(effect: string, healed: number) {
   const art = fight ? f.art : target.art
   const enemy = fight || training
   const anim = training && effect === 'strike' && i.cast >= 0
-  const current = worker ? roomNames[job] + ' · ' + jobs[job].name : resting ? 'Warren hearth' : place
+  const current = worker
+    ? roomNames[job] + ' · ' + jobs[job].name
+    : resting
+      ? hearths[roomOf(i.body, i.active)]
+      : place
   const movement = den || (training && i.rest) ? '' : effect
   const heading = enemy
     ? battleHealth(!!fight)
@@ -321,7 +332,7 @@ function adventure() {
       ? 'Round ' + (s.turn + 1)
       : 'Drowned Cellars'
   const reward =
-    s.stage === 'return' ? action('Inspect your kit', 'Change gear at the inn', 'gear', true) : ''
+    s.stage === 'return' ? action('Visit the Shrine', 'See the tribe’s treasures', 'gear', true) : ''
   return `<div class="eyebrow">${label}</div><h1>${p.title}</h1><p>${p.text}</p>
  ${(s.stage === 'fight' ? s.turn : s.log[0]?.endsWith('defeated.') || s.log[0]?.startsWith('Warmed up')) ? '<div class="result">' + esc(s.log[0]) + '</div>' : ''}
  <div class="actions">${reward}${p.choices.map((c, i) => action(c.label, c.hint, 'pick' + i, !reward && !i)).join('')}</div>`
@@ -376,149 +387,50 @@ function tools() {
           true,
         )
       : info('Fully upgraded')) +
-    group([pill('returntrade', 'Back to ' + jobs[j].name), pill('battlekit', 'Combat gear')])
+    group([pill('returntrade', 'Back to ' + jobs[j].name), pill('battlekit', 'Tribe hoard')])
   )
 }
-function gear() {
+function hoard() {
   if (tool >= 0) return tools()
-  const itemType = implement(i)
-  const variants = pieces.map((list, k) =>
-    k === 2 && itemType !== 'Shield'
-      ? ['Tin', 'River', 'Sun'].map((v) => v + ' ' + itemType.toLowerCase())
-      : artOf(i) && k < 2
-        ? ['Trail', 'River', 'Sun'].map((v) => v + (k ? ' clasp' : ' band'))
-        : list,
-  )
-  const names = ['Head', 'Coat', itemType, 'Main hand', 'Boots', 'Accessory']
-  const bonuses = [
-    ['Trail wraps', 'River grips', 'Sun gauntlet'],
-    ['Trail boots', 'Reed runners', 'Sun greaves'],
-    ['Watch token', 'Study charm', 'Guild seal'],
-  ]
-  const perks = [
-    ['Standard grip', '+1 power on all attacks', '+4 damage on skill casts'],
-    ['Standard stride', 'Extra charge every fifth attack', 'Dodge every seventh attack'],
-    ['No bonus', '+2 base XP per win', '+2 base gold per win'],
-  ]
-  const header =
-    group([pill('battlekit', identity(i) + ' kit', true), pill('tools', 'Den tools')]) +
-    '<div class="kitSlots">' +
-    names
-      .map((label, k) =>
-        pill(
-          'slot' + k,
-          label +
-            line(
-              k < 3
-                ? variants[k][i.wear[k]] + (i.plus[k] ? ' +' + i.plus[k] : '')
-                : bonuses[k - 3][i.extras[k - 3]],
-            ),
-          k === slot,
-        ),
-      )
-      .join('') +
-    '</div>' +
-    line(
-      i.body
-        ? 'Shared gear for Kin, Hobs, Wild and Crown'
-        : 'Saved automatically for ' + classes[i.active].name,
-    )
-  if (slot >= 3) {
-    const k = slot - 3
+  const p = i.plus[slot],
+    r = i.runes[slot],
+    t = Math.min(3, Math.floor(p / 2)),
+    price = 25 * (p + 1) ** 2
+  const able = atHome(s)
+  const nav = group([
+    pill('shrine0', 'Shrine', shrinePage === 0),
+    pill('shrine1', 'Build', shrinePage === 1),
+    pill('tools', 'Den tools'),
+  ])
+  if (!shrinePage)
     return (
-      header +
-      '<div class="kitChoices">' +
-      bonuses[k]
-        .map((name, n) => {
-          const locked = n > access(s, i)
-          const current = i.extras[k] === n
-          return pill(
-            'extra' + n,
-            (current ? icon('check') : locked ? icon('lock') : '') +
-              name +
-              line(perks[k][n]) +
-              (locked
-                ? line(
-                    n === 1
-                      ? 'Rescue Fen or forge the river set'
-                      : 'Complete both rescues or forge the sun set',
-                  )
-                : ''),
-            current,
-            current || locked || !atHome(s),
-          )
-        })
-        .join('') +
-      '</div>' +
-      (!atHome(s) ? info('Return to the inn to change equipment.') : '')
+      nav +
+      collection(i, treasure, filter, shelf, able) +
+      line(
+        'Your tribe keeps every find. Shrine effects follow the active branch. Three matches add 4 healing per cast.',
+      ) +
+      line(
+        'Rescue gifts · ' +
+          (s.rescued === 2
+            ? 'Fen’s torch and Saff’s collar · +12 HP, +2 power, +1 armour'
+            : s.rescued
+              ? 'Fen’s torch · +6 HP, +1 power, +1 armour'
+              : 'Find Fen on the Wet Stairs'),
+      )
     )
-  }
-  const item = preview[slot],
-    has = owns(s, i, slot, item),
-    cost = costs[item],
-    able = atHome(s),
-    p = i.plus[slot],
-    r = i.runes[slot]
-  const t = Math.min(3, Math.floor(p / 2))
-  const price = 25 * (p + 1) ** 2
   return (
-    header +
-    '<div class="rack">' +
-    variants[slot]
-      .map((name, n) => {
-        const look: Wear = [...preview]
-        look[slot] = n
-        return (
-          '<button data-id="kit' +
-          n +
-          '" aria-label="Preview ' +
-          name +
-          '" aria-pressed="' +
-          (n === item) +
-          '">' +
-          '<canvas width="96" height="96" data-look="' +
-          look.join(',') +
-          '"></canvas>' +
-          (n === i.wear[slot] ? icon('check') : !owns(s, i, slot, n) ? icon('lock') : '') +
-          '</button>'
-        )
-      })
-      .join('') +
-    '</div>' +
-    '<b>' +
-    variants[slot][item] +
-    '</b>' +
-    line(
-      effects[slot][item] +
-        ['', ' · +' + item + ' power & armour · +' + 8 * item + ' HP', ' · +' + item + ' power & armour'][
-          slot
-        ],
+    nav +
+    title('Shared by every branch', 'Shrine foundations') +
+    group(
+      sockets.map((label, k) =>
+        pill('upgrade' + k, label + line('+' + i.plus[k] + ' · Rune ' + i.runes[k]), slot === k),
+      ),
     ) +
-    (!able
-      ? info('Finish the rescue to change gear.')
-      : has
-        ? group([
-            pill('wear', i.wear[slot] === item ? 'Equipped' : 'Equip piece', false, i.wear[slot] === item),
-            pill(
-              'set',
-              item <= access(s, i) ? 'Equip all six' : 'Equip trio',
-              false,
-              !slots.every((_, k) => owns(s, i, k, item)),
-            ),
-            pill('revert', 'Reset look'),
-          ])
-        : (item === 2 && i.front < milestones[1]
-            ? info('Defeat the Cellar King to forge Sunwarden gear.')
-            : group([
-                pill(
-                  'piece',
-                  'Forge piece' +
-                    line(Math.ceil(cost.bars / 3) + ' bronze · ' + Math.ceil(cost.gold / 3) + 'g'),
-                ),
-                pill('craft', 'Forge set' + line(cost.bars + ' bronze · ' + cost.gold + 'g')),
-              ])) + line('Also earned by rescuing ' + (item === 1 ? 'Fen' : 'Saff'))) +
+    line('Reinforce the shelf with Den supplies. Its bonuses stay active even when empty.') +
     (able
-      ? '<b>Slot upgrades · kept on swap</b>' +
+      ? '<b>' +
+        sockets[slot] +
+        ' · Tribe bonuses</b>' +
         group([
           pill(
             'enhance',
@@ -535,9 +447,9 @@ function gear() {
         ]) +
         line(
           [
-            'Per rank · +1 gold per win / +2 skill power',
+            'Temper · +2 power / Rune · +2 power',
             'Per rank · +5 HP & 1 armour / +1 armour',
-            'Per rank · +2 power / +2 power',
+            'Temper · +1 gold per win / Rune · +2 skill power',
           ][slot],
         ) +
         pill('materials', 'Find materials')
@@ -560,6 +472,16 @@ function classMenu() {
   if (page === 2)
     return (
       sub +
+      group(
+        ['Trail', 'Reed', 'Gilt'].map((name, k) =>
+          pill(
+            'look' + k,
+            name + line(k === 0 ? 'Appearance' : k === 1 ? 'Rescue Fen' : 'Rescue Saff'),
+            i.wear[0] === k,
+            locked || s.rescued < k,
+          ),
+        ),
+      ) +
       title('Bloodline · shared by all branches', evolutions[i.form]) +
       evolutions
         .map((name, k) =>
@@ -725,7 +647,7 @@ function den() {
   if (hearth)
     return (
       rooms +
-      title('Warren hearth · ' + i.life + '/' + maxLife(i) + ' HP', identity(i)) +
+      title(hearths[roomOf(i.body, i.active)] + ' · ' + i.life + '/' + maxLife(i) + ' HP', identity(i)) +
       info(
         i.job > 0
           ? 'The crew is working. Rest by the fire for 1 HP per cycle.'
@@ -784,7 +706,7 @@ function workshop() {
     group([
       pill(
         'tools',
-        (q.length ? 'Recipe · ' : '') + tierName[i.tools[j]] + ' ' + job.tool + line('Change in Gear →'),
+        (q.length ? 'Recipe · ' : '') + tierName[i.tools[j]] + ' ' + job.tool + line('Change in Hoard →'),
       ),
       pill('bag', 'Stock · ' + material(j) + line(goods[t][j] + ' · View bag')),
     ]) +
@@ -809,7 +731,7 @@ function workshop() {
         ) +
         group([
           pill('gather', j < 3 ? 'Gather until full' : 'Use available stock'),
-          pill('battlekit', 'Forge gear'),
+          pill('buildshrine', 'Build shrine'),
         ])) +
     expansion(j) +
     line(
@@ -912,7 +834,7 @@ function contract() {
     ? pill('map', 'Clear ' + routes[required - 1].name + ' to find ' + (s.rescued ? 'Saff' : 'Fen'))
     : action(
         ['Bring Fen home', 'The second lamp', 'Night patrol'][s.rescued],
-        ['Lamplighter gear', 'Sunwarden gear', 'Replay the rescue'][s.rescued] + ' · Pauses work',
+        ['Fen’s torch', 'Saff’s collar', 'Replay the rescue'][s.rescued] + ' · Pauses work',
         'quest',
       )
 }
@@ -1017,6 +939,20 @@ function dashboard() {
             ? 'The sluice is open · Mother of Rue freed'
             : i.progress[i.zone] + ' / ' + r.goal + ' wins · ' + (r.boss ? 'Boss' : 'Clear to advance'),
         )) +
+    pill(
+      'loot' + i.zone,
+      treasures[i.zone].name +
+        line(
+          found(i, i.zone)
+            ? 'In the Hoard →'
+            : (i.hunt === i.zone ? 'Hunting' : 'Hoard') +
+                ' · ' +
+                i.progress[i.zone] +
+                '/' +
+                treasures[i.zone].need +
+                ' wins →',
+        ),
+    ) +
     contract() +
     (i.bonus || i.ward ? line(i.bonus + ' double XP · ' + i.ward + ' protected wins') : '')
   )
@@ -1048,51 +984,59 @@ function render(effect = '', auto = false, healed = 0) {
   const scroll = app.querySelector('section')?.scrollTop
   const old = auto ? (document.activeElement as HTMLElement)?.dataset.id : undefined
   const notice = !saving ? 'Progress cannot be saved here.' : message
+  const backdrop =
+    tab === 3 && tool < 0
+      ? `<div class="denTitle"><b>Tribe hoard</b><small>${treasures.filter((t) => found(i, t.id)).length}/20 found</small></div>${shrine(i, shelf)}
+      <div class="hoardStats">${clans[clanOf(i)]} · ${hit(i)} power · ${armour(i)} armour · ${maxLife(i)} HP</div>`
+      : scene(effect, healed)
   app.innerHTML = `<header>${header()}</header>
  ${notice ? '<button class="notice" data-id="dismiss">' + esc(notice) + ' ×</button>' : ''}
- <main class="${tab ? 'compact' : ''}"><div class="stage">${scene(effect, healed)}${stats()}</div>
- <section>${[dashboard, classMenu, den, gear, journal][tab]()}</section></main>
+ <main class="${tab ? 'compact' : ''}"><div class="stage">${backdrop}${stats()}</div>
+ <section>${[dashboard, classMenu, den, hoard, journal][tab]()}</section></main>
  <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'den', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
-  const panel = app.querySelector<HTMLElement>('.window')!
-  furnish(panel, i.rooms)
-  bindWeb()
-  paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
-  const worker = panel.classList.contains('worker')
-  const plain: Wear = [0, 0, 0]
-  const look = worker ? plain : tab === 3 ? preview : i.wear
-  const grade = i.tools[Number(panel.dataset.job)] || 0
-  const role = worker ? 0 : styleOf(i),
-    cast = mission ? -1 : i.cast >= formSkill ? forms[i.cast - formSkill].effect : i.cast,
-    form = worker ? 0 : i.form
-  const body = Number(panel.dataset.body)
-  if (tab === 1 && page === 0) portraits()
-  else {
-    void (body ? loadForm(body) : prepareAtlas())
-      .then((image) => {
-        if (!panel.isConnected) return
-        document.documentElement.classList.add('atlas-ready')
-        animatePanel(
-          panel,
-          image,
-          look,
-          form,
-          grade,
-          role,
-          cast,
-          Math.max(0, Date.now() - i.time) % period,
-          worker ? plain : i.extras,
-        )
-        if (tab === 3) paintRack(image, body, role, form, i.extras)
-      })
-      .catch((error) => {
-        if (!panel.isConnected) return
-        console.error('Unable to show character', body, error)
-        const retry = document.createElement('button')
-        retry.className = 'retryArt'
-        retry.textContent = 'Retry character art'
-        retry.onclick = () => render()
-        panel.append(retry)
-      })
+  const trophy = app.querySelector('.trophy')
+  if (trophy && matchMedia('(min-width:851px)').matches) app.querySelector('.hoardStats')!.after(trophy)
+  const panel = app.querySelector<HTMLElement>('.window')
+  if (panel) {
+    furnish(panel, i.rooms)
+    bindWeb()
+    paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
+    const worker = panel.classList.contains('worker')
+    const plain: Wear = [0, 0, 0]
+    const look = worker ? plain : i.wear
+    const grade = i.tools[Number(panel.dataset.job)] || 0
+    const role = worker ? 0 : styleOf(i),
+      cast = mission ? -1 : i.cast >= formSkill ? forms[i.cast - formSkill].effect : i.cast,
+      form = worker ? 0 : i.form
+    const body = Number(panel.dataset.body)
+    if (tab === 1 && page === 0) portraits()
+    else {
+      void (worker ? Promise.resolve(null) : body ? loadForm(body) : prepareAtlas())
+        .then((image) => {
+          if (!panel.isConnected) return
+          document.documentElement.classList.add('atlas-ready')
+          animatePanel(
+            panel,
+            image,
+            look,
+            form,
+            grade,
+            role,
+            cast,
+            Math.max(0, Date.now() - i.time) % period,
+            worker ? plain : [i.wear[1], i.wear[1], i.wear[2]],
+          )
+        })
+        .catch((error) => {
+          if (!panel.isConnected) return
+          console.error('Unable to show character', body, error)
+          const retry = document.createElement('button')
+          retry.className = 'retryArt'
+          retry.textContent = 'Retry character art'
+          retry.onclick = () => render()
+          panel.append(retry)
+        })
+    }
   }
   if (scroll) app.querySelector('section')!.scrollTop = scroll
   if (old) app.querySelector<HTMLButtonElement>('[data-id="' + old + '"]')?.focus({ preventScroll: true })
@@ -1107,28 +1051,51 @@ app.addEventListener('click', (ev) => {
   const n = Number(id.match(/\d+$/)?.[0]),
     home = atHome(s)
   message = ''
-  if (id.startsWith('branch-')) selectNode(i, id.slice(7))
+  if (id.startsWith('find')) {
+    treasure = n
+    shrinePage = 0
+  } else if (id.startsWith('shrine')) shrinePage = n
+  else if (id.startsWith('upgrade')) slot = n
+  else if (id.startsWith('filter') || id.startsWith('slot') || id === 'allslots') {
+    shrinePage = 0
+    if (id.startsWith('filter')) filter = n - 1
+    else shelf = id === 'allslots' || n === shelf ? -1 : n
+    const list = treasures.filter(
+      (t) => (filter === -1 || t.clan === filter) && (shelf === -1 || t.slot === shelf),
+    )
+    treasure =
+      list.find((t) => i.shrine.includes(t.id))?.id ?? list.find((t) => found(i, t.id))?.id ?? list[0].id
+  } else if (id.startsWith('display') && home) display(i, n)
+  else if (id.startsWith('loot')) {
+    tab = 3
+    tool = shelf = filter = -1
+    shrinePage = 0
+    treasure = n
+  } else if (id.startsWith('branch-')) selectNode(i, id.slice(7))
   else if (id.startsWith('jump-') || id.startsWith('node-')) selectNode(i, id.slice(5))
   else if (id === 'sound') sound = !sound
   else if (id === 'reset') {
-    if (!confirm('Erase all Goblins! levels, inventory, rescues and gear?')) return
+    if (!confirm('Erase all Goblins! levels, inventory, rescues and hoard?')) return
     s = fresh()
     i = makeIdle()
     mission = false
-    preview = [...i.wear]
     selectNode(i, 'inspect0')
     selected = slot = tab = site = trade = page = region = guild = 0
     tool = -1
     map = false
   } else if (id.startsWith('tab') || id === 'gear') {
     tool = -1
+    if (n === 3 || id === 'gear') {
+      shrinePage = 0
+      shelf = filter = -1
+      treasure = i.zone
+    }
     page = 0
 
     guild = 0
     map = false
     tab = id === 'gear' ? 3 : n
     if (tab === 2) hearth = true
-    preview = [...i.wear]
     selected = i.active
   } else if (id === 'quest') {
     tab = 0
@@ -1137,11 +1104,7 @@ app.addEventListener('click', (ev) => {
   } else if (id === 'back') {
     mission = false
     i.time = Date.now()
-  } else if (id.startsWith('slot')) {
-    slot = n
-    preview = [...i.wear]
-  } else if (id.startsWith('kit')) preview[slot] = n
-  else if (id.startsWith('pick') && !id.startsWith('picktool') && mission) {
+  } else if (id.startsWith('pick') && !id.startsWith('picktool') && mission) {
     const c = story(s, perks(i), i.front >= milestones[1]).choices[n]
     effect =
       s.stage === 'signal'
@@ -1178,12 +1141,11 @@ app.addEventListener('click', (ev) => {
   else if (id === 'tools') {
     tool = trade
     tab = 3
-    preview = [...i.wear]
   } else if (id.startsWith('picktool')) tool = trade = n
-  else if (id === 'battlekit') {
+  else if (id === 'battlekit' || id === 'buildshrine') {
+    shrinePage = id === 'buildshrine' ? 1 : 0
     tab = 3
     tool = -1
-    preview = [...i.wear]
   } else if (id === 'bag') {
     tab = 4
     guild = 1
@@ -1203,21 +1165,7 @@ app.addEventListener('click', (ev) => {
   } else if (home) {
     if (id === 'expand' && expand(i, trade))
       message = roomNames[trade] + ' expanded to room level ' + (1 + i.rooms[trade])
-    const item = preview[slot]
     const failed = 'Collect more materials or gold first.'
-    if (id.startsWith('extra') && slot >= 3 && n <= access(s, i)) i.extras[slot - 3] = n
-    if (id === 'wear' && owns(s, i, slot, item)) {
-      i.wear[slot] = item
-      preview = [...i.wear]
-    }
-    if (id === 'set' && slots.every((_, k) => owns(s, i, k, item))) {
-      i.wear = [item, item, item]
-      if (item <= access(s, i)) i.extras = [item, item, item]
-      preview = [...i.wear]
-    }
-    if (id === 'revert') preview = [...i.wear]
-    if (id === 'piece' || id === 'craft')
-      message = forge(s, i, item, id === 'piece' ? slot : undefined) ? 'Forged · ready to equip' : failed
     if (id === 'enhance') {
       const p = i.plus[slot]
       if (p < 8 && pay(i, stock(3, Math.floor(p / 2)), 3 + p, 25 * (p + 1) ** 2)) i.plus[slot]++
@@ -1259,7 +1207,6 @@ app.addEventListener('click', (ev) => {
       selected = branch ? Math.floor(n / 2) : n
       switchKit(i, selected)
       if (branch) changePath(i, selected, n % 2)
-      preview = [...i.wear]
       if (branch) selectNode(i, 'current')
       message = identity(i) + (i.job === 0 ? ' · Training' : ' · Resume combat to train')
     }
@@ -1268,10 +1215,10 @@ app.addEventListener('click', (ev) => {
     if (id === 'bodycast') toggleFormSkill(i)
     else if (id.startsWith('body')) {
       chooseForm(i, n)
-      preview = [...i.wear]
       if (i.job !== 0) message = 'Resume combat to train ' + identity(i)
     }
     if (id.startsWith('earlier')) moveCast(i, selected, n)
+    if (id.startsWith('look') && n <= s.rescued) i.wear = [n, n, n]
     if (id.startsWith('form') && i.front >= milestones[n]) i.form = n
     if (id === 'meal' && i.bag[stock(4, site)]) {
       i.bag[stock(4, site)]--
@@ -1303,6 +1250,14 @@ app.addEventListener('click', (ev) => {
     }
     if (id === 'auto') i.auto = !i.auto
     if (id === 'brace') i.guard = true
+    if (id.startsWith('hunt') && n <= unlockedZone(i) && !found(i, n)) {
+      i.hunt = n
+      travel(i, n)
+      if (!i.rest || mission) i.time = Date.now()
+      effect = 'enter'
+      map = mission = false
+      tab = 0
+    }
     if (id === 'resume' || id.startsWith('zone')) {
       effect = 'enter'
       travel(i, id.startsWith('zone') ? n : i.zone)
@@ -1338,6 +1293,7 @@ app.addEventListener('click', (ev) => {
     window.scrollTo(0, 0)
     app.querySelector('section')!.scrollTop = 0
   }
+  if (id.startsWith('find')) app.querySelector('section .trophy')?.scrollIntoView({ block: 'nearest' })
   if (id.startsWith('node-') || id.startsWith('jump-')) {
     app.querySelector('.nodeHead')?.scrollIntoView({ block: 'nearest' })
   }
@@ -1349,6 +1305,9 @@ app.addEventListener('click', (ev) => {
   }
 })
 render()
+matchMedia('(min-width:851px)').addEventListener('change', () => {
+  if (tab === 3 && tool < 0) render()
+})
 window.addEventListener('pagehide', () => {
   advance()
   save()

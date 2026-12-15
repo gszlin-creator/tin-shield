@@ -86,7 +86,7 @@ try {
     await p.waitForSelector('.hearth[data-body="5"] .actor canvas')
     for (let j = 0; j < 7; j++) {
       await go('select' + j)
-      await p.waitForSelector('.worker[data-body="0"][data-job="' + j + '"] .actor canvas')
+      await p.waitForSelector('.worker[data-body="0"][data-job="' + j + '"] .actor canvas[data-crew]')
     }
     await go('tab1')
     await go('branch-inspect5')
@@ -116,8 +116,8 @@ try {
     await go('hero1')
     await go('skill4')
     await go('tab3')
-    await p.waitForSelector('.rack canvas')
-    await capture(width + 'gear')
+    await p.waitForSelector('.altar button')
+    await capture(width + 'hoard')
     await go('tab1')
     await go('jump-class2')
     await go('basic2')

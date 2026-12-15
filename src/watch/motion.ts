@@ -1,3 +1,5 @@
+import { homePose, hearthDetail } from './animation/hearth'
+import { worker } from './animation/worker'
 import { drawForm } from './animation/formation'
 import { actionPose, focusItem } from './animation/identity'
 import { channel } from './animation/channel'
@@ -183,7 +185,7 @@ function tint(ctx: CanvasRenderingContext2D, form: number) {
 
 export function animatePanel(
   panel: HTMLElement,
-  image: HTMLImageElement,
+  image: HTMLImageElement | null,
   wear: Wear,
   form: number,
   grade: number,
@@ -195,6 +197,7 @@ export function animatePanel(
   const body = Number(panel.dataset.body) || 0
   const job = Number(panel.dataset.job),
     work = job >= 0
+  const home = panel.classList.contains('hearth') ? Number(panel.dataset.room?.slice(6)) : -1
   const walking = !work && panel.classList.contains('enter')
   const guard = panel.classList.contains('guard')
   const combat = panel.classList.contains('battle') && (panel.classList.contains('strike') || guard)
@@ -220,6 +223,7 @@ export function animatePanel(
   }
   const rock = contact(pose('mine', 18))
   panel.classList.add('articulated')
+  if (work) canvas.dataset.crew = String(job)
   canvas.dataset.motion = mode
   actor.append(canvas)
   let last = -1
@@ -238,7 +242,14 @@ export function animatePanel(
       cache.clear()
     }
     if (resting && last === -1) canvas.dataset.motion = 'idle'
-    const f = resting ? (Math.floor((now - start) / 250) % 8) * 5 : step % count
+    const f =
+      home >= 0
+        ? reduced
+          ? 0
+          : Math.floor(now / 125) % 40
+        : resting
+          ? (Math.floor((now - start) / 250) % 8) * 5
+          : step % count
     if (last !== f) {
       last = f
       const p = resting
@@ -257,23 +268,24 @@ export function animatePanel(
         c.save()
         c.translate(126, 276)
         if (resting) p.look = 2 * Math.sin((f * Math.PI) / 20)
+        if (home >= 0) homePose(p, home, f)
         c.scale(3, 3)
-        paintCharacter(
-          c,
-          image,
-          body,
-          role,
-          p,
-          f,
-          resting ? 'idle' : work ? 'work' : walking ? 'walk' : 'fight',
-          wear,
-          extras,
-          job,
-          grade,
-        )
+        if (work) worker(c, p, f, job, grade)
+        else if (image)
+          paintCharacter(
+            c,
+            image,
+            body,
+            role,
+            p,
+            f,
+            resting ? 'idle' : walking ? 'walk' : 'fight',
+            wear,
+            extras,
+          )
         c.restore()
         frame = sample(buffer, 128, 100)
-        if (form) tint(frame.getContext('2d')!, form)
+        if (form && !work) tint(frame.getContext('2d')!, form)
         cache.set(f, frame)
       }
       ctx.clearRect(0, 0, 160, 112)
@@ -298,6 +310,7 @@ export function animatePanel(
         ctx.drawImage(frame, -42, 5 - floor)
         ctx.restore()
       } else ctx.drawImage(frame, 0, 5)
+      if (home >= 0) hearthDetail(ctx, home, f)
       if (loop && job === 2) {
         const x = Math.round(42 + (p.hand[0] + axis(p.angle, 473)[0] + 40 - 260) * scale)
         const ripple = 3 + (f % 8)
@@ -370,56 +383,18 @@ function paintCharacter(
   role: number,
   p: Body,
   f: number,
-  mode: 'idle' | 'work' | 'walk' | 'fight',
+  mode: 'idle' | 'walk' | 'fight',
   wear: Wear,
   extras: Wear,
-  job: number,
-  grade: number,
 ) {
-  if (body) return drawForm(c, body, p, f, mode, wear, extras, job, grade)
+  if (body) return drawForm(c, body, p, f, mode, wear, extras)
   c.save()
   c.scale(scale, scale)
   c.translate(-260, -830)
-  drawHero(
-    c,
-    image,
-    mode === 'work' ? 'mine' : mode === 'walk' ? 'walk' : 'shield',
-    f,
-    p,
-    job,
-    grade,
-    wear,
-    role,
-    role !== 0 && mode !== 'work',
-    extras,
-  )
+  drawHero(c, image, mode === 'walk' ? 'walk' : 'shield', f, p, 0, 0, wear, role, role !== 0, extras)
   c.restore()
-  if (role && mode !== 'work') {
+  if (role) {
     c.translate((p.shield[0] - 253) * scale, (p.shield[1] - 830) * scale)
     focusItem(c, 0, role, wear[2], mode === 'fight' ? f : 0, p.angle)
-  }
-}
-export function paintRack(image: HTMLImageElement, body: number, role: number, form: number, extras: Wear) {
-  for (const el of document.querySelectorAll<HTMLCanvasElement>('canvas[data-look]')) {
-    const buffer = surface(384, 300),
-      g = buffer.getContext('2d')!
-    g.translate(126, 276)
-    g.scale(3, 3)
-    paintCharacter(
-      g,
-      image,
-      body,
-      role,
-      pose('shield', 0),
-      0,
-      'idle',
-      el.dataset.look!.split(',').map(Number) as Wear,
-      extras,
-      -1,
-      0,
-    )
-    const frame = sample(buffer, 128, 100)
-    if (form) tint(frame.getContext('2d')!, form)
-    el.getContext('2d')!.drawImage(frame, 0, 0, 96, 96, 0, 0, 96, 96)
   }
 }

@@ -43,7 +43,7 @@ try {
       await p.evaluate(() => document.fonts.ready)
       const r = await p.evaluate(() => [
         document.documentElement.scrollWidth,
-        document.querySelector('.actor').clientHeight,
+        document.querySelector('.actor,.altar').clientHeight,
         document.body.scrollHeight,
       ])
       assert.ok(r[0] <= width && r[1] > 36, JSON.stringify({ name, width, r }))
@@ -66,12 +66,12 @@ try {
     await check('fen')
     assert.equal((await state()).shift.rescued, 1)
     await go('gear')
-    await go('kit1')
-    await go('set')
-    assert.deepEqual((await state()).idle.extras, [1, 1, 1])
-    await go('slot4')
-    await go('extra0')
-    assert.deepEqual((await state()).idle.extras, [1, 0, 1])
+    await go('find0')
+    await go('display0')
+    assert.deepEqual((await state()).idle.shrine, [0, -1, -1])
+    await go('slot0')
+    await go('display0')
+    assert.deepEqual((await state()).idle.shrine, [-1, -1, -1])
     await go('tab0')
     await go('back')
     await go('zone1')
@@ -95,8 +95,9 @@ try {
     assert.equal((await state()).shift.rescued, 2)
     await go('gear')
     await go('slot2')
-    await go('kit2')
-    await go('wear')
+    await go('find4')
+    await go('display4')
+    assert.deepEqual((await state()).idle.shrine, [-1, -1, 4])
     await check('mixed')
     await go('tab0')
     await go('back')

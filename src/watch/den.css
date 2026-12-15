@@ -73,9 +73,29 @@ section .burrows small {
   pointer-events: none;
   z-index: -1;
 }
-.hearth .paint {
-  background-position: 99% calc(85cqh - max(43.2cqw, 86.4cqh));
-  background-size: max(203cqw, 406cqh) max(203cqw, 406cqh);
+.window.hearth .paint {
+  background-image: url('/kesh/hearths.webp');
+  --cell: max(102cqh, 51cqw);
+  background-size: calc(4 * var(--cell)) calc(4 * var(--cell));
+  background-position: var(--column, 1%) calc(85cqh - (var(--row, 0) + 0.85) * var(--cell));
+  transform: none;
+}
+.hearth:is(.hearth1, .hearth3, .hearth5, .hearth7) {
+  --column: 99%;
+}
+.hearth:is(.hearth2, .hearth3) {
+  --row: 1;
+}
+.hearth:is(.hearth4, .hearth5) {
+  --row: 2;
+}
+.hearth:is(.hearth6, .hearth7) {
+  --row: 3;
+}
+@media (max-width: 850px) {
+  #app main.compact .window.hearth {
+    height: clamp(135px, 45vw, 280px);
+  }
 }
 .burrows .pips {
   margin-top: 2px;

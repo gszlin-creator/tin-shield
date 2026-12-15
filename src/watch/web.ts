@@ -213,7 +213,7 @@ function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
         : '')
   } else if (id === 'adventure') {
     text =
-      '<p>Train with the guild. Each class keeps its own levels, skills and gear.</p>' +
+      '<p>Train with the guild. Classes keep their levels and skills. All share the tribe’s hoard.</p>' +
       row('Mastery', mastery(i) + '/3 classes at Lv 10 · +1 shared power each')
   } else if (id.startsWith('inspect')) {
     const f = forms[n]

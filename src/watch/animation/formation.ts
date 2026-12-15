@@ -1,7 +1,6 @@
 import { sheet } from '../sheets'
 import { command, focusItem } from './identity'
 import { type Wear } from '../rig'
-import { tool } from './actor'
 import { scale, surface } from './pixels'
 import { rad, type Pose, type Point } from './poses'
 
@@ -275,12 +274,9 @@ export function drawForm(
   id: number,
   p: Pose,
   f: number,
-  mode: 'walk' | 'work' | 'idle' | 'fight',
+  mode: 'walk' | 'idle' | 'fight',
   wear: Wear,
   extras: Wear,
-
-  job: number,
-  grade: number,
 ) {
   const {
       foot: [ox, oy],
@@ -290,7 +286,7 @@ export function drawForm(
       grip,
     } = rigs[id],
     art = parts(id)
-  const phase = (f * Math.PI) / (mode === 'walk' ? 8 : mode === 'work' ? 16 : 20)
+  const phase = (f * Math.PI) / (mode === 'walk' ? 8 : 20)
   const stride = mode === 'walk' ? Math.cos(phase) : p.lean * 0.028
   const dx = (p.hips[0] - 260) * scale * 0.75,
     dy = (p.hips[1] - 639) * scale * 0.63 + Math.sin(phase) * 0.68
@@ -335,7 +331,7 @@ export function drawForm(
         v = -dy * 0.43 - Math.max(0, side * stride) * 2.5
         break
       case 'arm':
-        angle = mode === 'work' ? p.lean * 0.85 - 10 : stride * -18 + p.lean * 1.5 + shift
+        angle = stride * -18 + p.lean * 1.5 + shift
         angle -= beat * (id === 9 ? 20 : id === 2 ? 16 : id === 8 ? 6 : 12)
         break
       case 'cape':
@@ -367,17 +363,11 @@ export function drawForm(
     ay = (grip[1] - oy) * size + dy - 5
   const reach = mode === 'fight' ? Math.max(0, 1 - Math.abs(f - (id === 3 || id === 4 ? 11 : 23)) / 8) : 0
   const point = mode === 'fight' && id === 4 ? command(f) : 0
-  const hx =
-    mode === 'work'
-      ? (p.hand[0] - 260) * scale
-      : ax + 9 + point * 10 + ([11, 12, 13].includes(id) ? 8 : 0) + reach * (id === 9 ? 10 : 4)
-  const hy =
-    mode === 'work'
-      ? (p.hand[1] - 830) * scale
-      : ay + 5 - point * 7 - reach * (id === 3 ? 15 : id === 4 ? 0 : 5)
-  if (mode !== 'work') p.shield = [260 + hx / scale, 830 + hy / scale]
+  const hx = ax + 9 + point * 10 + ([11, 12, 13].includes(id) ? 8 : 0) + reach * (id === 9 ? 10 : 4)
+  const hy = ay + 5 - point * 7 - reach * (id === 3 ? 15 : id === 4 ? 0 : 5)
+  p.shield = [260 + hx / scale, 830 + hy / scale]
   const trim = ['#be773f', '#5fdac7', '#ffd769']
-  if (mode === 'work' || [1, 3, 4, 11, 12, 13].includes(id)) {
+  if ([1, 3, 4, 11, 12, 13].includes(id)) {
     for (const [n, color] of ['#251522', '#71391d', wear[1] ? trim[wear[1]] : '#a56235'].entries()) {
       c.beginPath()
       c.moveTo(ax, ay)
@@ -394,13 +384,8 @@ export function drawForm(
       c.fillStyle = trim[k]
       c.fillRect(ax - 3 + index * 2, ay + index, 2, 2)
     }
-  if (mode === 'work') {
-    c.scale(scale, scale)
-    tool(c, [hx / scale, hy / scale], p.angle, job, grade)
-  } else {
-    c.translate(hx, hy)
-    focusItem(c, id, 0, wear[2], mode === 'fight' ? f : 0, p.angle)
-  }
+  c.translate(hx, hy)
+  focusItem(c, id, 0, wear[2], mode === 'fight' ? f : 0, p.angle)
 }
 export function runner(c: C) {
   if (!sheets[0]) return volunteer(c)

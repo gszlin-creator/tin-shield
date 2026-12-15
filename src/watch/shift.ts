@@ -1,6 +1,6 @@
 export const kits = [
   {
-    name: 'Tin Watch',
+    name: 'Trail',
     trait: 'Sturdy',
     detail: '12 HP and a battered tin shield.',
     hp: 12,
@@ -8,7 +8,7 @@ export const kits = [
     power: 0,
   },
   {
-    name: 'Lamplighter',
+    name: 'Fen’s torch',
     trait: 'Guiding light',
     detail: 'Carry 4 light and start with oil. 10 HP.',
     hp: 10,
@@ -16,7 +16,7 @@ export const kits = [
     power: 0,
   },
   {
-    name: 'Sunwarden',
+    name: 'Saff’s collar',
     trait: 'Sunburst',
     detail: 'Counters deal 2 extra damage. 14 HP.',
     hp: 14,
@@ -79,7 +79,9 @@ export function read(raw: string | null): Shift {
         s.stage,
       ) &&
       Object.keys(fresh()).every((k) => typeof s[k] === typeof fresh()[k as keyof Shift]) &&
-      ['hp', 'life', 'turn', 'light', 'oil', 'cleared'].every((k) => Number.isSafeInteger(s[k]) && s[k] >= 0) &&
+      ['hp', 'life', 'turn', 'light', 'oil', 'cleared'].every(
+        (k) => Number.isSafeInteger(s[k]) && s[k] >= 0,
+      ) &&
       Array.isArray(s.log) &&
       s.log.every((v: unknown) => typeof v === 'string')
     )
@@ -142,12 +144,15 @@ export function story(
     s.rescued = Math.max(s.rescued, s.found)
     equip(s, s.kit)
     note(
-      'Shift ' + s.cleared + ' · ' + (s.found === 2 ? 'Both lamps burn at the inn.' : 'The dry stair is lit.'),
+      'Shift ' +
+        s.cleared +
+        ' · ' +
+        (s.found === 2 ? 'Both lamps burn at the inn.' : 'The dry stair is lit.'),
     )
   }
   const home = choice(
     'Return to the inn',
-    s.found > s.rescued ? 'Unlock ' + kits[s.found].name + ' gear' : 'Rest to full HP',
+    s.found > s.rescued ? 'Unlock ' + kits[s.found].name : 'Rest to full HP',
     finish,
   )
   const refill = () => {
@@ -172,7 +177,7 @@ export function story(
       s.turn = 0
       s.charged = false
       s.stage = 'signal'
-      note('Shift ' + (s.cleared + 1) + ' · Left the inn in ' + kit.name + ' gear.')
+      note('Shift ' + (s.cleared + 1) + ' · Left the inn with ' + kit.name + '.')
     },
   )
   const knock = choice('Knock three times', 'Listen for an answer', () => {
@@ -259,7 +264,9 @@ export function story(
         s.life -= dealt
         s.charged = block
         s.turn++
-        note((block ? 'Braced' : dealt + ' damage dealt') + ' · ' + (taken ? taken + ' HP lost' : 'No HP lost'))
+        note(
+          (block ? 'Braced' : dealt + ' damage dealt') + ' · ' + (taken ? taken + ' HP lost' : 'No HP lost'),
+        )
         if (!s.hp) {
           s.stage = 'down'
           note('Pip hauled you clear. Lost the oil.')
@@ -366,8 +373,8 @@ export function story(
         'The Copper Kettle',
         s.rescued === 2 ? 'Two seats by the fire' : 'The stair stays lit',
         s.rescued === 2
-          ? 'Saff is asleep in your old pack. The Sunwarden regalia hangs on your peg.'
-          : 'Fen lights the stair for every shift to come. His green mantle is yours. There’s still a light below.',
+          ? 'Saff is asleep in your old pack. Her little collar joins the hoard. The tribe gains 6 HP and 1 power.'
+          : 'Fen lights the stair for every shift to come. His torch joins the hoard. The tribe gains 6 HP, 1 power and 1 armour.',
         ...(channelOpen ? [leave] : []),
       )
   }

@@ -1,3 +1,4 @@
+import { boon, display, matching, treasures } from './hoard'
 import { wavesFor, MONSTERS } from '../data/monsters'
 import { ALL_FLOORS } from '../data/dungeon'
 import { opponent } from './campaign'
@@ -32,8 +33,6 @@ import {
   skill,
   rank,
   limit,
-  forge,
-  owns,
   floor,
   classes,
   routes,
@@ -45,8 +44,7 @@ it.each([0, 1, 2])('can clear all stages with class %i and region-appropriate up
   const i = makeIdle(0)
   i.active = a
   for (let n = 0; n < routes.length; n++) {
-    if (n === 1) i.wear = [1, 1, 1]
-    if (n === 5) i.wear = [2, 2, 2]
+    i.giftsFound = n >= 5 ? 2 : n >= 1 ? 1 : 0
     if (level(i) >= 5) {
       changePath(i, a, 0)
       i.load[a] = [2, 3, 4].filter((k) => available(i, a, k))
@@ -202,16 +200,39 @@ it('caps unattended stock and early patrol experience', () => {
   expect(i.bag[0]).toBeLessThanOrEqual(500)
   expect(i.job).toBe(-1)
 })
-it('forges independent pieces without granting other slots', () => {
-  const i = makeIdle(0),
-    s = fresh()
-  i.gold = 100
-  i.bag[3] = 10
-  expect(forge(s, i, 2, 2)).toBe(false)
-  expect(forge(s, i, 1, 2)).toBe(true)
-  expect(owns(s, i, 2, 1)).toBe(true)
-  expect(owns(s, i, 0, 1)).toBe(false)
-  expect(i.gold).toBe(95)
+it('replaces competing trophies on one shelf and stacks only active branch effects', () => {
+  const i = makeIdle()
+  display(i, 0)
+  expect(i.shrine).toEqual([-1, -1, -1])
+  i.progress = treasures.map((t) => t.need)
+  for (const n of [0, 7, 5]) display(i, n)
+  expect(matching(i)).toBe(3)
+  expect(i.shrine).toEqual([0, 7, 5])
+  const full = boon(i, 'power')
+  display(i, 2)
+  expect(matching(i)).toBe(2)
+  expect(i.shrine).toEqual([2, 7, 5])
+  expect(boon(i, 'power')).toBe(full - 1)
+  display(i, 2)
+  expect(boon(i, 'power')).toBe(full - 1)
+  expect(i.shrine).toEqual([-1, 7, 5])
+})
+it('finishes a targeted hunt before auto advancing and earns it offline', () => {
+  const i = makeIdle(0)
+  i.front = 2
+  i.hunt = 2
+  i.auto = true
+  i.xp[0] = floor(15)
+  travel(i, 2)
+  const offline = structuredClone(i)
+  while (i.progress[2] < treasures[2].need && i.time < 100 * period) {
+    expect(i.zone).toBe(2)
+    settle(i, i.time + period)
+  }
+  expect(i.hunt).toBe(-1)
+  expect(i.zone).toBe(3)
+  settle(offline, i.time)
+  expect(offline).toEqual(i)
 })
 it('draws every combination of tool, evolution and shield class independently', () => {
   const looks = new Set<string>()
@@ -317,7 +338,7 @@ it('waits until the following beat even if a bonus fills the meter early', () =>
   settle(i, 2 * period)
   expect([i.hits, i.charge, i.cast]).toEqual([1, 0, 0])
 })
-it('keeps class XP, gear and loadouts separate from goblin mastery', () => {
+it('shares appearance while keeping class XP separate from goblin mastery', () => {
   const i = makeIdle(0)
   i.xp[0] = floor(7)
   i.front = 2
@@ -331,7 +352,7 @@ it('keeps class XP, gear and loadouts separate from goblin mastery', () => {
   expect(i.bodyXP[5]).toBeGreaterThan(0)
   expect(i.xp[0]).toBe(floor(7))
   switchKit(i, 0)
-  expect(i.wear).toEqual([1, 2, 1])
+  expect(i.wear).toEqual([2, 2, 1])
   expect(i.body).toBe(0)
   chooseForm(i, 5)
   expect(i.wear[0]).toBe(2)
@@ -371,8 +392,7 @@ it.each(resonances)('requires both masteries for $name and only applies it to it
 it.each(branches)('finishes all 20 floors following $name with staged gear', ({ ids }) => {
   const i = makeIdle(0)
   for (const [n, r] of routes.entries()) {
-    if (n === 1) i.wear = [1, 1, 1]
-    if (n === 5) i.wear = [2, 2, 2]
+    i.giftsFound = n >= 5 ? 2 : n >= 1 ? 1 : 0
     for (const id of ids) if (forms[id].floor === n) chooseForm(i, id)
     i.plus.fill(r.region)
     i.runes.fill(Math.floor(r.region / 2))
@@ -407,4 +427,25 @@ it('migrates a legacy royal save without losing class, bloodline or kit', () => 
   switchKit(i, 2)
   expect([i.form, ...i.wear, ...i.xp]).toEqual([3, 2, 1, 2, 10, 400, 1800])
   expect(castQueue(i)).toEqual([formSkill, 5])
+})
+
+it('gives every branch a complete shrine and applies the two and three match beats', () => {
+  for (const [clan, body] of [0, 5, 1, 2, 3].entries()) {
+    const i = makeIdle(0)
+    i.front = 20
+    i.progress = treasures.map((t) => t.need)
+    if (body) chooseForm(i, body)
+    for (const t of treasures) if (t.clan === clan) display(i, t.id)
+    expect(matching(i)).toBe(3)
+    i.hits = 4
+    i.hp = 999
+    i.life = 10
+    settle(i, period)
+    expect(i.charge).toBe(body ? 3 : 2)
+    i.charge = 10
+    settle(i, 2 * period)
+    expect(i.healed).toBeGreaterThanOrEqual(4)
+    display(i, i.shrine[0])
+    expect(matching(i)).toBe(2)
+  }
 })

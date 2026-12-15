@@ -10,11 +10,11 @@ Run `npm ci` on Node 22, then `npm run dev`. Open [Goblins! locally](http://127.
 
 - **Adventure** starts training at Wet stairs. Clear five rats to meet Fen. Use Map to revisit stages or turn on automatic travel. Choose boss fights manually.
 - **Hero** opens Goblindom. Follow the Adventurer branch into three classes and six specialisations, or try ten goblin evolutions across four branches. Train mastery to equip one of five resonances. Skills and Bloodline are shared menu tabs.
-- **Den** houses the hearth and seven workshops. Spend Copper and Oak to expand them. The crew works one order at a time while the hero recovers. Select a quantity to queue the inputs automatically. Change a tool through Gear and return to the same trade.
-- **Gear** previews combat equipment and profession tools. Temper or inscribe slots to carry bonuses across outfit changes.
+- **Den** houses the hearth and seven workshops. Spend Copper and Oak to expand them. The crew works one order at a time while the hero recovers. Select a quantity to queue the inputs automatically. Change a tool through Hoard → Den tools and return to the same trade.
+- **Hoard** tracks one treasure per floor. Each find helps the whole tribe. Display treasures on the Shrine to activate branch powers and earn matching bonuses. Build up the three shelves using bars and runes from the Den.
 - **Guild** holds the bag, consumables, bestiary, badges and rescue log. Reset is under Log and requires confirmation.
 
-Saves use the existing tin-shield-solo-v1 browser key. The campaign migrates existing XP, inventory, rescues and gear on load. Use one tab per save. Up to eight hours settle on return. Interactive rescues suspend idle progress.
+Saves use the existing tin-shield-solo-v1 browser key. Floor victory totals determine which treasures the tribe owns. Outfits in Hero → Bloodline are cosmetic. Use one tab per save. Up to eight hours settle on return. Interactive rescues suspend idle progress.
 
 ### Packaging and checks
 

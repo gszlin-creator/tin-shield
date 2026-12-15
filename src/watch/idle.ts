@@ -1,3 +1,5 @@
+import { branches, boon, found, matching, sockets, treasures } from './hoard'
+export { branches } from './hoard'
 import { milestones, routes } from './campaign'
 export { regions, routes, milestones } from './campaign'
 import type { Wear } from './rig'
@@ -176,12 +178,6 @@ export const forms = [
     detail: 'Recover 9 HP',
   },
 ].map((f) => ({ power: 0, hp: 0, armour: 0, heal: 0, gold: 0, victory: 0, throws: 0, ...f }))
-export const branches = [
-  { name: 'Kin', ids: [5, 6, 7] },
-  { name: 'Hobs', ids: [1, 8, 9] },
-  { name: 'Wild', ids: [2, 10] },
-  { name: 'Crown', ids: [3, 4] },
-]
 export function heritage(n: number) {
   const ids = branches.find((b) => b.ids.includes(n))?.ids ?? []
   return [0, ...ids.slice(0, ids.indexOf(n) + 1)]
@@ -282,8 +278,9 @@ export function makeIdle(now = Date.now()) {
     xp: zeros(3),
     paths: [-1, -1, -1],
     wear: [0, 0, 0] as Wear,
-    extras: [0, 0, 0] as Wear,
-    kits: Array<{ wear: Wear; extras: Wear } | null>(3).fill(null),
+    shrine: [-1, -1, -1],
+    hunt: -1,
+    giftsFound: 0,
     trade: zeros(7),
     rooms: zeros(7),
     bag: zeros(28),
@@ -293,7 +290,6 @@ export function makeIdle(now = Date.now()) {
     hp: 22,
     hits: 0,
     bonus: 0,
-    crafted: [false, false],
     last: 'First experiment · find paid work in Kesh.',
     damage: 0,
     progress: zeros(routes.length),
@@ -320,14 +316,12 @@ export function makeIdle(now = Date.now()) {
     body: 0,
     kinXP: -1,
     kinLoad: forms.map((_, id) => [id]),
-    kinKit: null as { wear: Wear; extras: Wear } | null,
     castOrder: [0, 1, 2],
     hybrid: -1,
     tier: 0,
     queue: [] as Order[],
     tools: zeros(7),
     owned: zeros(7),
-    parts: zeros(9),
     plus: zeros(3),
     runes: zeros(3),
     claims: zeros(6),
@@ -369,20 +363,17 @@ export function restore(raw: Idle) {
     i.cast = -1
     i.charge = i.rotation = 0
   }
-  if (i.body) i.life = Math.min(i.life, maxLife(i))
+  i.shrine = sockets.map((_, slot) => {
+    const id = i.shrine?.[slot]
+    return found(i, id) && treasures[id].slot === slot ? id : -1
+  })
+  i.life = Math.min(i.life, maxLife(i))
   return i
 }
-// Class-local choices, shared inventory. First visit inherits the current kit.
 export function switchKit(i: Idle, next: number) {
   if (!classes[next]) return
   if (i.body) chooseForm(i, 0)
   if (next === i.active) return
-  i.kits[i.active] = { wear: [...i.wear], extras: [...i.extras] }
-  const target = i.kits[next]
-  if (target) {
-    i.wear = [...target.wear]
-    i.extras = [...target.extras]
-  }
   i.active = next
   i.hybrid = -1
   i.cast = -1
@@ -393,30 +384,6 @@ export const identity = (i: Idle) =>
   i.body ? forms[i.body].name : (classes[i.active].paths[i.paths[i.active]] ?? classes[i.active].name)
 export const artOf = (i: Idle) =>
   i.body || (i.paths[i.active] < 0 ? 0 : 11 + 2 * i.active + i.paths[i.active])
-export function implement(i: Idle) {
-  const id = artOf(i)
-  return id
-    ? [
-        '',
-        'Gate spear',
-        'Claw',
-        'Sceptre',
-        'Sceptre',
-        'Handwrap',
-        'Band',
-        'Band',
-        'Gauntlet',
-        'Gauntlet',
-        'Bud',
-        'Hammer',
-        'Lance',
-        'Bow',
-        'Jess',
-        'Moonstone',
-        'Prism',
-      ][id]
-    : ['Shield', 'Bow', 'Staff'][i.active]
-}
 export const combatXP = (i: Idle) => (i.body ? i.kinXP : i.xp[i.active])
 export const styleOf = (i: Idle) => (i.body ? [0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 2][i.body] : i.active)
 export const level = (i: Idle) => rank(combatXP(i))
@@ -426,10 +393,16 @@ export const specId = (i: Idle, a = i.active) => (i.body || i.paths[a] < 0 ? -1 
 const has = (i: Idle, p: number) => !i.body && i.passive[i.active].includes(p)
 export const mastery = (i: Idle) => i.xp.filter((x) => rank(x) >= 10).length
 export const maxLife = (i: Idle) =>
-  32 + forms[i.body].hp + Math.min(level(i), 25) * 4 + i.wear[1] * 8 + i.plus[1] * 5 + (has(i, 5) ? 12 : 0)
+  32 +
+  forms[i.body].hp +
+  Math.min(level(i), 25) * 4 +
+  boon(i, 'HP') +
+  i.giftsFound * 6 +
+  i.plus[1] * 5 +
+  (has(i, 5) ? 12 : 0)
 export const armour = (i: Idle) =>
-  i.wear[1] +
-  i.wear[2] +
+  boon(i, 'armour') +
+  Number(i.giftsFound > 0) +
   i.plus[1] +
   i.runes[1] +
   (i.body || has(i, 0) ? 2 : 0) +
@@ -441,15 +414,14 @@ export const branchLevel = (i: Idle) => (specId(i) < 0 ? 0 : rank(i.spec[specId(
 export const cap = (i: Idle) => routes[i.zone].hp
 export const hit = (i: Idle) =>
   4 +
-  Number(i.extras[0] === 1) +
   Math.min(level(i), 30) +
   (i.body ? 2 + Math.min(10, Math.floor(level(i) / 2)) : i.active === 0 ? 2 : 0) +
   (path(i, 0, 1) ? 5 : path(i, 1, 1) ? 4 : 0) +
-  i.wear[1] +
-  i.wear[2] +
+  boon(i, 'power') +
+  i.giftsFound +
   mastery(i) +
-  i.plus[2] * 2 +
-  i.runes[2] * 2 +
+  i.plus[0] * 2 +
+  i.runes[0] * 2 +
   (has(i, 3) ? 3 : 0) +
   forms[i.body].power +
   (i.form === 3 ? 3 : 0) +
@@ -467,7 +439,12 @@ export function skill(i: Idle, k?: number) {
   }
   if (k >= formSkill) {
     const f = forms[k - formSkill]
-    return { id: k, name: f.active, interval: f.cost, boost: f.boost + i.runes[0] * 2 }
+    return {
+      id: k,
+      name: f.active,
+      interval: f.cost,
+      boost: f.boost + i.runes[2] * 2 + boon(i, 'skill damage'),
+    }
   }
   const a = i.active
   return {
@@ -481,7 +458,8 @@ export function skill(i: Idle, k?: number) {
         [20, 28, 10, 16, 12, 23],
       ][a][k] +
       (path(i, 2, 1) ? 12 : 0) +
-      i.runes[0] * 2,
+      i.runes[2] * 2 +
+      boon(i, 'skill damage'),
   }
 }
 export function changePath(i: Idle, a: number, n: number) {
@@ -497,21 +475,7 @@ export function changePath(i: Idle, a: number, n: number) {
 }
 export function chooseForm(i: Idle, n: number) {
   if (!forms[n] || i.front < forms[n].floor || i.body === n) return
-  if (!i.body) {
-    i.kits[i.active] = { wear: [...i.wear], extras: [...i.extras] }
-    if (i.kinXP < 0) i.kinXP = Math.max(...i.xp)
-    if (i.kinKit) {
-      i.wear = [...i.kinKit.wear]
-      i.extras = [...i.kinKit.extras]
-    }
-  } else if (!n) {
-    i.kinKit = { wear: [...i.wear], extras: [...i.extras] }
-    const kit = i.kits[i.active]
-    if (kit) {
-      i.wear = [...kit.wear]
-      i.extras = [...kit.extras]
-    }
-  }
+  if (!i.body && i.kinXP < 0) i.kinXP = Math.max(...i.xp)
   i.body = n
   i.cast = -1
   i.life = Math.min(i.life, maxLife(i))
@@ -536,6 +500,7 @@ export function travel(i: Idle, z: number) {
     i.defeatStreak = 0
     resetFight(i)
   }
+  if (i.hunt !== z) i.hunt = -1
   i.job = 0
   i.queue = []
   i.last = 'Training · ' + routes[z].name
@@ -568,6 +533,7 @@ export function startOrder(i: Idle, queue: Order[]) {
   const o = queue[0]
   if (!o || !canWork(i, o.job, o.tier)) return
   i.queue = queue
+  i.hunt = -1
   i.job = o.job + 1
   i.tier = o.tier
   i.last = jobs[o.job].name + ' started'
@@ -634,6 +600,7 @@ function defeat(i: Idle) {
   i.losses++
   i.defeatStreak++
   if (i.defeatStreak >= 3 && i.zone > 0) {
+    i.hunt = -1
     i.zone--
     if (routes[i.zone].boss) i.zone--
     i.defeatStreak = 0
@@ -676,11 +643,11 @@ function tick(i: Idle) {
     i.charge = 0
   } else {
     i.hits++
-    const boots = i.extras[1] === 1 && i.hits % 5 === 0
+    const paired = matching(i) >= 2 && i.hits % 5 === 0
     const bonus = i.body
       ? i.hits % 5 === 0
       : (a === 0 && i.guard) || (a === 1 && i.hits % 6 === 0) || (a === 2 && move.heavy)
-    i.charge = Math.min(ability.interval, i.charge + 1 + Number(boots) + Number(bonus))
+    i.charge = Math.min(ability.interval, i.charge + 1 + Number(paired) + Number(bonus))
   }
   const k = i.cast
   const body = k - formSkill
@@ -690,11 +657,10 @@ function tick(i: Idle) {
     i.damage =
       power * (k === 5 ? 2 : 1) +
       ability.boost +
-      (i.extras[0] === 2 ? 4 : 0) +
       (activeResonance(i)?.volley ?? 0) * (forms[body]?.throws ?? 0)
   } else {
     const atk = Math.max(1, power - (r.element === 'Crush' ? 3 : 0))
-    i.damage = atk + (i.wear[2] === 1 && i.hits % 3 === 0 ? 1 : 0) + (has(i, 1) && i.hits % 5 === 0 ? atk : 0)
+    i.damage = atk + (has(i, 1) && i.hits % 5 === 0 ? atk : 0)
   }
   i.hp -= i.damage
   if (cast)
@@ -703,16 +669,12 @@ function tick(i: Idle) {
       (body >= 0 ? forms[body].heal + (body === 2 ? (activeResonance(i)?.hug ?? 0) : 0) : k === 4 ? 8 : 0) +
         (path(i, 2, 0) ? 5 : 0) +
         (i.form === 2 ? 2 : 0) +
-        (activeResonance(i)?.heal ?? 0),
+        (activeResonance(i)?.heal ?? 0) +
+        (matching(i) === 3 ? 4 : 0),
     )
   i.last = (cast ? ability.name : 'Strike') + ' · ' + i.damage + ' damage'
   if (i.hp > 0) {
-    const dodge =
-      (!cast && i.extras[1] === 2 && i.hits % 7 === 0) ||
-      (path(i, 1, 0) && move.heavy) ||
-      k === 3 ||
-      body === 0 ||
-      body === 6
+    const dodge = (path(i, 1, 0) && move.heavy) || k === 3 || body === 0 || body === 6
     const block =
       armour(i) +
       (body === 5 ? (activeResonance(i)?.block ?? 0) : body === 8 ? 18 : body === 1 ? 12 : k === 2 ? 8 : 0) +
@@ -740,15 +702,15 @@ function tick(i: Idle) {
   const cleared = i.progress[i.zone] >= r.goal
   const rate = cleared && r.boss ? 0.35 : 1
   const xp = Math.round(
-    ((r.reward * 2 + Number(i.extras[2] === 1) * 2 + (i.wear[0] === 2 ? 2 : 0)) * rate * (i.bonus ? 2 : 1)) /
+    ((r.reward * 2 + boon(i, 'base XP')) * rate * (i.bonus ? 2 : 1)) /
       (1 + Math.max(0, level(i) - 5 - r.difficulty * 2) ** 2),
   )
   const gold = Math.round(
     ((r.reward +
       forms[i.body].gold +
-      Number(i.extras[2] === 2) * 2 +
+      boon(i, 'gold per win') +
       (path(i, 1, 1) ? 4 : 0) +
-      i.plus[0] +
+      i.plus[2] +
       (has(i, 4) ? 3 : 0)) *
       rate) /
       (1 + Math.floor(i.progress[i.zone] / 100)),
@@ -763,15 +725,27 @@ function tick(i: Idle) {
   if (specId(i) >= 0) i.spec[specId(i)] += xp
   if (i.bonus) i.bonus--
   if (i.ward) i.ward--
-  i.progress[i.zone]++
-  heal(i, 10 + forms[i.body].victory + (has(i, 2) ? 5 : 0) + i.meal)
+  const source = i.zone,
+    hunting = i.hunt === i.zone
+  i.progress[source]++
+  const acquired = i.progress[source] === treasures[source].need
+  if (acquired && i.hunt === source) i.hunt = -1
+  heal(i, 10 + boon(i, 'HP per win') + forms[i.body].victory + (has(i, 2) ? 5 : 0) + i.meal)
   if (!i.bonus) i.meal = 0
   i.last = xp ? 'Victory · +' + xp + ' XP · +' + gold + ' gold' : 'Outgrown · move to a later stage for XP'
   if (i.progress[i.zone] === r.goal) {
     i.front = Math.max(i.front, i.zone + 1)
     i.last = r.name + ' cleared · ' + (i.zone === routes.length - 1 ? 'Sluice opened' : 'Route unlocked')
-    if (i.auto && i.zone + 1 < routes.length && !routes[i.zone + 1].boss) i.zone++
   }
+  if (acquired) i.last = 'Hoard · ' + treasures[source].name + ' found'
+  if (
+    i.auto &&
+    i.hunt !== source &&
+    (i.progress[source] === r.goal || (acquired && i.progress[source] > r.goal && hunting)) &&
+    source + 1 < routes.length &&
+    !routes[source + 1].boss
+  )
+    i.zone++
   resetFight(i)
 }
 export function settle(i: Idle, now: number) {
@@ -790,46 +764,24 @@ export function settle(i: Idle, now: number) {
 }
 export function supply(s: Shift, i: Idle) {
   if (!atHome(s)) return
-  s.kit = i.wear[1]
+  i.giftsFound = s.rescued
+  s.kit = s.rescued
   s.hp = [12, 10, 14][s.kit] + (path(i, 2, 0) ? 2 : 0)
   s.light = (s.kit === 1 ? 4 : 3) + (path(i, 1, 0) ? 1 : 0)
-  s.oil = i.wear[0] === 1 ? 1 : 0
+  s.oil = s.rescued ? 1 : 0
 }
 export function perks(i: Idle) {
   return {
     guard: path(i, 0, 0) ? 3 : 0,
     health: path(i, 2, 0) ? 2 : 0,
-    counter: (i.wear[2] === 2 ? 2 : 0) + Math.min(3, Math.floor(level(i) / 3)),
+    counter: (i.giftsFound === 2 ? 2 : 0) + Math.min(3, Math.floor(level(i) / 3)),
   }
 }
 
-export const costs = [
-  { bars: 0, gold: 0 },
-  { bars: 3, gold: 15 },
-  { bars: 10, gold: 70 },
-]
-export function access(s: Shift, i: Idle) {
-  return Math.max(s.rescued, i.crafted[1] ? 2 : i.crafted[0] ? 1 : 0)
-}
-export function owns(s: Shift, i: Idle, k: number, n: number) {
-  return n <= access(s, i) || !!i.parts[k * 3 + n]
-}
 export function pay(i: Idle, id: number, qty: number, price: number) {
   if (i.gold < price || i.bag[id] < qty) return false
   i.gold -= price
   i.bag[id] -= qty
-  return true
-}
-export function forge(s: Shift, i: Idle, item: number, slot?: number) {
-  const c = costs[item]
-  if (!atHome(s) || !c || item <= access(s, i) || (item === 2 && i.front < milestones[1])) return false
-  if (slot !== undefined) {
-    if (owns(s, i, slot, item) || !pay(i, 3, Math.ceil(c.bars / 3), Math.ceil(c.gold / 3))) return false
-    i.parts[slot * 3 + item] = 1
-  } else {
-    if (!pay(i, 3, c.bars, c.gold)) return false
-    i.crafted[item - 1] = true
-  }
   return true
 }
 // Parent edges control drawing only. Requirements use stable save identifiers.
