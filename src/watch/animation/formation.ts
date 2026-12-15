@@ -1,4 +1,5 @@
-import { frames, type Wear } from '../rig'
+import { focusItem } from './identity'
+import { type Wear } from '../rig'
 import { tool } from './actor'
 import { scale, surface } from './pixels'
 import { rad, type Pose, type Point } from './poses'
@@ -168,10 +169,47 @@ const rigs: Record<number, Rig> = {
     ],
   },
 }
+// Advanced jobs use the same anatomy, with separately cut trailing gear.
+// Bottom row starts at 476 to preserve the wing tips and staff finials.
+function pathRig(cell: number, grip: Point, gear: Bone): Rig {
+  const bottom = cell >= 15,
+    d = bottom ? 49 : 0
+  return {
+    cell,
+    size: 0.142,
+    foot: [282, bottom ? 526 : 468],
+    grip,
+    brow: [306, 51 + d],
+    bones: [
+      gear,
+      [
+        'head',
+        298,
+        118 + d,
+        bottom ? 'M192 69H444V199L344 191 271 166 197 133Z' : 'M107 10H420V151L274 127 161 107Z',
+      ],
+      [
+        'arm',
+        242,
+        225 + d,
+        bottom ? 'M217 257L331 278 353 320 332 339 213 325Z' : 'M186 222L272 234 327 233 333 291 186 279Z',
+      ],
+      ['left', 247, 370 + d, bottom ? 'M219 408L312 435 301 541H189Z' : 'M214 342L295 358 281 478H168Z'],
+      ['right', 354, 370 + d, bottom ? 'M336 428L412 398 459 540H330Z' : 'M309 352L389 336 450 476H304Z'],
+    ],
+  }
+}
+rigs[11] = pathRig(12, [323, 257], ['cape', 166, 159, 'M29 47L177 69 164 403 26 376Z'])
+rigs[12] = pathRig(13, [316, 261], ['flag', 187, 132, 'M-26 26L148 52 183 139 99 271 -26 279Z'])
+rigs[13] = pathRig(14, [308, 260], ['cape', 184, 292, 'M16 321L194 264 196 415 34 458Z'])
+rigs[14] = pathRig(15, [325, 297], ['flag', 153, 117, 'M24 0H246L214 91 165 120 54 171Z'])
+rigs[15] = pathRig(16, [300, 300], ['runner', 137, 119, 'M0 0H226L152 80 172 145 15 124Z'])
+rigs[16] = pathRig(17, [320, 305], ['runner', 122, 123, 'M5 0H225L159 86 180 162 14 175Z'])
+
 const sheets: HTMLImageElement[] = []
 export async function loadForms() {
   await Promise.all(
-    ['kinForms', 'kinBands'].map(async (name, k) => {
+    ['kinForms', 'kinBands', 'kinPaths'].map(async (name, k) => {
       const probe = document.createElement('i')
       probe.className = name
       document.body.append(probe)
@@ -192,17 +230,18 @@ function parts(id: number) {
   if (cached) return cached
   const { cell, bones } = rigs[id],
     tile = cell % 6
-  const base = surface(536, 524),
+  const base = surface(536, 560),
     c = base.getContext('2d')!
   // Leave room for ears and the King's crown over the nominal cell edge.
   const x = (tile % 3) * 512,
-    y = tile >= 3 ? 512 : 0
-  const l = id === 7 ? -24 : id === 10 || id === 4 ? -1 : 0
-  const r = id === 6 ? 485 : id === 3 ? 485 : 512
+    y = tile >= 3 ? (cell >= 15 ? 476 : 512) : 0
+  const h = cell >= 15 ? 548 : cell >= 12 ? 476 : 512
+  const l = id === 12 ? -24 : id === 7 ? -24 : id === 10 || id === 4 ? -1 : 0
+  const r = id === 11 ? 479 : id === 6 ? 485 : id === 3 ? 485 : 512
   const top = id === 4 ? -7 : 0
-  c.drawImage(sheets[cell < 6 ? 0 : 1], x + l, y + top, r - l, 512 - top, l + 24, top + 12, r - l, 512 - top)
+  c.drawImage(sheets[Math.floor(cell / 6)], x + l, y + top, r - l, h - top, l + 24, top + 12, r - l, h - top)
   const pieces = bones.map(([, , , d]) => {
-    const part = surface(536, 524),
+    const part = surface(536, 560),
       g = part.getContext('2d')!,
       mask = new Path2D(d)
     g.save()
@@ -224,10 +263,10 @@ function parts(id: number) {
     return part
   })
   c.globalCompositeOperation = 'destination-in'
-  const original = surface(536, 524)
+  const original = surface(536, 560)
   original
     .getContext('2d')!
-    .drawImage(sheets[cell < 6 ? 0 : 1], x + l, y + top, r - l, 512 - top, l + 24, top + 12, r - l, 512 - top)
+    .drawImage(sheets[Math.floor(cell / 6)], x + l, y + top, r - l, h - top, l + 24, top + 12, r - l, h - top)
   c.drawImage(original, 0, 0)
   const result = [base, ...pieces]
   layers.set(id, result)
@@ -235,14 +274,14 @@ function parts(id: number) {
 }
 export function drawForm(
   c: C,
-  image: HTMLImageElement,
+
   id: number,
   p: Pose,
   f: number,
   mode: 'walk' | 'work' | 'idle' | 'fight',
   wear: Wear,
   extras: Wear,
-  detached: boolean,
+
   job: number,
   grade: number,
 ) {
@@ -268,6 +307,7 @@ export function drawForm(
     let angle = 0,
       u = 0,
       v = 0
+    const beat = mode === 'fight' ? Math.max(0, 1 - Math.abs(f - (id === 3 || id === 4 ? 11 : 23)) / 8) : 0
     const side = kind === 'left' ? 1 : -1
     switch (kind) {
       case 'head':
@@ -276,16 +316,16 @@ export function drawForm(
         v = Math.sin(phase + 0.6) * 0.55
         break
       case 'rider':
-        angle = shift
+        angle = shift + beat * 4
         u = shift * 0.21
-        v = Math.sin(phase) * 0.52
+        v = Math.sin(phase) * 0.52 + beat * 1.2
         break
       case 'runner':
         angle = 4 * Math.sin(phase * 2 + n)
         v = 1.12 * Math.sin(phase * 2 + n)
         break
       case 'flag':
-        angle = shift * 1.7 + p.flutter * 0.22
+        angle = shift * 1.7 + p.flutter * 0.22 + (id === 14 ? Math.sin(phase * 3) * 8 : 0)
         break
       case 'left':
       case 'right':
@@ -294,12 +334,18 @@ export function drawForm(
         break
       case 'arm':
         angle = mode === 'work' ? p.lean * 0.85 - 10 : stride * -18 + p.lean * 1.5 + shift
+        angle -= beat * (id === 9 ? 20 : id === 2 ? 16 : id === 8 ? 6 : 12)
         break
       case 'cape':
         angle = p.flutter * 0.4 + shift
         break
     }
     c.save()
+    // The lookout springs clear of the other riders, then settles back.
+    if (id === 5 && kind === 'head' && mode === 'fight') {
+      v -= Math.max(0, 1 - Math.abs(f - 14) / 6) * 6
+      angle += Math.max(0, 1 - Math.abs(f - 19) / 6) * 13
+    }
     c.translate(x + u / size, y + v / size)
     c.rotate(rad(angle))
     c.translate(-x, -y)
@@ -317,18 +363,15 @@ export function drawForm(
   c.restore()
   const ax = (grip[0] - ox) * size + dx - 9,
     ay = (grip[1] - oy) * size + dy - 5
-  if (mode !== 'work') {
-    // Remap the base shield trajectory before the effects layer samples it.
-    p.shield = [
-      404 + (p.shield[0] - 404) * 0.72 + ((grip[0] - ox) * size - 144 * scale) / scale,
-      830 + ((grip[1] - oy) * size) / scale + (p.shield[1] - 552) * 0.76,
-    ]
-  }
-  const [x, y] = mode === 'work' ? p.hand : p.shield
-  const hx = (x - 260) * scale,
-    hy = (y - 830) * scale
+  const reach = mode === 'fight' ? Math.max(0, 1 - Math.abs(f - (id === 3 || id === 4 ? 11 : 23)) / 8) : 0
+  const hx =
+    mode === 'work'
+      ? (p.hand[0] - 260) * scale
+      : ax + 9 + ([11, 12, 13].includes(id) ? 8 : 0) + reach * (id === 9 ? 10 : 4)
+  const hy = mode === 'work' ? (p.hand[1] - 830) * scale : ay + 5 - reach * (id === 3 || id === 4 ? 15 : 5)
+  if (mode !== 'work') p.shield = [260 + hx / scale, 830 + hy / scale]
   const trim = ['#be773f', '#5fdac7', '#ffd769']
-  if (!detached) {
+  if (mode === 'work' || [1, 3, 4, 11, 12, 13].includes(id)) {
     for (const [n, color] of ['#251522', '#71391d', wear[1] ? trim[wear[1]] : '#a56235'].entries()) {
       c.beginPath()
       c.moveTo(ax, ay)
@@ -348,17 +391,16 @@ export function drawForm(
   if (mode === 'work') {
     c.scale(scale, scale)
     tool(c, [hx / scale, hy / scale], p.angle, job, grade)
-  } else if (!detached) {
-    const part = frames[wear[2]]
+  } else {
     c.translate(hx, hy)
-    c.rotate(rad(p.angle))
-    c.scale(scale, scale)
-    c.translate(-430, -390)
-    c.beginPath()
-    for (const [u, v] of part.shield) c.lineTo(u, v)
-    c.clip()
-    c.drawImage(image, part.x, -158)
+    focusItem(c, id, 0, wear[2], mode === 'fight' ? f : 0, p.angle)
   }
+}
+export function runner(c: C) {
+  c.drawImage(sheets[0], 1074, 562, 411, 419, 0, 0, 60, 60)
+}
+export function hawk(c: C) {
+  c.drawImage(sheets[2], 40, 480, 197, 196, 0, 0, 60, 60)
 }
 
 export function portraits(image: HTMLImageElement) {
@@ -372,11 +414,11 @@ export function portraits(image: HTMLImageElement) {
         n = cell % 6,
         l = id === 7 ? -24 : 0
       c.drawImage(
-        sheets[cell < 6 ? 0 : 1],
+        sheets[Math.floor(cell / 6)],
         (n % 3) * 512 + l,
-        n >= 3 ? 512 : 0,
-        id === 6 ? 485 : 512 - l,
-        512,
+        n >= 3 ? (cell >= 15 ? 476 : 512) : 0,
+        id === 6 || id === 11 || id === 3 ? 485 : 512 - l,
+        cell >= 15 ? 548 : cell >= 12 ? 476 : 512,
         0,
         0,
         96,

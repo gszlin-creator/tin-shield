@@ -1,0 +1,393 @@
+section:has(.heroTabs) > * {
+  flex-shrink: 0;
+}
+section .heroTabs {
+  grid-template-columns: 1fr 1fr 1.3fr;
+}
+.webTitle,
+.webPad,
+.nodeHead,
+.webLinks {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.webTitle {
+  justify-content: space-between;
+}
+.webTitle > b,
+.nodeHead strong {
+  font: 700 clamp(19px, 5.4cqw, 26px) var(--pixel);
+  color: #ffda8e;
+}
+section .webTitle .pill {
+  width: auto;
+  padding: 5px 9px;
+  min-height: 35px;
+  font-size: 14px;
+  color: #abf3dc;
+}
+.sky {
+  position: relative;
+  overflow: clip;
+  height: clamp(312px, 43vh, 465px);
+  isolation: isolate;
+  touch-action: none;
+  cursor: grab;
+  background:
+    radial-gradient(ellipse at 40% 16%, #24375380, transparent 65%),
+    radial-gradient(1px 1px at 20% 20%, #ffdf97 80%, transparent) 0 0/83px 71px,
+    radial-gradient(1px 1px at 70% 60%, #bcd9ff88 80%, transparent) 5px 9px/41px 37px,
+    #081024;
+  border: 1px solid #bb8d4f;
+  border-radius: 13px;
+  box-shadow:
+    inset 0 0 0 3px #111627,
+    inset 0 0 0 4px #65493c,
+    inset 0 0 40px #03081b;
+}
+.sky.dragging {
+  cursor: grabbing;
+}
+.sky:focus-visible {
+  outline: 2px solid #78ffce;
+}
+.cosmos {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  user-select: none;
+}
+.cosmos svg {
+  position: absolute;
+  width: 1800px;
+  height: 1800px;
+  left: -900px;
+  top: -900px;
+  pointer-events: none;
+}
+.cosmos circle {
+  fill: none;
+  stroke: #40578880;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+.cosmos line {
+  stroke: #65748d;
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+.cosmos .known,
+.cosmos .lit {
+  stroke: #ba8b54;
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.cosmos .lit {
+  stroke: #ffe48a;
+  filter: drop-shadow(0 0 5px #ff9c16);
+  stroke-width: 5;
+}
+.sky .orb {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 146px;
+  background: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1.12;
+  gap: 0;
+  border: none;
+  color: #fff0c5;
+  text-shadow: 1px 2px #030814;
+}
+.sky .orb span {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  border-radius: 100%;
+  border: 3px solid var(--hue);
+  box-shadow:
+    0 0 0 3px #101628,
+    0 0 0 5px #a87640,
+    inset 0 0 9px #020817;
+  background: radial-gradient(circle at 50% 65%, #33496a, #15172b);
+  font-size: 36px;
+  color: var(--hue);
+}
+.orb.sealed span {
+  filter: saturate(0.42) brightness(0.83);
+}
+.orb canvas,
+.nodeHead canvas {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+.sky .orb b {
+  max-width: 100%;
+  border: 1.5px solid #987747;
+  padding: 3px 6px;
+  background: #10172c;
+  position: relative;
+  border-radius: 6px;
+  font: bold 18px/1.05 var(--pixel);
+  margin-top: -2px;
+}
+.sky .orb small {
+  color: var(--hue);
+  font: 800 15px/1.2 var(--body, sans-serif);
+  background: #071027;
+  border-radius: 4px;
+  padding: 1px 3px;
+}
+.orb span .badge,
+.nodeHead .badge {
+  width: 50px;
+  height: 50px;
+}
+.sky .orb.equipped b {
+  border-color: #8affe0;
+  color: #95ffdc;
+}
+.sky .orb.equipped:after {
+  content: '✓';
+  position: absolute;
+  top: -5px;
+  right: 27px;
+  border-radius: 99px;
+  background: #83f6d7;
+  color: #112126;
+  font-weight: bold;
+  padding: 3px 6px;
+  text-shadow: none;
+}
+.sky .orb[aria-pressed='true'] span,
+.sky .orb:focus-visible span,
+.sky .orb:hover span {
+  filter: none;
+  box-shadow:
+    0 0 0 3px #413223,
+    0 0 0 6px #ffdb80,
+    0 0 30px #ffbf42aa;
+}
+.sky .orb.trail b {
+  border-color: #ffde8e;
+}
+.webPad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.9fr 1fr 1fr;
+}
+section .webPad button {
+  border: 1px solid #907456;
+  background: linear-gradient(#2e4059, #121e38);
+  box-shadow: inset 0 -3px #091122;
+  border-radius: 7px;
+  color: #ffe0a1;
+  min-height: 40px;
+  padding: 0;
+  font-size: 20px;
+}
+section .webPad button.pill {
+  font: 800 14px var(--pixel);
+}
+.nodeInfo {
+  padding: 12px;
+  background: linear-gradient(125deg, #262d48, #151c30);
+  border: 1px solid #9c7848;
+  box-shadow: inset 0 0 0 3px #151b2c;
+  border-radius: 11px;
+  display: grid;
+  gap: 7px;
+}
+.nodeInfo p {
+  font-size: 15px;
+  margin: 0;
+  line-height: 1.36;
+}
+.nodeInfo b {
+  color: #ffdb90;
+}
+.nodeHead {
+  gap: 10px;
+}
+.nodeHead > div:first-child {
+  display: grid;
+  place-items: center;
+  min-width: 68px;
+  color: #ffdb90;
+  font-size: 36px;
+}
+.nodeInfo .join {
+  background: linear-gradient(#ffdf86, #d68c3e);
+  color: #321b1b;
+  text-shadow: none;
+  border-color: #ffe6a5;
+  font-weight: 900;
+}
+.webLinks {
+  flex-wrap: wrap;
+}
+.webLinks button {
+  flex: 1 0 auto;
+}
+section .webLinks .pill {
+  width: auto;
+  font-size: 14px;
+  padding: 6px;
+}
+@media (max-width: 480px) {
+  .profile {
+    line-height: 1.1;
+    min-width: 0;
+  }
+  .webPad {
+    gap: 3px;
+  }
+  .sky {
+    margin-inline: -6px;
+  }
+}
+section:has(.heroTabs) {
+  justify-content: flex-start;
+}
+/* The web has the full play area. Training still advances off screen. */
+main:has(.sky) {
+  display: block;
+}
+main:has(.sky) .stage {
+  display: none;
+}
+main:has(.sky) section {
+  max-height: none;
+  overflow: visible;
+}
+.webTitle button.pill {
+  flex: none;
+}
+.nodeInfo button {
+  scroll-margin-block: 10px 85px;
+}
+.webLinks .pill {
+  flex: 1 0 42%;
+}
+.orb small {
+  white-space: nowrap;
+}
+.webPad button:hover {
+  border-color: var(--gold);
+}
+@media (min-width: 851px) {
+  main:has(.sky) section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(282px, 32%);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 12px 18px;
+  }
+  section:has(.sky) .heroTabs {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .webTitle {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .sky {
+    grid-row: 2/4;
+    grid-column: 1;
+    height: clamp(390px, 57vh, 680px);
+  }
+  .webPad {
+    grid-column: 1;
+    grid-row: 4;
+    max-width: 456px;
+    width: 100%;
+    justify-self: center;
+  }
+  .nodeInfo {
+    grid-column: 2;
+    grid-row: 2/5;
+    align-self: start;
+    gap: 12px;
+    padding: 16px;
+  }
+}
+@media (max-width: 850px) {
+  .sky {
+    height: clamp(298px, 40svh, 411px);
+  }
+  .nodeHead canvas {
+    height: 54px;
+    width: 54px;
+  }
+  .nodeHead > div:first-child {
+    min-width: 54px;
+  }
+  .nodeInfo {
+    gap: 5px;
+    padding: 9px 12px;
+  }
+  .nodeInfo p {
+    font-size: 14px;
+  }
+  .nodeInfo small {
+    font-size: 13px;
+  }
+  .webTitle .pill {
+    min-height: 34px;
+  }
+  .webPad {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .webTitle > b {
+    font-size: 17px;
+  }
+  .webTitle .pill {
+    font-size: 13px;
+  }
+}
+.kinPaths {
+  background-image: url('/kesh/kin-paths.png');
+}
+.rack button canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.sky .orb[data-id^='node-spec'] span {
+  border-radius: 42%;
+}
+.sky .orb[data-id^='node-art'] span {
+  transform: scale(0.78);
+}
+.cosmos .jewel {
+  fill: #ffe3a4;
+  stroke: #995b24;
+  stroke-width: 2;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 4px #ffbf55);
+}
+.sky .orb[data-id='node-inspect0'] span {
+  background: radial-gradient(#966030, #402530 75%);
+}
+.sky .orb[data-id='node-adventure'] span {
+  background: radial-gradient(#36608a, #101938);
+  color: #fdd983;
+  font-size: 46px;
+}
+@media (max-width: 360px) {
+  .sky .orb b {
+    font-size: 20px;
+  }
+  .sky .orb small {
+    font-size: 18px;
+  }
+}

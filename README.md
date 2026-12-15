@@ -1,13 +1,13 @@
 # Tin Shield
 
-A solo idle RPG in Kesh. Your bald goblin takes the last shift at the guild. Train a class, gather and craft supplies, then take a rescue downstairs whenever you like.
+Tin Shield is the main project, a solo idle RPG in Kesh. Guild Street is a separate prototype kept for inspiration. Your bald goblin takes the last shift at the guild. Train a class, gather and craft supplies, then take a rescue downstairs whenever you like.
 
 ## Campaign build
 
 Run `npm ci` on Node 22, then `npm run dev`. Open [Tin Shield locally](http://127.0.0.1:5174/tin-shield/).
 
 - **Adventure** starts training at Wet stairs. Clear five rats to meet Fen. Use Map to revisit stages or turn on automatic travel. Choose boss fights manually.
-- **Hero** offers three classes, six advancements, three dual classes and four unlockable evolutions. Select skills in cast order. Change classes without losing XP.
+- **Hero** opens Goblindom. Follow the Adventurer branch into three classes and six specialisations, or try ten goblin evolutions across four branches. Train mastery to equip one of five resonances. Skills and Bloodline are shared menu tabs.
 - **Trades** runs one activity at a time. Select a quantity to queue the inputs automatically. Change a tool through Gear and return to the same trade.
 - **Gear** previews combat equipment and profession tools. Temper or inscribe slots to carry bonuses across outfit changes.
 - **Guild** holds the bag, consumables, bestiary, badges and rescue log. Reset is under Log and requires confirmation.

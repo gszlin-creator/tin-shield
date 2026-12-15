@@ -1,6 +1,6 @@
 # Tin Shield · The Last Shift
 
-A solo watch in Kesh. The goblin keeps the same shield socket and silhouette from the Copper Kettle to the Poison Gardens. Class, bloodline, outfit and work tools can change independently.
+Tin Shield is the primary game. Guild Street remains a separate prototype and visual reference. The tin shield belongs to the starting Warden. As the goblin grows, each identity gains its own silhouette, equipment and movement.
 
 ## Rhythm
 
@@ -8,7 +8,7 @@ One activity advances every two seconds for up to eight hours away. A story choi
 
 ## The descent through Kesh
 
-Use Guild Street’s 20 floors in order. The map groups them into six chapters for the existing badges, trade gates and evolution unlocks. Clearing The Wet Stairs unlocks Fen. Defeating the Cellar King opens Saff’s rescue and the Sunwarden forge. Pip keeps the rope and Saff returns to the inn. The last fight frees Mother of Rue and opens the sluice. The Way Hall is reserved for later.
+Keep the 20 floors in campaign order. The map groups them into six chapters for the existing badges, trade gates and evolution unlocks. Clearing The Wet Stairs unlocks Fen. Defeating the Cellar King opens Saff’s rescue and the Sunwarden forge. Pip keeps the rope and Saff returns to the inn. The last fight frees Mother of Rue and opens the sluice. The Way Hall is reserved for later.
 
 | Dungeon | Chapter | Floors | Final opponent | Preparation |
 | --- | --- | --- | --- | --- |
@@ -19,15 +19,21 @@ Use Guild Street’s 20 floors in order. The map groups them into six chapters f
 | Poison Gardens | Poison Gardens | 15–17 | Wicker porter | Scorch burns through part of the armour bonus. |
 | Poison Gardens | The Orchard | 18–20 | Mother of Rue | A tonic blocks venom damage during surges. |
 
-The floor names and notes come from `src/data/dungeon.ts`. Pick one enemy from the original wave roster in `src/data/monsters.ts` for each solo fight. The campaign tests check those pairings. Use the cellar, gate and chapel strips in depths.webp, then the greenhouse, pools and root wheel in gardens.webp. Keep profession backdrops for work. Atlas cells 13–15 are combat effects. The left health bar names the goblin’s class and the right names the opponent.
+The floor names and notes come from `src/data/dungeon.ts`. Pick one enemy from the original wave roster in `src/data/monsters.ts` for each solo fight. The campaign tests check those pairings. Use the cellar, gate and chapel strips in depths.webp, then the greenhouse, pools and root wheel in gardens.webp. Keep profession backdrops for work. Atlas cells 13–15 are combat effects. The left health bar names the active identity and the right names the opponent.
 
 Version 3 maps existing saves by chapter. Players who cleared the former second stage retain the equivalent Drowned Stacks clear and the added early floors. Partial progress goes toward the Slime Vaults and Smuggler Traps. Reward claims, class choices, work orders and inventory stay intact.
 
 Boss repeat rewards fall to 35%. Level gains taper above the local training range and gold falls with repeat clears. A level 1 Warden left on Wet stairs should reach about level 10 in eight hours. Profession stock starts at 500 of each item and capacity rises by 500 per tool rank. Older inventories are kept, including stock that exceeds new caps.
 
-## Hero
+## Hero · Goblindom
 
-Train any base class. The guild trial requires class level 5 and Sluice walk. Both paths keep their own XP, and switching removes any skill that requires the former path. Each base class at level 10 adds one power across the roster. Each equipped advancement earns XP alongside its base. A dual class requires two level 5 advancements and can be activated while playing either ingredient path.
+The goblin at the centre can join the guild or follow four distinct traditions. The Kin share a watch, the Hobs grow into the gate crews, the Wild adapt to the Gardens and the Crown rally volunteers. An entire formation takes one slot, shares one health pool and resolves one combat beat.
+
+Use the full play area for the web. Centre returns to Goblin. The current identity button jumps to the equipped node. Pan by dragging, pressing an arrow button or using the keyboard. Inspecting a node never changes the active build. A dashed route is locked. Follow named links in the detail panel for an alternative to panning. The simulation continues while browsing. Place details below the web on phones and beside it on desktop.
+
+### Adventurer
+
+Train any base class. The guild trial requires class level 5 and completion of floor 2, Slime Vaults. Both paths keep their own XP, and switching removes any skill that requires the former path. Each base class at level 10 adds one power across the roster. Each equipped advancement earns XP alongside its base. A trained class can return to its base identity from the class node.
 
 | Class | Resource bonus | Paths |
 | --- | --- | --- |
@@ -35,29 +41,42 @@ Train any base class. The guild trial requires class level 5 and Sluice walk. Bo
 | Ranger | Extra Focus every sixth hit | Pathfinder dodges surges. Falconer adds damage and gold. |
 | Mystic | Extra Mana on a surge | Oracle heals on casts. Invoker strengthens bursts. |
 
-Equip one to three class skills and up to two class passives. Each move spends the indicated number of charges. The dual classes are Sanctum Knight, Briar Sentinel and Star Hunter. They grant healing, evasion and bonus cast damage respectively.
+Equip one to three class skills and up to two class passives. Each move spends the indicated number of charges.
 
-### Bloodline and Form
+### Bloodlines and goblin branches
 
-The first four chapters unlock Ironhide, Mosskin, Emberblood and Moonmarked. Evolution is reversible and independent of class. Skin palettes distinguish the forms. The original green goblin always remains available.
+The first four chapters unlock Ironhide, Mosskin, Emberblood and Moonmarked. Bloodlines carry across all branches. Skin palettes distinguish them. The original green goblin always remains available.
 
-Form is a separate, reversible choice. Its passive applies automatically in patrol combat. Select Skills → Form skills to add or remove the current form’s active.
+Floor clears open the goblin branches. First entry seeds shared goblin XP from the strongest class so an evolved goblin can keep playing the current floor. Each victory grants the same XP to the shared level and the current identity’s separate mastery. A fifth hit earns bonus charge. Each identity has one automatic passive and a saved rotation of its own skill and any earlier moves from that branch, including Pocket sand. The Skills page can reorder or toggle moves but must retain at least one.
 
-| Form | Clear floor | Passive | Active |
+| Branch | Clear floors | Evolution order | Signature moves |
 | --- | --- | --- | --- |
-| Goblin | Starting form | Scrounger adds 1 gold per victory | Pocket sand evades a hit |
-| Hobgoblin | 5 | Drilled adds 1 armour | Shield wall blocks 12 |
-| Bugbear | 8 | Thick hide adds 16 max HP | Bear hug heals 6 |
-| Goblin Lord | 14 | Rally heals 3 after a win | Goblin toss launches one lesser goblin |
-| Goblin King | 20 | Royal levy adds 3 gold per victory | Goblin volley launches two lesser goblins |
+| Kin | 2, 8, 17 | Goblin Stack → Goblin Swarm → Goblintide | High drop, Scramble, Rolling tide |
+| Hobs | 5, 11, 17 | Hobgoblin → Big Hob → Fomirelin | Gate stance, Belly brace, Pillar breaker |
+| Wild | 8, 17 | Bugbear → Thornback | Bear hug, Rue balm |
+| Crown | 14, 20 | Goblin Lord → Goblin King | Goblin toss, Goblin volley |
+
+### Resonance
+
+Each resonance is a leaf of its primary branch. Selection lights both routes and offers jumps to the two requirements. Never draw a permanent cross-web connection. Only one resonance can be equipped. Switching away from its primary identity suspends the effect. Returning restores it unless the player equipped another.
+
+| Resonance | Primary mastery Lv 5 | Second requirement | Effect |
+| --- | --- | --- | --- |
+| Goblin Coven | Goblintide | Mystic Lv 10 | Heal 4 per cast |
+| Living Fortress | Fomirelin | Warden Lv 10 | Gain 3 armour |
+| Horde Commander | Goblin King | Ranger Lv 10 | Add 8 damage per volunteer |
+| Moonclaw | Bugbear | Mystic Lv 10 | Bear hug heals 6 more |
+| Siege Tower | Goblin Stack | Big Hob mastery Lv 5 | High drop blocks 12 |
+
+The version 3 save uses additive defaults. Keep the original body IDs 0–4 and the bloodline palette in `form`. Class loadouts, advancement XP and inventory survive migration. The old dual class field grants no combat bonuses. Switching to an evolution pauses class and path training.
 
 Each two-second combat beat resolves one auto or one queued skill. Autos add charge. A full meter at the start of a beat spends that beat on the skill, including its power scaling. The skill adds no auto charge or on-hit triggers. For example, Shield echo normally follows three Warden autos on beat four. Bonus charge and Silence can change the count.
 
-The global queue repeats in slot order across all classes. Each class remembers its own three skill choices. The optional fourth slot follows the current form. Empty slots are skipped. Move a skill up with its arrow to reorder the shared slots. Editing the order resets charge and starts the sequence again. The highlighted row shows the next cast. All skills draw from the current class resource. Pausing, offline progress and reloading use the same queue. Rescue choices remain manual.
+The global queue repeats in slot order across all classes. Each class remembers its own three skill choices. The optional fourth slot adds Pocket sand. Empty slots are skipped. Move a skill up with its arrow to reorder the shared slots. Editing the order resets charge and starts the sequence again. The highlighted row shows the next cast. Adventurers use their class resource. Other branches spend charge. Pausing, offline progress and reloading use the same queue. Rescue choices remain manual.
 
 ## Trades, equipment and the bag
 
-Each class remembers a six-slot combat kit. The first switch to an untrained class copies the current equipment. Subsequent switches restore that class’s last choices. Unlocks, socket investments and profession tools are shared. Existing saves keep their original head, coat and shield and start with neutral wraps, boots and token.
+Each class remembers a six-slot combat kit. Goblin evolutions share a fourth kit. The first switch to an untrained class copies the current equipment. Subsequent switches restore that class’s last choices. Unlocks, socket investments and profession tools are shared. Existing saves keep their original head, coat and shield and start with neutral wraps, boots and token.
 
 | Slot | River set | Sun set |
 | --- | --- | --- |
@@ -65,7 +84,7 @@ Each class remembers a six-slot combat kit. The first switch to an untrained cla
 | Boots | Reed runners grant an extra charge every fifth attack | Sun greaves dodge every seventh attack |
 | Accessory | Study charm adds 2 base XP per win | Guild seal adds 2 base gold per win |
 
-The gauntlet leaves the shield free for all three combat styles. Rescue Fen or forge the river set to unlock its supporting pieces. The second rescue or a full sun set unlocks the sun pieces. Forging the three individual armour pieces allows equipping the trio together. The three supporting slots can also be changed individually at home. Their bonuses apply to training combat.
+The third equipment slot changes name and art with the active identity. It retains its tier, upgrades and bonuses. Rescue Fen or forge the river set to unlock its supporting pieces. The second rescue or a full sun set unlocks the sun pieces. Forging the three individual armour pieces allows equipping the trio together. The three supporting slots can also be changed individually at home. Their bonuses apply to training combat.
 
 Select a site, trade and quantity. Make expands the recipe into an ordered list of gathering and processing cycles, crediting existing stock before ordering more. The plan guarantees at least the requested quantity when stock space allows. Tool yield and mastery can produce surplus. One order runs at a time. Replacing, cancelling or leaving the activity retains all completed output. The continuous mode uses available materials and stops on depletion or capacity.
 
@@ -83,7 +102,7 @@ Use Guild Street’s painted atlas strips and measured enemy gutters. Keep text 
 
 Use the painted goblin in `public/kesh/watch.png` at a density of 64 pixels per character cell. Keep the ear tips, eyes, scarf and boot soles readable. Ordinary fights use about 54% of the panel height for the visible character. Scale the entire lane back for larger enemies, keeping feet anchored to the paving. Use nearest-neighbour enlargement at every viewport.
 
-Only the equipment rack and loading fallback use the flat portrait in `src/watch/rig.ts`. The idle and moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. Keep headwear, coat, shield, class and bloodline independently selectable. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change fittings, pommels and the profile of the pick and hammer. Show the same implement in Gear as in the work scene.
+The Gear rack uses the stage renderer. The original portrait is the loading fallback. The idle and moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. The three new sheets use rigged brow bands, coat clasps and implement details to preserve their painted silhouettes. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change fittings, pommels and the profile of the pick and hammer. Show the same implement in Gear as in the work scene.
 
 ### Motion and timing
 
@@ -100,17 +119,24 @@ Author the hand and ankle targets in painted coordinates. The pelvis rests at (2
 | Alchemy | Swirl, inspect and tip the flask | Green droplets |
 | Runecrafting | Set the chisel and cut three strokes | Violet sparks on the stone |
 | Warden | Brace, step into the bash and recover | A short shield ripple crosses the gap. Keep both actor anchors fixed |
-| Ranger | Wind up, throw the equipped shield and catch it | Show exactly one shield. Detach it on frame 10 and return it on frame 33 |
-| Mystic | Plant both boots and lift the shield | Centre the gathering light on the shield and send the spell to its recipient |
+| Ranger | Draw the bow, loose and recover | Follow the arrow. Falconer sends a bird instead |
+| Mystic | Plant both boots and raise the staff | Anchor the spell to the focus |
 
-The basic attack sets the silhouette, timing and pixel density for standard skills in that class. Reserve bespoke movement for ultimates, class advancements and legendary equipment. Reuse one of three movement presets in `src/watch/motion.ts` for the bash, throw or raised shield. Keep the character on its 64-pixel grid. Keep text at interface resolution. Never blur the actor or scale the whole sprite to signal a cast.
+The basic attack sets the silhouette, timing and pixel density for standard skills in that class. Reserve bespoke movement for ultimates, class advancements and legendary equipment. Build on the three timing families in `src/watch/motion.ts`. Apply individual action poses in `animation/identity.ts`. Keep the character on its 64-pixel grid. Keep text at interface resolution. Never blur the actor or scale the whole sprite to signal a cast.
 
 Use `src/watch/animation/effects.ts` for the six shared impact shapes. A wave signals a strike, radiating shards a heavy hit, a shield outline a block, stars a stagger, rising sparks recovery and crossing cuts a double hit. The Warden uses amber, the Ranger jade and the Mystic violet. Draw at integer pixel coordinates in the same scale as the goblin. Reserve the brightest colour for contact. Standard impacts land on frames 24, 21 and 25 respectively, counting from zero. Damage labels appear near contact.
 
-The shield flight and spell layer in `src/watch/animation/channel.ts` uses the live panel dimensions to follow the hand and the target, including flying foes. Only the manual guard animation brings the enemy forward. Keep the same canvas through attack recovery and idle. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
+The projectile and spell layer in `src/watch/animation/channel.ts` uses the live panel dimensions to follow the hand and the target, including flying foes. Only the manual guard animation brings the enemy forward. Keep the same canvas through attack recovery and idle. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
 
 ### Verification
 
 Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 actions, the walking transition, class effect layer and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools and outfits in Gear.
 
 The campaign tests simulate all three classes with staged gear and retries. The browser playthrough starts from empty storage, advances the clock, rescues both characters, reloads in combat, advances a class and checks the trade, tool and inventory loop at four viewport sizes.
+
+
+## Art and rig checks
+
+`kin-bands.png` contains three complete group compositions, the two royals and their volunteer. Each has its own silhouette. Cut riders, runners and the pennant individually. The other goblin branches and the running helper use `kin-forms.png`. The six guild paths use `kin-paths.png` in class order. The second row begins at y 476 to preserve the falcon and staff tips. Keep these crop bounds and hinges together in `animation/formation.ts`. The guild paths use artwork IDs 11–16 only in the renderer.
+
+Run `npm run playtest:rigs` for 19 identities across ten actions. Add `RIG_FRAMES=/tmp/frames` to capture a comparison reel. After building, run `npm run playtest:web` for navigation, mastery, queue and switching checks. The campaign tests also take each goblin branch to the final floor using staged equipment.

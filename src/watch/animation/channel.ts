@@ -1,48 +1,26 @@
-import { volunteer } from './formation'
+import { volunteer, runner, hawk } from './formation'
 import { ramps, skillEffect } from './effects'
-import { frames } from '../rig'
-import { scale, surface, sample } from './pixels'
+import { scale, surface } from './pixels'
 import type { Pose } from './poses'
-
-// Sample the equipped shield independently so it can leave the hand and return.
-function shieldSprite(image: HTMLImageElement, index: number) {
-  const sheet = surface(108, 108),
-    c = sheet.getContext('2d')!
-  const frame = frames[index]
-  c.translate(54, 54)
-  c.scale(scale * 3, scale * 3)
-  c.translate(-430, -390)
-  c.beginPath()
-  for (const [x, y] of frame.shield) c.lineTo(x, y)
-  c.clip()
-  c.drawImage(image, frame.x, -158)
-  return sample(sheet, 36, 36)
-}
-
-export function inFlight(f: number) {
-  return f >= 10 && f < 33
-}
 
 export function channel(
   panel: HTMLElement,
   actor: HTMLElement,
   enemy: HTMLElement,
-  image: HTMLImageElement,
-  shield: number,
+
   role: number,
   cast: number,
+  id: number,
 ) {
   const layer = surface(1, 1),
     ctx = layer.getContext('2d')!
   layer.className = 'channel'
   panel.append(layer)
-  const disc = role === 1 ? shieldSprite(image, shield) : null
   const count = Number(panel.dataset.throws) || 0
-  const minion = count ? surface(60, 53) : null
-  if (minion) {
-    const g = minion.getContext('2d')!
-    volunteer(g)
-  }
+  const crowd = id === 6 || id === 7
+  const royal = id === 3 || id === 4
+  const courier = crowd || count || id === 14 || id === 5 ? surface(60, 60) : null
+  if (courier) (id === 14 ? hawk : crowd ? runner : volunteer)(courier.getContext('2d')!)
   const color = ramps[role][2]
   function dot(x: number, y: number, r: number, fill: string) {
     ctx.fillStyle = fill
@@ -74,27 +52,35 @@ export function channel(
     // Anchor the graphic on the contact frame. Recovery follows the goblin.
     const impact = [24, 21, 25][role]
     const age = f - impact
-    if (minion) {
-      for (let j = 0; j < count; j++) {
-        const t = (age + 15 - j * 4) / 15
+    if (courier) {
+      const amount = count || (id === 7 ? 4 : id === 6 ? 2 : 1)
+      for (let j = 0; j < amount; j++) {
+        const t = (age + 13 - j * 2) / 13
         if (t < 0 || t > 1) continue
-        const start = actor.offsetLeft / unit + 9
-        const rise = actor.offsetTop / unit + 24
+        const start = actor.offsetLeft / unit + (id === 5 ? 8 : 15)
+        const rise = (actor.offsetTop + actor.offsetHeight) / unit - (id === 5 ? 77 : crowd ? 11 : 47)
+        const end = crowd ? (enemy.offsetTop + enemy.offsetHeight) / unit - 9 : high
         ctx.save()
         ctx.translate(
           Math.round(start + (target - start) * t),
-          Math.round(rise + (high - rise) * t - 4 * t * (1 - t) * (23 + j * 11)),
+          Math.round(
+            rise +
+              (end - rise) * t -
+              (crowd ? Math.abs(Math.sin(t * 10 + j)) * 4 : 4 * t * (1 - t) * (id === 5 ? 9 : 19 + j * 6)),
+          ),
         )
-        ctx.rotate(Math.PI * 2 * t)
-        ctx.drawImage(minion, -11, -10, 22, 20)
+        ctx.rotate(
+          crowd ? 0.18 * Math.sin(t * 15 + j) : id === 14 ? -0.6 * Math.cos(t * Math.PI) : Math.PI * 2 * t,
+        )
+        ctx.drawImage(courier, -10, -10, 20, 20)
         ctx.restore()
       }
-      if (count === 2 && age >= 4 && age < 9) star(target, high, 10 - age)
+      if (age >= 0 && age < 7) star(target, high, 7 - age)
     }
     const recovery = cast === 4
     const tx = recovery ? actor.offsetLeft / unit : cast === 2 ? x : target
     const ty = recovery ? actor.offsetTop / unit + 36 : cast === 2 ? y : high
-    if (cast >= 0 && !disc && f >= impact - 8 && f < impact) {
+    if (cast >= 0 && role !== 1 && f >= impact - 8 && f < impact) {
       const power = (f - impact + 8) / 8
       for (let n = 0; n < 5; n++) {
         const a = n * Math.PI * 0.4 + power
@@ -102,9 +88,40 @@ export function channel(
         dot(x + Math.cos(a) * r, y + Math.sin(a) * r, 0, color)
       }
     }
+    if ([1, 11, 12].includes(id) && age >= -6 && age <= 3) {
+      const t = (age + 6) / 9
+      const end = x + (target - x) * Math.min(1, t * 1.5)
+      for (let n = 0; n < 16; n++) {
+        const u = end - n
+        dot(
+          u,
+          high + (id === 11 ? Math.round((t - 0.6) * n * 1.9) : 0),
+          n < 3 ? 1 : 0,
+          n % 3 ? '#ffdd92' : '#fffceb',
+        )
+      }
+    }
+    if (id === 2 || id === 8 || id === 9 || id === 10) {
+      if (age >= -6 && age <= 5) {
+        const t = (age + 6) / 11
+        const ground = (enemy.offsetTop + enemy.offsetHeight) / unit
+        if (id === 2)
+          for (let j = -1; j <= 1; j++)
+            for (let k = 0; k < 19; k++)
+              dot(target + k - 12 + j * 5, high + 12 - k - 6 * t, 0, k % 2 ? '#ffcc88' : '#fff4cf')
+        else
+          for (let j = 0; j < 13; j++) {
+            const h = Math.sin(Math.PI * t) * Math.abs(Math.sin(j * 4)) * (id === 9 ? 26 : 14)
+            const u = target + (j - 6) * 3
+            for (let v = 0; v < h; v++)
+              dot(u + (id === 10 ? Math.sin(v / 4) * 2 : 0), ground - v, 0, id === 10 ? '#a3e465' : '#f99b53')
+            dot(u, ground - h, 1, id === 10 ? '#f4b1f3' : '#ffdf93')
+          }
+      }
+    }
     if (role === 0) {
       // The Warden steps through a shield punch. Its ripple bridges the lane.
-      if (age >= -5 && age < 0) {
+      if (!id && age >= -5 && age < 0) {
         const t = (age + 5) / 5
         const cx = x + 8 + (target - x - 8) * t
         const cy = y + (high - y) * t
@@ -129,28 +146,18 @@ export function channel(
       skillEffect(ctx, role, cast, age, tx, ty)
       return
     }
-    if (disc) {
-      if (!inFlight(f)) {
-        skillEffect(ctx, role, cast, age, tx, ty)
-        return
+    if (role === 1) {
+      if (!courier && age >= -9 && age < 0) {
+        const t = (age + 9) / 9
+        const a = x + (target - x) * t,
+          b = y + (high - y) * t - 5 * Math.sin(t * Math.PI)
+        if (royal) star(a, b, 4)
+        else {
+          for (let n = 0; n < 17; n++) dot(a - n, b, 0, n > 12 ? '#89ffe0' : '#f8d483')
+          for (let n = -2; n <= 2; n++) dot(a - Math.abs(n), b + n, 0, '#fff4c2')
+        }
       }
-      const trajectory = (frame: number) => {
-        const t = Math.max(0, Math.min(1, (frame - 10) / 22))
-        const reach = Math.sin(Math.PI * t) * (cast === 3 ? 1 - 0.36 * Math.abs(Math.sin(2 * Math.PI * t)) : 1)
-        const arc = [-9, -13, -5, 7, -6, 5, -17][cast + 1]
-        return [x + (target - x) * reach, y + (high - y) * reach + Math.sin(t * Math.PI * 2) * arc]
-      }
-      for (let n = 5; n > 0; n--) {
-        const [a, b] = trajectory(f - n * 0.6)
-        dot(a, b, n < 3 ? 1 : 0, n < 3 ? color : '#4e9888')
-      }
-      const [a, b] = trajectory(f)
-      ctx.save()
-      ctx.translate(Math.round(a), Math.round(b))
-      ctx.rotate(((f - 10) * Math.PI) / 3.67)
-      ctx.drawImage(disc, -18, -18)
-      ctx.restore()
-      if (cast < 0 && Math.abs(f - 21) <= 2) star(a + 6, b, 6 - Math.abs(f - 21) * 2)
+      if (!courier && cast < 0 && age >= 0 && age < 6) star(target, high, 6 - age)
     } else {
       if (f < 5) return
       const power = Math.max(0, Math.min(1, (f - 5) / 9, (34 - f) / 8))

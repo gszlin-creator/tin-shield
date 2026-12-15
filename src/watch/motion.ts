@@ -1,5 +1,6 @@
 import { drawForm } from './animation/formation'
-import { channel, inFlight } from './animation/channel'
+import { actionPose, focusItem } from './animation/identity'
+import { channel } from './animation/channel'
 import { drawHero } from './animation/actor'
 import { targets, bench, surface, sample, flash, ore, scale, floor, sparks } from './animation/pixels'
 import { pose, axis, add, type Point, type Pose as Body } from './animation/poses'
@@ -80,7 +81,7 @@ const trades: Pose[][] = [
 const impacts = [[56.25], [28, 73], [65], [19, 39, 71], [46], [42, 77], [29, 50, 70]]
 
 // One performance per class. Skill identity lives in the impact art.
-const throwPose: Pose[] = [
+const bowPose: Pose[] = [
   [12, -4, -4, -3, 2],
   [30, 5, 12, 4, -2],
   [47, -2, 0, 0, 0],
@@ -133,7 +134,7 @@ function workPose(job: number, f: number): Body {
 function attackPose(role: number, f: number): Body {
   if (f === 0 || f === 39) return pose('shield', 0)
   if (!role) return pose('shield', f)
-  const [, lean, angle, x, y] = interpolate(role === 1 ? throwPose : raisePose, f * 2.5)
+  const [, lean, angle, x, y] = interpolate(role === 1 ? bowPose : raisePose, f * 2.5)
   if (role === 1) {
     const wind = Math.max(0, 1 - Math.abs(f - 6) / 6)
     const follow = Math.max(0, Math.min(1, (f - 6) / 4, (39 - f) / 7))
@@ -207,8 +208,7 @@ export function animatePanel(
   const buffer = surface(384, 300),
     c = buffer.getContext('2d')!
   const mode = work ? 'mine' : walking ? 'walk' : 'shield'
-  const effects =
-    !resting && combat && !guard && enemy ? channel(panel, actor, enemy, image, wear[2], role, cast) : null
+  const effects = !resting && combat && !guard && enemy ? channel(panel, actor, enemy, role, cast, body) : null
   const count = work ? 32 : walking ? 16 : guard ? 20 : 40
   const duration = work ? period : walking ? 1000 : guard ? 750 : !role ? 1600 : 1050
   let start = performance.now() - (loop ? elapsed : 0)
@@ -249,33 +249,27 @@ export function animatePanel(
             : guard
               ? pose('shield', f <= 11 ? f : Math.round(((20 - f) * 11) / 9))
               : attackPose(role, f)
+      if (!resting && !work && !walking && !guard) actionPose(p, body, role, f)
       let frame = cache.get(f)
       if (!frame) {
         c.clearRect(0, 0, 384, 300)
         c.save()
         c.translate(126, 276)
-        const detached = !resting && !!effects && role === 1 && inFlight(f)
         if (resting) p.look = 2 * Math.sin((f * Math.PI) / 20)
-        if (body) {
-          c.scale(3, 3)
-          drawForm(
-            c,
-            image,
-            body,
-            p,
-            f,
-            resting ? 'idle' : work ? 'work' : walking ? 'walk' : 'fight',
-            wear,
-            extras,
-            detached,
-            job,
-            grade,
-          )
-        } else {
-          c.scale(3 * scale, 3 * scale)
-          c.translate(-260, -830)
-          drawHero(c, image, resting ? 'shield' : mode, f, p, job, grade, wear, role, detached, extras)
-        }
+        c.scale(3, 3)
+        paintCharacter(
+          c,
+          image,
+          body,
+          role,
+          p,
+          f,
+          resting ? 'idle' : work ? 'work' : walking ? 'walk' : 'fight',
+          wear,
+          extras,
+          job,
+          grade,
+        )
         c.restore()
         frame = sample(buffer, 128, 100)
         if (form) tint(frame.getContext('2d')!, form)
@@ -348,4 +342,65 @@ export function animatePanel(
     if (!reduced && (loop || !work)) requestAnimationFrame(tick)
   }
   tick(performance.now())
+}
+
+function paintCharacter(
+  c: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  body: number,
+  role: number,
+  p: Body,
+  f: number,
+  mode: 'idle' | 'work' | 'walk' | 'fight',
+  wear: Wear,
+  extras: Wear,
+  job: number,
+  grade: number,
+) {
+  if (body) return drawForm(c, body, p, f, mode, wear, extras, job, grade)
+  c.save()
+  c.scale(scale, scale)
+  c.translate(-260, -830)
+  drawHero(
+    c,
+    image,
+    mode === 'work' ? 'mine' : mode === 'walk' ? 'walk' : 'shield',
+    f,
+    p,
+    job,
+    grade,
+    wear,
+    role,
+    role !== 0 && mode !== 'work',
+    extras,
+  )
+  c.restore()
+  if (role && mode !== 'work') {
+    c.translate((p.shield[0] - 253) * scale, (p.shield[1] - 830) * scale)
+    focusItem(c, 0, role, wear[2], mode === 'fight' ? f : 0, p.angle)
+  }
+}
+export function paintRack(image: HTMLImageElement, body: number, role: number, form: number, extras: Wear) {
+  for (const el of document.querySelectorAll<HTMLCanvasElement>('canvas[data-look]')) {
+    const buffer = surface(384, 300),
+      g = buffer.getContext('2d')!
+    g.translate(126, 276)
+    g.scale(3, 3)
+    paintCharacter(
+      g,
+      image,
+      body,
+      role,
+      pose('shield', 0),
+      0,
+      'idle',
+      el.dataset.look!.split(',').map(Number) as Wear,
+      extras,
+      -1,
+      0,
+    )
+    const frame = sample(buffer, 128, 100)
+    if (form) tint(frame.getContext('2d')!, form)
+    el.getContext('2d')!.drawImage(frame, 0, 0, 96, 96, 0, 0, 96, 96)
+  }
 }

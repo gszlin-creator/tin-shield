@@ -38,7 +38,7 @@ try {
       bag: Array(28).fill(100),
       xp: [1500, 1500, 1500],
       charge: cast < 0 ? 0 : 5,
-      paths: Array(3).fill(cast === 5 ? 1 : 0),
+      paths: Array(3).fill(cast >= 4 ? cast - 4 : -1),
       load: Array(3).fill([Math.max(0, cast)]),
     }
     await p.evaluate((f) => (sessionStorage.fixture = JSON.stringify(f)), { ...fresh, idle })
@@ -82,13 +82,14 @@ try {
     assert.ok(new Set(signature).size >= 4)
     if (!job) {
       if (cast === -1) presets.set(active, poses)
-      else
+      else if (cast < 4)
         assert.ok(
           poses.every((v, n) => v === presets.get(active)[n]),
           'Changed base pose for ' + [active, cast],
         )
     }
     if (!job) {
+      if (cast >= 4) assert.notEqual(poses[0], presets.get(active)[0], 'Missing specialist sprite')
       await p.evaluate((ms) => (window.testTime = ms), duration + 10)
       await p.waitForSelector('.actor canvas[data-motion=idle]')
       assert.equal(await p.locator('.channel').count(), 0)
@@ -97,11 +98,11 @@ try {
         await canvas.evaluate((c, start) => c.toDataURL() === start, poses[0]),
         'Idle differs from opening pose for ' + active,
       )
-      await p.evaluate((ms) => (window.testTime = ms), duration + 1010)
-      await p.waitForSelector('.actor canvas[data-frame="20"]')
+      await p.evaluate((ms) => (window.testTime = ms), duration + 2010)
+      await p.waitForSelector('.actor canvas[data-frame="0"]')
       assert.ok(
         await canvas.evaluate((c, start) => c.toDataURL() === start, poses[0]),
-        'Idle lost shield for ' + active,
+        'Idle failed to loop for ' + active,
       )
     }
     const keyframes = signature.join()

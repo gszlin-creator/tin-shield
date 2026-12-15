@@ -18,7 +18,13 @@ import {
   period,
   changePath,
   restore,
-  hybridReady,
+  chooseForm,
+  toggleKin,
+  resonances,
+  activeResonance,
+  toggleResonance,
+  branches,
+  heritage,
   plan,
   startOrder,
   stock,
@@ -156,7 +162,7 @@ it('locks the lower channel and a return trip before the first boss', () => {
   expect(s.rescued).toBe(1)
   expect(story(s).choices).toHaveLength(1)
 })
-it('gates advancement, drops invalid skills and checks both dual masteries', () => {
+it('gates advancement, drops invalid skills and keeps both path masteries', () => {
   const i = makeIdle(0)
   changePath(i, 0, 1)
   expect(i.paths[0]).toBe(-1)
@@ -167,9 +173,9 @@ it('gates advancement, drops invalid skills and checks both dual masteries', () 
   changePath(i, 0, 0)
   expect(i.load[0]).toEqual([0])
   i.spec[0] = floor(5)
-  expect(hybridReady(i, 0)).toBe(false)
+  changePath(i, 0, 1)
   i.spec[4] = floor(5)
-  expect(hybridReady(i, 0)).toBe(true)
+  expect(i.spec[0]).toBe(floor(5))
 })
 it('plans nested rune orders, survives a reload and never consumes another tier', () => {
   const i = makeIdle(0)
@@ -249,14 +255,13 @@ it('preserves every unlocked reward and stage when upgrading the old 18-stage sa
 it('shares cast order between classes, skips empty slots and resumes after reload', () => {
   const i = makeIdle(0)
   i.load[0] = [0, 1]
-  i.body = 4
   toggleFormSkill(i)
   moveCast(i, 0, 2)
   moveCast(i, 0, 1)
   expect(castQueue(i)).toEqual([formSkill, 0, 1])
   switchKit(i, 1)
   expect(castQueue(i)).toEqual([formSkill, 0])
-  settle(i, 6 * period)
+  settle(i, 4 * period)
   expect(i.cast).toBe(formSkill)
   const j = restore(JSON.parse(JSON.stringify(i)))
   expect(skill(j).name).toBe('Quickstep')
@@ -268,17 +273,18 @@ it.each(forms.map((f, n) => [n, f.cost]))(
   'resolves form %i on the beat after reaching full charge',
   (body, cost) => {
     const i = makeIdle(0)
-    i.body = body
+    i.front = 20
+    chooseForm(i, body)
     i.form = 2
-    i.life = maxLife(i) - 10
+    i.life = maxLife(i) - 14
     i.hp = 120
     toggleFormSkill(i)
     moveCast(i, 0, 1)
     i.charge = cost
     settle(i, period)
-    expect(i.cast).toBe(formSkill)
+    expect(i.cast).toBe(formSkill + body)
     expect(i.last).toContain(forms[body].active)
-    expect(i.healed).toBe(body === 2 ? 8 : 2)
+    expect(i.healed).toBe(forms[body].heal + 2)
     if (body === 0) expect(i.incoming).toBe(0)
   },
 )
@@ -310,4 +316,95 @@ it('waits until the following beat even if a bonus fills the meter early', () =>
   expect([i.charge, i.cast]).toEqual([3, -1])
   settle(i, 2 * period)
   expect([i.hits, i.charge, i.cast]).toEqual([1, 0, 0])
+})
+it('keeps class XP, gear and loadouts separate from goblin mastery', () => {
+  const i = makeIdle(0)
+  i.xp[0] = floor(7)
+  i.front = 2
+  i.wear = [1, 2, 1]
+  chooseForm(i, 7)
+  expect(i.body).toBe(0)
+  chooseForm(i, 5)
+  i.wear[0] = 2
+  i.hp = 1
+  settle(i, period)
+  expect(i.bodyXP[5]).toBeGreaterThan(0)
+  expect(i.xp[0]).toBe(floor(7))
+  switchKit(i, 0)
+  expect(i.wear).toEqual([1, 2, 1])
+  expect(i.body).toBe(0)
+  chooseForm(i, 5)
+  expect(i.wear[0]).toBe(2)
+})
+it('inherits moves within a branch and persists the queue', () => {
+  for (const b of branches) {
+    const i = makeIdle(0)
+    i.front = 20
+    const last = b.ids[b.ids.length - 1]
+    chooseForm(i, last)
+    for (const n of heritage(last).slice(0, -1)) toggleKin(i, n)
+    toggleKin(i, branches.find((other) => other !== b)!.ids[0])
+    moveCast(i, 0, 1)
+    expect(castQueue(i)).toEqual([0, last, ...b.ids.slice(0, -1)].map((n) => n + formSkill))
+    expect(restore(JSON.parse(JSON.stringify(i)))).toEqual(i)
+  }
+})
+it.each(resonances)('requires both masteries for $name and only applies it to its primary', (r) => {
+  const i = makeIdle(0)
+  i.front = 20
+  chooseForm(i, r.primary)
+  i.bodyXP[r.primary] = floor(5)
+  const a = r.secondary.startsWith('class'),
+    xp = a ? i.xp : i.bodyXP,
+    n = Number(r.secondary.match(/\d+/)![0])
+  xp[n] = floor(a ? 10 : 5) - 1
+  expect(toggleResonance(i, r.id)).toBe(false)
+  xp[n]++
+  i.bodyXP[r.primary]--
+  expect(toggleResonance(i, r.id)).toBe(false)
+  i.bodyXP[r.primary]++
+  expect(toggleResonance(i, r.id)).toBe(true)
+  expect(activeResonance(restore(JSON.parse(JSON.stringify(i))))).toBe(r)
+  switchKit(i, 0)
+  expect(activeResonance(i)).toBeUndefined()
+})
+it.each(branches)('finishes all 20 floors following $name with staged gear', ({ ids }) => {
+  const i = makeIdle(0)
+  for (const [n, r] of routes.entries()) {
+    if (n === 1) i.wear = [1, 1, 1]
+    if (n === 5) i.wear = [2, 2, 2]
+    for (const id of ids) if (forms[id].floor === n) chooseForm(i, id)
+    i.plus.fill(r.region)
+    i.runes.fill(Math.floor(r.region / 2))
+    travel(i, n)
+    for (let t = 0; t < 400 && i.front <= n; t++) {
+      settle(i, i.time + period)
+      if (i.zone !== n && !i.rest) travel(i, n)
+    }
+    expect(i.front, forms[i.body].name + ' at ' + r.name).toBe(n + 1)
+  }
+})
+it('migrates a legacy royal save without losing class, bloodline or kit', () => {
+  const old = makeIdle(100)
+  Object.assign(old, {
+    body: 4,
+    form: 3,
+    hybrid: 2,
+    front: 20,
+    xp: [10, 400, 1800],
+    active: 2,
+    paths: [-1, 1, 1],
+    wear: [2, 1, 2],
+    load: [[0], [0], [5]],
+    castOrder: [3, 0, 1, 2],
+  })
+  const raw = JSON.parse(JSON.stringify(old))
+  for (const key of ['kinXP', 'bodyXP', 'kinLoad', 'kinKit', 'resonance']) delete raw[key]
+  const i = restore(raw)
+  expect(i.kinXP).toBe(1800)
+  expect(skill(i).name).toBe('Goblin volley')
+  expect(activeResonance(i)).toBeUndefined()
+  switchKit(i, 2)
+  expect([i.form, ...i.wear, ...i.xp]).toEqual([3, 2, 1, 2, 10, 400, 1800])
+  expect(castQueue(i)).toEqual([formSkill, 5])
 })

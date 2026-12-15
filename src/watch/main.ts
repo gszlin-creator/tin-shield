@@ -1,3 +1,16 @@
+import { web, bindWeb, selectNode } from './web'
+import {
+  artOf,
+  implement,
+  identity,
+  combatXP,
+  styleOf,
+  chooseForm,
+  heritage,
+  toggleKin,
+  toggleResonance,
+  activeResonance,
+} from './idle'
 import { loadForms, portraits } from './animation/formation'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/bitter'
@@ -10,7 +23,6 @@ import {
   access,
   abilities,
   effects as moves,
-  armour,
   available,
   changePath,
   classes,
@@ -26,11 +38,9 @@ import {
   gifts,
   goods,
   hit,
-  hybridReady,
   jobs,
   level,
   makeIdle,
-  mastery,
   maxLife,
   owns,
   passives,
@@ -43,15 +53,12 @@ import {
   rank,
   regions,
   milestones,
-  resourceTips,
   resources,
   restore,
   routes,
-  schools,
   settle,
   sites,
   skill,
-  specId,
   startOrder,
   stock,
   supply,
@@ -65,7 +72,8 @@ import {
 } from './idle'
 import './idle.css'
 import './campaign.css'
-import { animatePanel } from './motion'
+import './web.css'
+import { paintRack, animatePanel } from './motion'
 import { framing, paintPanel } from './panel'
 
 const app = document.querySelector<HTMLElement>('#app')!
@@ -102,7 +110,7 @@ let page = 0,
   map = false,
   region = routes[i.zone].region,
   guild = 0
-let formMenu = false
+
 let message = ''
 let sound = false,
   audio: AudioContext | undefined
@@ -182,7 +190,7 @@ function advance() {
           ' wins · +' +
           (i.gold - before.gold) +
           ' gold · +' +
-          (i.xp[i.active] - before.xp[i.active]) +
+          (combatXP(i) - combatXP(before)) +
           ' XP')
   }
 }
@@ -236,7 +244,7 @@ function healthBar(side: 'hero' | 'foe', name: string, value: number, maximum: n
 function battleHealth(quest: boolean) {
   const foe = foes[s.enemy]
   return `<div class="battleHealth">
-  ${healthBar('hero', classes[i.active].name, quest ? s.hp : i.life, quest ? storyHealth() : maxLife(i))}
+  ${healthBar('hero', identity(i), quest ? s.hp : i.life, quest ? storyHealth() : maxLife(i))}
   <span class="hpMark" aria-hidden="true">HP</span>
   ${healthBar('foe', quest ? foe.name : routes[i.zone].enemy, quest ? s.life : i.hp, quest ? foe.hp : cap(i))}
  </div>`
@@ -282,9 +290,9 @@ function scene(effect: string, healed: number) {
     ? battleHealth(!!fight)
     : `<div class="encounter"><span>${icon('pin')}${current}</span></div>`
   return `${heading}
-  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${i.active} work${job} " ${!show && job >= 0 ? 'data-working' : ''} data-body="${i.body}" data-throws="${anim && i.cast === formSkill ? Math.max(0, i.body - 2) : 0}" data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
+  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${styleOf(i)} work${job} " ${!show && job >= 0 ? 'data-working' : ''} data-body="${artOf(i)}" data-throws="${anim && i.cast >= formSkill ? forms[i.cast - formSkill].throws : 0}" data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
   <div class="paint"></div><div class="light"></div>
-  <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], i.active)}</div>
+  <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], styleOf(i))}</div>
   ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 6 || art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
   ${training && effect === 'strike' && i.damage ? '<span class="hit">' + (anim ? skill(i, i.cast).name + ' · ' : '') + i.damage + '</span>' : ''}
   ${healed > 0 && !show ? `<span class="healing" aria-label="Recovered ${healed} HP">+${healed} HP</span>` : ''}
@@ -366,7 +374,15 @@ function tools() {
 }
 function gear() {
   if (tool >= 0) return tools()
-  const names = ['Head', 'Coat', 'Shield', 'Main hand', 'Boots', 'Accessory']
+  const itemType = implement(i)
+  const variants = pieces.map((list, k) =>
+    k === 2 && itemType !== 'Shield'
+      ? ['Tin', 'River', 'Sun'].map((v) => v + ' ' + itemType.toLowerCase())
+      : artOf(i) && k < 2
+        ? ['Trail', 'River', 'Sun'].map((v) => v + (k ? ' clasp' : ' band'))
+        : list,
+  )
+  const names = ['Head', 'Coat', itemType, 'Main hand', 'Boots', 'Accessory']
   const bonuses = [
     ['Trail wraps', 'River grips', 'Sun gauntlet'],
     ['Trail boots', 'Reed runners', 'Sun greaves'],
@@ -378,7 +394,7 @@ function gear() {
     ['No bonus', '+2 base XP per win', '+2 base gold per win'],
   ]
   const header =
-    group([pill('battlekit', classes[i.active].name + ' kit', true), pill('tools', 'Trade gear')]) +
+    group([pill('battlekit', identity(i) + ' kit', true), pill('tools', 'Trade gear')]) +
     '<div class="kitSlots">' +
     names
       .map((label, k) =>
@@ -387,7 +403,7 @@ function gear() {
           label +
             line(
               k < 3
-                ? pieces[k][i.wear[k]] + (i.plus[k] ? ' +' + i.plus[k] : '')
+                ? variants[k][i.wear[k]] + (i.plus[k] ? ' +' + i.plus[k] : '')
                 : bonuses[k - 3][i.extras[k - 3]],
             ),
           k === slot,
@@ -395,7 +411,11 @@ function gear() {
       )
       .join('') +
     '</div>' +
-    line('Saved automatically for ' + classes[i.active].name)
+    line(
+      i.body
+        ? 'Shared gear for Kin, Hobs, Wild and Crown'
+        : 'Saved automatically for ' + classes[i.active].name,
+    )
   if (slot >= 3) {
     const k = slot - 3
     return (
@@ -437,7 +457,7 @@ function gear() {
   return (
     header +
     '<div class="rack">' +
-    pieces[slot]
+    variants[slot]
       .map((name, n) => {
         const look: Wear = [...preview]
         look[slot] = n
@@ -449,7 +469,9 @@ function gear() {
           '" aria-pressed="' +
           (n === item) +
           '">' +
-          rig(look, i.form, -1, 0, i.active) +
+          '<canvas width="96" height="96" data-look="' +
+          look.join(',') +
+          '"></canvas>' +
           (n === i.wear[slot] ? icon('check') : !owns(s, i, slot, n) ? icon('lock') : '') +
           '</button>'
         )
@@ -457,7 +479,7 @@ function gear() {
       .join('') +
     '</div>' +
     '<b>' +
-    pieces[slot][item] +
+    variants[slot][item] +
     '</b>' +
     line(
       effects[slot][item] +
@@ -519,35 +541,17 @@ function classMenu() {
     c = classes[a],
     xp = i.xp[a],
     lv = rank(xp),
-    id = specId(i, a),
     locked = !atHome(s)
   const sub =
     '<div class="heroTabs">' +
-    ['Class', 'Skills', 'Bloodline', 'Form'].map((n, k) => pill('hero' + k, n, page === k)).join('') +
+    ['Web', 'Skills', 'Bloodline'].map((n, k) => pill('hero' + k, n, page === k)).join('') +
     '</div>'
   const body = forms[i.body]
-  if (page === 3)
-    return (
-      sub +
-      title('Bloodline · ' + evolutions[i.form], body.name) +
-      pill('formmenu', 'Form skills →' + line(body.active + ' · ' + body.passive)) +
-      forms
-        .map((f, k) =>
-          pill(
-            'body' + k,
-            f.name +
-              line(f.perk + ' · ' + f.active) +
-              (i.front < f.floor ? line('Clear ' + f.floor + ' · ' + routes[f.floor - 1].name) : ''),
-            i.body === k,
-            locked || i.front < f.floor,
-          ),
-        )
-        .join('')
-    )
+  if (page === 0) return sub + web(i, badge, locked)
   if (page === 2)
     return (
       sub +
-      title('Bloodline · independent of class', evolutions[i.form]) +
+      title('Bloodline · shared by all branches', evolutions[i.form]) +
       evolutions
         .map((name, k) =>
           pill(
@@ -559,159 +563,118 @@ function classMenu() {
         )
         .join('')
     )
-  const picker = group(
-    classes.map((j, k) => pill('class' + k, badge(k) + j.name + line('Lv ' + rank(i.xp[k])), a === k)),
-  )
-  if (page === 1) {
-    const sequence = castQueue(i, a)
-    const next = a === i.active ? i.rotation % sequence.length : 0
-    const queue =
-      sub +
-      '<div class="spread"><b>Global skill queue</b>' +
-      line('Repeats · ' + c.name) +
-      '</div>' +
-      '<div class="castList">' +
-      sequence
-        .map((k, pos) => {
-          const move = skill({ ...i, active: a }, k)
-          return (
-            '<div class="castRow ' +
-            (pos === next ? 'upNext' : '') +
-            '"><b>' +
-            (pos + 1) +
-            '</b><span>' +
-            move.name +
-            line((k === formSkill ? 'Form' : 'Class') + ' · ' + move.interval + ' ' + resources[a]) +
-            '</span>' +
-            (pos === 0
-              ? '<strong>First</strong>'
-              : '<button class="pill" data-id="earlier' +
-                pos +
-                '" aria-label="Move ' +
-                move.name +
-                ' earlier">↑</button>') +
-            '</div>'
-          )
-        })
-        .join('') +
-      '</div>' +
-      line('The highlighted skill is next. Arrows reorder slots for all classes.') +
-      group([pill('classmenu', 'Class skills', !formMenu), pill('formmenu', 'Form skills', formMenu)])
-    if (formMenu)
-      return (
-        queue +
-        pill('hero3', body.name + ' · Change form →') +
-        '<b>Active · ' +
-        (sequence.includes(formSkill) ? 'Tap to remove' : 'Tap to queue') +
-        '</b>' +
-        pill(
-          'bodycast',
-          body.active +
-            line('+' + body.boost + ' damage · ' + body.cost + ' ' + resources[a]) +
-            line(body.detail),
-          sequence.includes(formSkill),
-          locked,
-        ) +
-        '<b>Passive · Always on</b>' +
-        info(body.passive + ' · ' + body.perk)
-      )
+  const sequence = castQueue(i, a)
+  const next = a === i.active ? i.rotation % sequence.length : 0
+  const queue =
+    sub +
+    '<div class="spread"><b>Global skill queue</b>' +
+    line('Repeats · ' + identity(i)) +
+    '</div>' +
+    '<div class="castList">' +
+    sequence
+      .map((k, pos) => {
+        const move = skill({ ...i, active: a }, k)
+        return (
+          '<div class="castRow ' +
+          (pos === next ? 'upNext' : '') +
+          '"><b>' +
+          (pos + 1) +
+          '</b><span>' +
+          move.name +
+          line(
+            (k >= formSkill ? forms[k - formSkill].name : 'Class') +
+              ' · ' +
+              move.interval +
+              ' ' +
+              (i.body ? 'charge' : resources[a]),
+          ) +
+          '</span>' +
+          (pos === 0
+            ? '<strong>First</strong>'
+            : '<button class="pill" data-id="earlier' +
+              pos +
+              '" aria-label="Move ' +
+              move.name +
+              ' earlier">↑</button>') +
+          '</div>'
+        )
+      })
+      .join('') +
+    '</div>' +
+    line(
+      i.body
+        ? 'Each evolution remembers its queue. Tap a move to toggle it.'
+        : 'Arrows reorder slots for all classes. The highlighted move is next.',
+    )
+  if (i.body) {
+    const bonus = activeResonance(i)
     return (
       queue +
-      picker +
-      line('Equip up to three class skills. Tap again to remove.') +
-      '<div class="pairs">' +
-      abilities[a]
-        .map((name, k) => {
-          const pos = sequence.indexOf(k)
-          const move = skill({ ...i, active: a }, k)
+      info(body.passive + ' · ' + body.perk) +
+      (bonus ? info(bonus.name + ' · ' + bonus.perk) : '') +
+      '<b>Inherited skills</b><div class="pairs">' +
+      heritage(i.body)
+        .reverse()
+        .map((id) => {
+          const f = forms[id],
+            included = sequence.includes(formSkill + id)
           return pill(
-            'skill' + k,
-            (pos >= 0 ? pos + 1 + '. ' : '') +
-              name +
-              line(
-                available(i, a, k)
-                  ? '+' + move.boost + ' / ' + move.interval + ' ' + resources[a] + ' · ' + moves[k]
-                  : k >= 4
-                    ? c.paths[k - 4]
-                    : 'Lv ' + [1, 3, 4, 7][k],
-              ),
-            pos >= 0,
-            locked || !available(i, a, k),
+            'kin' + id,
+            f.active +
+              line(f.detail + ' · +' + skill(i, id + formSkill).boost + ' damage · ' + f.cost + ' charge'),
+            included,
+            locked || (included && sequence.length === 1),
           )
         })
         .join('') +
-      '</div><b>Passives · choose two</b><div class="pairs">' +
-      passives
-        .map((name, k) =>
-          pill(
-            'passive' + k,
-            name + line(gifts[k] + (lv < passiveLevel(a, k) ? ' · Lv ' + (k + 1) : '')),
-            i.passive[a].includes(k),
-            locked || lv < passiveLevel(a, k),
-          ),
-        )
-        .join('') +
-      '</div>'
+      '</div>' +
+      line(
+        'Each victory trains this evolution’s mastery and your shared goblin level. Every fifth hit gives extra charge.',
+      )
     )
   }
-  const sample = { ...i, active: a }
   return (
-    sub +
-    picker +
-    (locked
-      ? info('Finish the rescue to switch.')
-      : action(
-          i.active === a ? 'Train ' + c.name : 'Switch to ' + c.name,
-          'Lv ' + lv + ' · ' + xp + ' / ' + floor(lv + 1) + ' XP · ' + routes[i.zone].name,
-          'train',
-          true,
-        )) +
-    meter(xp) +
-    line(
-      maxLife(sample) +
-        ' HP · ' +
-        hit(sample) +
-        ' power · ' +
-        armour(sample) +
-        ' armour · ' +
-        (i.passive[a].includes(1) ? '1.2 hits' : '1 hit') +
-        ' / 2s · ' +
-        resourceTips[a],
+    queue +
+    pill(
+      'bodycast',
+      'Pocket sand' + line('Evade · ' + body.cost + ' ' + resources[a] + ' · Optional goblin skill'),
+      sequence.includes(formSkill),
+      locked,
     ) +
-    '<b>Advancement ' +
-    (id < 0 ? '' : '· ' + c.paths[i.paths[a]] + ' Lv ' + rank(i.spec[id])) +
-    '</b>' +
-    (lv < 5 || i.front < 2 ? line('Guild trial · Reach class Lv 5 and clear Slime Vaults.') : '') +
-    group(
-      c.paths.map((name, k) =>
-        pill(
-          'path' + k,
-          name + ' · ' + rank(i.spec[a * 2 + k]) + line(c.perks[k]),
-          i.paths[a] === k,
-          locked || lv < 5 || i.front < 2,
-        ),
-      ),
-    ) +
-    (id >= 0 ? meter(i.spec[id]) : '') +
-    line('Mastery · ' + mastery(i) + '/3 classes at Lv 10 · +1 shared power each') +
-    '<b>Dual classes · both paths Lv 5</b>' +
-    schools
+    line('Equip up to three class skills. Tap again to remove.') +
+    '<div class="pairs">' +
+    abilities[a]
+      .map((name, k) => {
+        const pos = sequence.indexOf(k)
+        const move = skill({ ...i, active: a }, k)
+        return pill(
+          'skill' + k,
+          (pos >= 0 ? pos + 1 + '. ' : '') +
+            name +
+            line(
+              available(i, a, k)
+                ? '+' + move.boost + ' / ' + move.interval + ' ' + resources[a] + ' · ' + moves[k]
+                : k >= 4
+                  ? c.paths[k - 4]
+                  : 'Lv ' + [1, 3, 4, 7][k],
+            ),
+          pos >= 0,
+          locked || !available(i, a, k),
+        )
+      })
+      .join('') +
+    '</div><b>Passives · choose two</b><div class="pairs">' +
+    passives
       .map((name, k) =>
         pill(
-          'dual' + k,
-          name +
-            line(
-              [
-                'Bulwark + Oracle · heal 4 on cast',
-                'Vanguard + Pathfinder · evade alternate turns',
-                'Falconer + Invoker · +12 on cast',
-              ][k],
-            ),
-          i.hybrid === k,
-          locked || !hybridReady(sample, k) || a !== i.active,
+          'passive' + k,
+          name + line(gifts[k] + (lv < passiveLevel(a, k) ? ' · Lv ' + (k + 1) : '')),
+          i.passive[a].includes(k),
+          locked || lv < passiveLevel(a, k),
         ),
       )
-      .join('')
+      .join('') +
+    '</div>'
   )
 }
 function trades() {
@@ -923,13 +886,13 @@ function dashboard() {
     '</div>' +
     pill('map', 'Map') +
     '</div>' +
-    (i.job !== 0 ? action('Resume combat', r.name + ' · ' + classes[i.active].name, 'resume', true) : '') +
+    (i.job !== 0 ? action('Resume combat', r.name + ' · ' + identity(i), 'resume', true) : '') +
     '<div class="skill">' +
-    badge(i.active) +
+    badge(styleOf(i)) +
     '<b>' +
     a.name +
     ' · ' +
-    resources[i.active] +
+    (i.body ? 'Charge' : resources[i.active]) +
     ' ' +
     i.charge +
     '/' +
@@ -985,14 +948,14 @@ function stats() {
       : i.job
         ? jobs[i.job - 1].name
         : tab === 3
-          ? 'HP ' + i.life + '/' + maxLife(i) + ' · ' + classes[i.active].name
+          ? 'HP ' + i.life + '/' + maxLife(i) + ' · ' + identity(i)
           : routes[i.zone].name
   const countdown = i.rest ? ' · Recovery ' + (i.rest * period) / 1000 + 's' : ''
   const streak = i.job === 0 && i.defeatStreak ? ' · Defeats ' + i.defeatStreak + '/3' : ''
   return `<div class="training"><div><b>${activity}${countdown}${streak}</b><small>${esc(i.last)}</small></div><button data-id="pause" ${i.job === -1 ? 'disabled' : ''}>${i.job === -1 ? 'Idle' : i.queue.length ? 'Cancel' : 'Pause'}</button><progress max="${period}" value="0"></progress></div>`
 }
 function header() {
-  return `<div class="brand">${icon('crest')} Tin Shield</div><div class="profile">${classes[i.active].name} · Lv ${level(i)}${meter(i.xp[i.active])}</div><span class="money">${icon('coin')}${i.gold}</span><button class="audio" aria-label="Sound" aria-pressed="${sound}" data-id="sound">${icon(sound ? 'sound' : 'mute')}</button>`
+  return `<div class="brand">${icon('crest')} Tin Shield</div><div class="profile">${identity(i)} · Lv ${level(i)}${meter(combatXP(i))}</div><span class="money">${icon('coin')}${i.gold}</span><button class="audio" aria-label="Sound" aria-pressed="${sound}" data-id="sound">${icon(sound ? 'sound' : 'mute')}</button>`
 }
 function render(effect = '', auto = false, healed = 0) {
   const scroll = app.querySelector('section')?.scrollTop
@@ -1004,15 +967,19 @@ function render(effect = '', auto = false, healed = 0) {
  <section>${[dashboard, classMenu, trades, gear, journal][tab]()}</section></main>
  <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'hammer', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
   const panel = app.querySelector<HTMLElement>('.window')!
+  bindWeb()
   paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
   const look = tab === 3 ? preview : i.wear
   const grade = i.tools[Number(panel.dataset.job)] || 0
-  const role = i.active,
-    cast = mission ? -1 : i.cast === formSkill ? forms[i.body].effect : i.cast,
+  const role = styleOf(i),
+    cast = mission ? -1 : i.cast >= formSkill ? forms[i.cast - formSkill].effect : i.cast,
     form = i.form
   void atlas.then((image) => {
-    if (image && panel.isConnected) portraits(image)
-    if (image && panel.isConnected)
+    if (image && panel.isConnected) {
+      portraits(image)
+      paintRack(image, artOf(i), role, form, i.extras)
+    }
+    if (image && panel.isConnected && !(tab === 1 && page === 0))
       animatePanel(
         panel,
         image,
@@ -1038,20 +1005,22 @@ app.addEventListener('click', (ev) => {
   const n = Number(id.match(/\d+$/)?.[0]),
     home = atHome(s)
   message = ''
-  if (id === 'sound') sound = !sound
+  if (id.startsWith('jump-') || id.startsWith('node-')) selectNode(i, id.slice(5))
+  else if (id === 'sound') sound = !sound
   else if (id === 'reset') {
     if (!confirm('Erase all Tin Shield levels, inventory, rescues and gear?')) return
     s = fresh()
     i = makeIdle()
     mission = false
     preview = [...i.wear]
+    selectNode(i, 'inspect0')
     selected = slot = tab = site = trade = page = region = guild = 0
     tool = -1
     map = false
   } else if (id.startsWith('tab') || id === 'gear') {
     tool = -1
     page = 0
-    formMenu = false
+
     guild = 0
     map = false
     tab = id === 'gear' ? 3 : n
@@ -1064,11 +1033,7 @@ app.addEventListener('click', (ev) => {
   } else if (id === 'back') {
     mission = false
     i.time = Date.now()
-  } else if (id === 'formmenu' || id === 'classmenu') {
-    formMenu = id === 'formmenu'
-    page = 1
-  } else if (id.startsWith('class')) selected = n
-  else if (id.startsWith('slot')) {
+  } else if (id.startsWith('slot')) {
     slot = n
     preview = [...i.wear]
   } else if (id.startsWith('kit')) preview[slot] = n
@@ -1095,7 +1060,7 @@ app.addEventListener('click', (ev) => {
   else if (id === 'next') region++
   else if (id === 'rotation') {
     page = 1
-    formMenu = false
+
     tab = 1
     selected = i.active
   } else if (id.startsWith('hero')) page = n
@@ -1174,15 +1139,26 @@ app.addEventListener('click', (ev) => {
         i.charge = 0
       }
     }
-    if (id.startsWith('path')) {
-      changePath(i, selected, n)
-      message = 'Advanced · equip your new skill in Skills'
+    if (id.startsWith('basic') && n === i.active && !i.body) {
+      changePath(i, n, -1)
+      selectNode(i, 'current')
     }
-    if (id.startsWith('dual')) i.hybrid = i.hybrid === n ? -1 : n
+    if (id.startsWith('become') || id.startsWith('advance')) {
+      const branch = id.startsWith('advance')
+      selected = branch ? Math.floor(n / 2) : n
+      switchKit(i, selected)
+      if (branch) changePath(i, selected, n % 2)
+      preview = [...i.wear]
+      if (branch) selectNode(i, 'current')
+      message = identity(i) + (i.job === 0 ? ' · Training' : ' · Resume combat to train')
+    }
+    if (id.startsWith('res-')) toggleResonance(i, id.slice(4))
+    if (id.startsWith('kin')) toggleKin(i, n)
     if (id === 'bodycast') toggleFormSkill(i)
-    else if (id.startsWith('body') && i.front >= forms[n].floor && i.body !== n) {
-      i.body = n
-      i.rotation = i.charge = 0
+    else if (id.startsWith('body')) {
+      chooseForm(i, n)
+      preview = [...i.wear]
+      if (i.job !== 0) message = 'Resume combat to train ' + identity(i)
     }
     if (id.startsWith('earlier')) moveCast(i, selected, n)
     if (id.startsWith('form') && i.front >= milestones[n]) i.form = n
@@ -1215,11 +1191,7 @@ app.addEventListener('click', (ev) => {
     }
     if (id === 'auto') i.auto = !i.auto
     if (id === 'brace') i.guard = true
-    if (id === 'train' || id === 'resume' || id.startsWith('zone')) {
-      if (id === 'train' && selected !== i.active) {
-        switchKit(i, selected)
-        preview = [...i.wear]
-      }
+    if (id === 'resume' || id.startsWith('zone')) {
       effect = 'enter'
       travel(i, id.startsWith('zone') ? n : i.zone)
       if (!i.rest || mission) i.time = Date.now()
@@ -1236,16 +1208,16 @@ app.addEventListener('click', (ev) => {
     tab !== oldTab ||
     id.startsWith('tab') ||
     id.startsWith('hero') ||
-    id === 'formmenu' ||
-    id === 'classmenu' ||
     id === 'quest' ||
     id === 'gear' ||
     id.startsWith('pick') ||
-    id === 'train' ||
     id === 'resume'
   ) {
     window.scrollTo(0, 0)
     app.querySelector('section')!.scrollTop = 0
+  }
+  if (id.startsWith('node-') || id.startsWith('jump-')) {
+    app.querySelector('.nodeHead')?.scrollIntoView({ block: 'nearest' })
   }
   if ((ev as MouseEvent).detail === 0) {
     const focus =
@@ -1262,7 +1234,7 @@ window.addEventListener('pagehide', () => {
 setInterval(() => {
   if (document.hidden || mission || i.job === -1) return
   const dt = Date.now() - i.time
-  if (dt >= period && !app.querySelector('button:active')) {
+  if (dt >= period && !app.querySelector('button:active,.sky.dragging')) {
     advance()
     save()
     render(i.job === 0 && i.damage && tab !== 3 ? 'strike' : '', true, i.healed)
