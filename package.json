@@ -17,7 +17,8 @@
     "pack": "npm run build && node scripts/pack-watch.mjs",
     "playtest:motion": "node scripts/playtest-motion.mjs",
     "playtest:web": "node scripts/playtest-web.mjs",
-    "playtest:rigs": "node scripts/playtest-rigs.mjs"
+    "playtest:rigs": "node scripts/playtest-rigs.mjs",
+    "playtest:loading": "node scripts/playtest-loading.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",

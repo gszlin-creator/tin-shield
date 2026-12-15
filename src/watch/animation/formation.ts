@@ -1,3 +1,4 @@
+import { sheet } from '../sheets'
 import { focusItem } from './identity'
 import { type Wear } from '../rig'
 import { tool } from './actor'
@@ -207,19 +208,15 @@ rigs[15] = pathRig(16, [300, 300], ['runner', 137, 119, 'M0 0H226L152 80 172 145
 rigs[16] = pathRig(17, [320, 305], ['runner', 122, 123, 'M5 0H225L159 86 180 162 14 175Z'])
 
 const sheets: HTMLImageElement[] = []
-export async function loadForms() {
-  await Promise.all(
-    ['kinForms', 'kinBands', 'kinPaths'].map(async (name, k) => {
-      const probe = document.createElement('i')
-      probe.className = name
-      document.body.append(probe)
-      const img = new Image()
-      img.src = getComputedStyle(probe).backgroundImage.slice(5, -2)
-      probe.remove()
-      await img.decode()
-      sheets[k] = img
-    }),
-  )
+const sheetNames = ['kin-forms', 'kin-bands', 'kin-paths'] as const
+async function loadSheet(index: number) {
+  return sheets[index] ?? (sheets[index] = await sheet(sheetNames[index]))
+}
+export async function loadForm(id: number) {
+  const image = await loadSheet(Math.floor(rigs[id].cell / 6))
+  // Runners are a secondary effect. Don't block the crowd on their atlas.
+  if (id === 6 || id === 7) void loadSheet(0).catch(() => {})
+  return image
 }
 export function volunteer(c: C) {
   c.drawImage(sheets[1], 1070, 550, 400, 350, 0, 0, 60, 53)
@@ -397,33 +394,41 @@ export function drawForm(
   }
 }
 export function runner(c: C) {
+  if (!sheets[0]) return volunteer(c)
   c.drawImage(sheets[0], 1074, 562, 411, 419, 0, 0, 60, 60)
 }
 export function hawk(c: C) {
   c.drawImage(sheets[2], 40, 480, 197, 196, 0, 0, 60, 60)
 }
 
-export function portraits(image: HTMLImageElement) {
+export function portraits() {
   for (const el of document.querySelectorAll<HTMLCanvasElement>('canvas[data-face]')) {
     const id = Number(el.dataset.face),
       c = el.getContext('2d')!
-    c.clearRect(0, 0, 96, 96)
-    if (!id) c.drawImage(image, 0, 208, 492, 640, 14, 0, 70, 96)
-    else {
-      const { cell } = rigs[id],
-        n = cell % 6,
-        l = id === 7 ? -24 : 0
-      c.drawImage(
-        sheets[Math.floor(cell / 6)],
-        (n % 3) * 512 + l,
-        n >= 3 ? (cell >= 15 ? 476 : 512) : 0,
-        id === 6 || id === 11 || id === 3 ? 485 : 512 - l,
-        cell >= 15 ? 548 : cell >= 12 ? 476 : 512,
-        0,
-        0,
-        96,
-        96,
-      )
-    }
+    void (id ? loadForm(id) : sheet('watch'))
+      .then((image) => {
+        if (!el.isConnected) return
+        c.clearRect(0, 0, 96, 96)
+        if (!id) c.drawImage(image, 0, 208, 492, 640, 14, 0, 70, 96)
+        else {
+          const { cell } = rigs[id],
+            n = cell % 6,
+            l = id === 7 ? -24 : 0
+          c.drawImage(
+            sheets[Math.floor(cell / 6)],
+            (n % 3) * 512 + l,
+            n >= 3 ? (cell >= 15 ? 476 : 512) : 0,
+            id === 6 || id === 11 || id === 3 ? 485 : 512 - l,
+            cell >= 15 ? 548 : cell >= 12 ? 476 : 512,
+            0,
+            0,
+            96,
+            96,
+          )
+        }
+      })
+      .catch(() => {
+        el.hidden = true
+      })
   }
 }

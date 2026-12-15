@@ -1,3 +1,4 @@
+import { sheet } from './sheets'
 // All sockets share a 540 × 680 local space. Eyes and boot soles register
 // across sets. Each part owns its contour so mixing sets needs no new art.
 export const slots = ['Head', 'Coat', 'Shield']
@@ -90,51 +91,8 @@ export const palettes = [
   [183, 149, 248],
 ]
 
-export async function prepareAtlas() {
-  const height = 64
-  const probe = document.createElement('i')
-  probe.className = 'part'
-  probe.hidden = true
-  document.body.append(probe)
-  const image = new Image()
-  image.src = getComputedStyle(probe).backgroundImage.slice(5, -2)
-  probe.remove()
-  await image.decode()
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round((image.width * height) / 680)
-  canvas.height = Math.round((image.height * height) / 680)
-  const ctx = canvas.getContext('2d')!
-  // Keep the crisp centre sample for eyes, clasps and trim, with an
-  // averaged sample underneath to tame speckling in the leather and cloth.
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-  ctx.imageSmoothingEnabled = false
-  ctx.globalAlpha = 0.42
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
-  const base = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  palettes.forEach(([r, g, b], form) => {
-    const frame = ctx.createImageData(base.width, base.height)
-    frame.data.set(base.data)
-    const d = frame.data
-    for (let k = 0; k < d.length; k += 4) {
-      if (d[k + 3] < 70) {
-        d[k + 3] = 0
-        continue
-      }
-      if (!form || Math.floor(k / 4 / canvas.width) > canvas.height * 0.41) continue
-      const strength = Math.min(
-        1,
-        Math.max(0, (d[k + 1] - d[k] + 55) / 20),
-        Math.max(0, (d[k + 1] - d[k + 2] - 6) / 35),
-      )
-      const light = d[k + 1] / 174
-      for (const [n, c] of [r, g, b].entries()) d[k + n] = d[k + n] * (1 - strength) + strength * light * c
-    }
-    ctx.putImageData(frame, 0, 0)
-    document.documentElement.style.setProperty('--watch' + form, 'url(' + canvas.toDataURL() + ')')
-  })
-  document.documentElement.classList.add('atlas-ready')
-  return image
+export function prepareAtlas() {
+  return sheet('watch')
 }
 export function rig([hat, coat, shield]: Wear, form = 0, job = -1, grade = 0, profession = -1) {
   const layer = (index: number, mask: number[][], part: string) => {

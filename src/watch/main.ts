@@ -11,13 +11,13 @@ import {
   toggleResonance,
   activeResonance,
 } from './idle'
-import { loadForms, portraits } from './animation/formation'
+import { loadForm, portraits } from './animation/formation'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/bitter'
 import '@fontsource/pixelify-sans/latin-700.css'
 import './watch.css'
 import { atHome, foes, fresh, kits, read, story } from './shift'
-import { prepareAtlas, rig, slots, pieces, effects, type Wear } from './rig'
+import { prepareAtlas, slots, pieces, effects, type Wear } from './rig'
 import {
   switchKit,
   access,
@@ -77,11 +77,6 @@ import { paintRack, animatePanel } from './motion'
 import { framing, paintPanel } from './panel'
 
 const app = document.querySelector<HTMLElement>('#app')!
-const atlas = Promise.all([prepareAtlas(), loadForms()])
-  .then(([img]) => img)
-  .catch(() => {
-    // Keep the full painted sheet when canvas decoding is unavailable.
-  })
 const key = 'tin-shield-solo-v1'
 let saving = true
 let s = fresh(),
@@ -292,7 +287,7 @@ function scene(effect: string, healed: number) {
   return `${heading}
   <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${styleOf(i)} work${job} " ${!show && job >= 0 ? 'data-working' : ''} data-body="${artOf(i)}" data-throws="${anim && i.cast >= formSkill ? forms[i.cast - formSkill].throws : 0}" data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
   <div class="paint"></div><div class="light"></div>
-  <div class="actor">${rig(show ? preview : i.wear, i.form, job, i.tools[job], styleOf(i))}</div>
+  <div class="actor"></div>
   ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 6 || art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
   ${training && effect === 'strike' && i.damage ? '<span class="hit">' + (anim ? skill(i, i.cast).name + ' · ' : '') + i.damage + '</span>' : ''}
   ${healed > 0 && !show ? `<span class="healing" aria-label="Recovered ${healed} HP">+${healed} HP</span>` : ''}
@@ -974,24 +969,36 @@ function render(effect = '', auto = false, healed = 0) {
   const role = styleOf(i),
     cast = mission ? -1 : i.cast >= formSkill ? forms[i.cast - formSkill].effect : i.cast,
     form = i.form
-  void atlas.then((image) => {
-    if (image && panel.isConnected) {
-      portraits(image)
-      paintRack(image, artOf(i), role, form, i.extras)
-    }
-    if (image && panel.isConnected && !(tab === 1 && page === 0))
-      animatePanel(
-        panel,
-        image,
-        look,
-        form,
-        grade,
-        role,
-        cast,
-        Math.max(0, Date.now() - i.time) % period,
-        i.extras,
-      )
-  })
+  const body = artOf(i)
+  if (tab === 1 && page === 0) portraits()
+  else {
+    void (body ? loadForm(body) : prepareAtlas())
+      .then((image) => {
+        if (!panel.isConnected) return
+        document.documentElement.classList.add('atlas-ready')
+        animatePanel(
+          panel,
+          image,
+          look,
+          form,
+          grade,
+          role,
+          cast,
+          Math.max(0, Date.now() - i.time) % period,
+          i.extras,
+        )
+        if (tab === 3) paintRack(image, body, role, form, i.extras)
+      })
+      .catch((error) => {
+        if (!panel.isConnected) return
+        console.error('Unable to show character', body, error)
+        const retry = document.createElement('button')
+        retry.className = 'retryArt'
+        retry.textContent = 'Retry character art'
+        retry.onclick = () => render()
+        panel.append(retry)
+      })
+  }
   if (scroll) app.querySelector('section')!.scrollTop = scroll
   if (old) app.querySelector<HTMLButtonElement>('[data-id="' + old + '"]')?.focus({ preventScroll: true })
 }

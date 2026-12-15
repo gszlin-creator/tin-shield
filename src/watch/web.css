@@ -352,9 +352,6 @@ main:has(.sky) section {
     font-size: 13px;
   }
 }
-.kinPaths {
-  background-image: url('/kesh/kin-paths.png');
-}
 .rack button canvas {
   width: 100%;
   height: 100%;

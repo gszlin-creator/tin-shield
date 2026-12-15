@@ -608,9 +608,14 @@ section .result {
   color: #abffea;
   background: #183a42;
 }
-.kinForms {
-  background-image: url('/kesh/kin-forms.png');
-}
-.kinBands {
-  background-image: url('/kesh/kin-bands.png');
+.retryArt {
+  position: absolute;
+  left: 6%;
+  bottom: 16%;
+  padding: 5px 9px;
+  z-index: 6;
+  background: #151b30;
+  color: #ffe1a3;
+  border: 1px solid #dcac66;
+  border-radius: 8px;
 }

@@ -17,6 +17,8 @@ try {
     const { prepareAtlas } = await import('/tin-shield/src/watch/rig.ts')
     const { forms, styleOf, makeIdle, classes, abilities } = await import('/tin-shield/src/watch/idle.ts')
     const atlas = await prepareAtlas()
+    const { loadForm } = await import('/tin-shield/src/watch/animation/formation.ts')
+    await Promise.all([1, 3, 11].map(loadForm))
     const template = document.querySelector('.window').cloneNode(true)
     template.querySelector('.actor').replaceChildren()
     template.querySelectorAll('.spark,.hit,.hurt,.healing').forEach((e) => e.remove())
