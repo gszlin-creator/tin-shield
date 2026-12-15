@@ -2,7 +2,7 @@ import { shrine, collection } from './shrine'
 import { clans, clanOf, display, found, treasures, sockets } from './hoard'
 import './hoard.css'
 import { hearths, roomOf } from './animation/hearth'
-import { web, bindWeb, selectNode } from './web'
+import { web, paths, bindWeb, selectNode } from './web'
 import {
   capacity,
   expand,
@@ -98,6 +98,7 @@ try {
 } catch {
   saving = false
 }
+const usePaths = matchMedia('(max-width: 850px), (pointer: coarse)')
 const tabs = ['Adventure', 'Hero', 'Den', 'Hoard', 'Guild']
 let tab = 0,
   slot = 0,
@@ -490,10 +491,12 @@ function classMenu() {
     locked = !atHome(s)
   const sub =
     '<div class="heroTabs">' +
-    ['Web', 'Skills', 'Bloodline'].map((n, k) => pill('hero' + k, n, page === k)).join('') +
+    [usePaths.matches ? 'Paths' : 'Web', 'Skills', 'Bloodline']
+      .map((n, k) => pill('hero' + k, n, page === k))
+      .join('') +
     '</div>'
   const body = forms[i.body]
-  if (page === 0) return sub + web(i, badge, locked)
+  if (page === 0) return sub + (usePaths.matches ? paths : web)(i, badge, locked)
   if (page === 2)
     return (
       sub +
@@ -1341,7 +1344,8 @@ app.addEventListener('click', (ev) => {
   }
   if (id.startsWith('find')) app.querySelector('section .trophy')?.scrollIntoView({ block: 'nearest' })
   if (id.startsWith('node-') || id.startsWith('jump-')) {
-    app.querySelector('.nodeHead')?.scrollIntoView({ block: 'nearest' })
+    if (usePaths.matches) window.scrollTo(0, 0)
+    else app.querySelector('.nodeHead')?.scrollIntoView({ block: 'nearest' })
   }
   if ((ev as MouseEvent).detail === 0) {
     const focus =
@@ -1351,6 +1355,9 @@ app.addEventListener('click', (ev) => {
   }
 })
 render()
+usePaths.addEventListener('change', () => {
+  if (tab === 1 && page === 0) render()
+})
 matchMedia('(min-width:851px)').addEventListener('change', () => {
   if (tab === 3 && tool < 0) render()
 })

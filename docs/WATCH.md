@@ -39,7 +39,9 @@ Boss repeat rewards fall to 35%. Level gains taper above the local training rang
 
 The goblin at the centre can join the guild or follow four distinct traditions. The Kin share a watch, the Hobs grow into the gate crews, the Wild adapt to the Gardens and the Crown rally volunteers. An entire formation takes one slot, shares one health pool and resolves one combat beat.
 
-Use the full play area for the web. Keep five branch shortcuts above the map and a named parent link in the inspector. Clicking a shortcut centres the branch at reading scale. Use stepped connectors, hard pixel corners and warm gold for the selected route. Preserve proper text and button labels at interface resolution. Centre returns to Goblin. The current identity button jumps to the equipped node. Pan by dragging, pressing an arrow button or using the keyboard. Inspecting a node never changes the active build. A dashed route is locked. Follow named links in the detail panel for an alternative to panning. The simulation continues while browsing. Place details below the web on phones and beside it on desktop.
+On screens up to 850 CSS pixels wide and devices with a coarse primary pointer, Hero opens Paths. Show Guild, Kin, Hobs, Wild and Crown as five illustrated rows with their progression and unlock status. A separate Resonances list pairs both required masteries. Each detail links to its related paths, the active build and All paths. Browsing never spends XP or changes the active build. Use the same progression data, actions and unlock checks on every screen.
+
+On larger screens with a fine pointer, use the full play area for the web. Keep five branch shortcuts above the map and a named parent link in the inspector. Clicking a shortcut centres the branch at reading scale. Use stepped connectors, hard pixel corners and warm gold for the selected route. Preserve proper text and button labels at interface resolution. Centre returns to Goblin. The current identity button jumps to the equipped node. Pan by dragging, pressing an arrow button or using the keyboard. Inspecting a node never changes the active build. A dashed route is locked. Follow named links in the detail panel for an alternative to panning. The simulation continues while browsing. Place details below the web on phones and beside it on desktop.
 
 ### Adventurer
 
@@ -166,11 +168,11 @@ The projectile and spell layer in `src/watch/animation/channel.ts` uses the live
 
 ### Touch and scrolling
 
-Keep the bottom bar stationary and preserve the reader’s position across combat updates and Den room selections. Let the simulation and saving continue through touches and momentum scrolling. Defer automatic changes to controls until the gesture settles. On Goblindom, vertical swipes scroll the page, horizontal swipes pan the web, and the arrow controls move in both axes. Keep pinch zoom available. Use brightness for press feedback so buttons stay under the finger.
+Keep the bottom bar stationary and preserve the reader’s position across combat updates and Den room selections. Let the simulation and saving continue through touches and momentum scrolling. Defer automatic changes to controls until the gesture settles. Lock horizontal page movement on mobile. Paths uses vertical scrolling and taps only. Keep pinch zoom available. Use brightness for press feedback so buttons stay under the finger.
 
 ### Verification
 
-Every change goes through `npm run playtest` before publishing. It includes Chromium touch gestures at 320, 390 and 430 CSS pixels. Check page scrolling over the web, sideways panning, a Den tap held through a simulation tick, long menus, fixed navigation and every tab’s width. Extend `scripts/playtest-touch.mjs` for new gesture surfaces.
+Every change goes through `npm run playtest` before publishing. It includes Chromium touch gestures at 320, 390 and 430 CSS pixels. Check diagonal swipes on Paths, horizontal lock on every tab, evolution and Resonance navigation, a Den tap held through a simulation tick, long menus, fixed navigation and every tab’s width. Extend `scripts/playtest-touch.mjs` for new gesture surfaces.
 
 Run `node scripts/playtest-hearths.mjs` after building to check all eight loops and Shrine swaps. Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 actions, the walking transition, class effect layer and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools in Hoard and outfits in Bloodline.
 

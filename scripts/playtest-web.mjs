@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { resolve } from 'node:path'
 const b = await chromium.launch({ executablePath: process.env.PLAYTEST_CHROME || undefined })
 try {
-  const p = await b.newPage({ viewport: { width: 390, height: 844 }, offline: true })
+  const p = await b.newPage({ viewport: { width: 1200, height: 844 }, offline: true })
   const errors = []
   p.on('pageerror', (e) => errors.push(e.message))
   const base = 'https://kesh.test/tin-shield/'
@@ -70,11 +70,13 @@ try {
     await p.reload()
     await go('tab1')
     await p.setViewportSize({ width, height: 844 })
-    await go('jump-inspect0')
+    if (width > 850) await go('jump-inspect0')
     await capture(width)
     for (const id of [3, 5]) {
-      const frame = await p.locator('.sky').boundingBox()
-      const label = await p.locator('[data-id=node-inspect' + id + '] b').boundingBox()
+      const frame = await p.locator(width > 850 ? '.sky' : '.pathList').boundingBox()
+      const label = await p
+        .locator('[data-id=' + (width > 850 ? 'node-' : 'jump-') + 'inspect' + id + '] b')
+        .boundingBox()
       assert.ok(
         label.x >= frame.x && label.x + label.width <= frame.x + frame.width,
         'Clipped root label at ' + width,
@@ -89,7 +91,7 @@ try {
       await p.waitForSelector('.worker[data-body="0"][data-job="' + j + '"] .actor canvas[data-crew]')
     }
     await go('tab1')
-    await go('branch-inspect5')
+    if (width > 850) await go('branch-inspect5')
     await capture(width + 'stack')
     await go('jump-tower')
     await go('res-tower')

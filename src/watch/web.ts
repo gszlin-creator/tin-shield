@@ -179,10 +179,10 @@ export function selectNode(i: Idle, key: string) {
   x = node.x
   y = node.y
 }
-function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
+function details(i: Idle, node: Node, nodes: Node[], locked: boolean, compact = false) {
   const { id, name, status, open } = node
   const n = Number(id.match(/\d+$/)?.[0])
-  const next = nodes.filter((v) => v.parents.includes(id))
+  const next = compact ? [] : nodes.filter((v) => v.parents.includes(id))
   const row = (a: string, b: string) => '<p><b>' + a + '</b> · ' + b + '</p>'
   const skill = btn('hero1', 'Manage skills →')
   const r = resonances.find((v) => v.id === id)
@@ -261,7 +261,7 @@ function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
           ? '<small>Reach ' +
             c.name +
             ' Lv 5 and clear floor 2.</small>' +
-            link('class' + a, 'View ' + c.name)
+            (isArt ? link('class' + a, 'View ' + c.name) : '')
           : active && i.paths[a] === k
             ? skill
             : action('advance' + n, 'Train as ' + c.paths[k])) +
@@ -279,7 +279,10 @@ function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
     '</small></div></div>' +
     (locked ? '<small>Finish the rescue to switch.</small>' : '') +
     text +
-    (node.parents.length && !id.startsWith('spec') && !id.startsWith('art')
+    (node.parents.length &&
+    (!compact || id.startsWith('class')) &&
+    !id.startsWith('spec') &&
+    !id.startsWith('art')
       ? '<div class="parentLink">' +
         link(node.parents[0], '← ' + nodes.find((v) => v.id === node.parents[0])!.name) +
         '</div>'
@@ -291,6 +294,106 @@ function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
     '</article>'
   )
 }
+// Read the same unlocks and actions as the desktop map, one branch at a time.
+export function paths(i: Idle, badge: (n: number) => string, locked: boolean) {
+  const nodes = layout(i, badge)
+  const get = (id: string) => nodes.find((v) => v.id === id)!
+  const current = currentNode(i)
+  const root = focus === 'inspect0'
+  const row = (v: Node, name = v.name, desc = v.status, state = v.open ? 'Ready' : 'Locked') => {
+    const selected = !root && focus === v.id
+    const equipped = !root && (current === v.id || activeResonance(i)?.id === v.id)
+    return `<button class="pathRow" data-id="jump-${v.id}" style="--path:${v.color}" ${selected ? 'aria-current="step"' : ''}>
+      <span>${v.icon}</span><span><b>${name}</b><small>${desc}</small></span>
+      <strong>${equipped ? 'Active' : selected ? 'Viewing' : state}</strong></button>`
+  }
+  const resonanceRow = (r: (typeof resonances)[number]) =>
+    row(
+      get(r.id),
+      r.name,
+      forms[r.primary].name + ' + ' + get(r.secondary).name,
+      activeResonance(i)?.id === r.id ? 'Active' : get(r.id).open ? 'Ready' : 'Locked',
+    )
+  const heading = (text: string) => '<b class="pathTitle">' + text + '</b>'
+  const title =
+    '<div class="webTitle">' +
+    (root ? '<b>Goblindom</b>' : link('inspect0', '← All paths')) +
+    link('current', '◎ ' + identity(i)) +
+    '</div>'
+  if (root) {
+    const guild = row(
+      { ...get('adventure'), icon: portrait(0) },
+      'Guild',
+      classes.map((c) => c.name).join(' · '),
+      i.body ? 'Open' : 'Active',
+    )
+    const families = branches
+      .map((b) => {
+        const steps = b.ids.map((id) => get('inspect' + id))
+        const count = steps.filter((v) => v.open).length
+        return row(
+          steps[0],
+          b.name,
+          steps.map((v) => v.name).join(' → '),
+          b.ids.includes(i.body)
+            ? 'Active'
+            : count
+              ? count + '/' + steps.length + ' open'
+              : 'Floor ' + forms[b.ids[0]].floor,
+        )
+      })
+      .join('')
+    return (
+      title +
+      '<div class="pathList">' +
+      guild +
+      families +
+      heading('Resonances') +
+      '<small>Train both paths to unlock a shared perk.</small>' +
+      resonances.map(resonanceRow).join('') +
+      heading('First steps') +
+      '<small>' +
+      lore[0] +
+      '</small></div>'
+    )
+  }
+  const node = get(focus)
+  const branch = branches.find((b) => b.ids.some((id) => focus === 'inspect' + id))
+  let list = ''
+  if (branch) {
+    list =
+      heading(branch.name + ' · Evolutions') +
+      branch.ids
+        .map((id) => {
+          const v = get('inspect' + id)
+          return row(
+            v,
+            v.name,
+            v.open ? 'Mastery Lv ' + rank(i.bodyXP[id]) : 'Clear floor ' + forms[id].floor,
+          )
+        })
+        .join('')
+  } else {
+    const children = nodes.filter((v) => v.parents.includes(focus))
+    if (children.length)
+      list =
+        heading(
+          focus === 'adventure'
+            ? 'Classes'
+            : focus.startsWith('class')
+              ? 'Specialisations'
+              : 'Signature skill',
+        ) + children.map((v) => row(v)).join('')
+  }
+  const related = resonances.filter(
+    (r) => ('inspect' + r.primary === focus || r.secondary === focus) && r.id !== returning,
+  )
+  if (related.length) list += heading('Resonances') + related.map(resonanceRow).join('')
+  return (
+    title + details(i, node, nodes, locked, true) + (list ? '<div class="pathList">' + list + '</div>' : '')
+  )
+}
+
 const transform = () => 'translate(' + -x * scale + 'px,' + -y * scale + 'px) scale(' + scale + ')'
 export function web(i: Idle, badge: (n: number) => string, locked: boolean) {
   const nodes = layout(i, badge),

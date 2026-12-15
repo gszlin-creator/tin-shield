@@ -55,6 +55,10 @@ try {
   await actor.waitFor()
   const baseSprite = await snapshot()
   await go('tab1')
+  // Paths only requests specialist portraits when their class is opened.
+  await go('jump-current')
+  await p.waitForSelector('[data-id=jump-spec0]')
+  await go('jump-inspect0')
   await go('jump-inspect5')
   await go('body5')
   await go('tab0')

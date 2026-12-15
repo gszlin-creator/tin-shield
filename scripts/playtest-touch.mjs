@@ -44,18 +44,55 @@ try {
         .first()
         .tap()
     const scroll = () => p.evaluate(() => scrollY)
-    const transform = () => p.locator('.cosmos').evaluate((el) => el.style.transform)
+    const locked = async () => {
+      assert.ok(
+        await p.evaluate(
+          () =>
+            scrollX === 0 &&
+            document.documentElement.scrollWidth <= innerWidth &&
+            [...document.querySelectorAll('main button,nav button,header button')].every((el) => {
+              const rect = el.getBoundingClientRect()
+              return rect.width === 0 || (rect.left >= -1 && rect.right <= innerWidth + 1)
+            }),
+        ),
+        'A control escaped the screen at ' + width,
+      )
+    }
     await tap('tab1')
-    const sky = await p.locator('.sky').boundingBox()
-    const y = Math.min(height - 95, sky.y + sky.height - 35)
-    const initial = await transform()
-    await swipe(width / 2, y, 6, -125)
-    assert.ok((await scroll()) > 50, 'Vertical swipe over the web must scroll the page')
-    assert.equal(await transform(), initial)
-    const before = await scroll()
-    await swipe(width * 0.7, y - before, -90, 6)
-    assert.notEqual(await transform(), initial)
-    assert.equal(await scroll(), before)
+    assert.equal(await p.locator('.sky').count(), 0)
+    assert.equal(await p.locator('.pathList .pathRow').count(), 10)
+    const shot = async (name) => {
+      if (process.env.PATH_SHOTS)
+        await p.screenshot({ path: '/tmp/paths' + width + name + '.png', fullPage: true })
+    }
+    await shot('home')
+    await locked()
+    const y = height * 0.58
+    const card = p.locator('[data-id=jump-inspect5]')
+    const start = await card.boundingBox()
+    await swipe(width * 0.76, y, -width * 0.56, 4)
+    assert.deepEqual(await card.boundingBox(), start)
+    await locked()
+    await swipe(width * 0.65, y, -32, -150)
+    assert.ok((await scroll()) > 50, 'Diagonal swipe should scroll Paths vertically')
+    await locked()
+    await tap('jump-inspect5')
+    assert.match(await p.locator('.nodeInfo').innerText(), /Clear floor 2/)
+    await shot('kin')
+    await tap('jump-inspect7')
+    await locked()
+    await tap('jump-coven')
+    await shot('coven')
+    await tap('jump-class2')
+    await tap('jump-coven')
+    await locked()
+    await tap('jump-inspect0')
+    await tap('jump-adventure')
+    await tap('jump-class0')
+    await tap('jump-spec1')
+    await tap('jump-art1')
+    await locked()
+    await tap('jump-inspect0')
     await tap('tab2')
     await tap('select0')
     const room = p.locator('[data-id=select1]')
@@ -89,6 +126,9 @@ try {
         await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         'Overflow in tab ' + n,
       )
+      assert.equal(await scroll(), 0)
+      await swipe(width * 0.7, height * 0.44, -width * 0.48, 3)
+      await locked()
       assert.equal(await scroll(), 0)
     }
     // Freeze the Cellar King just before his first signature attack.
