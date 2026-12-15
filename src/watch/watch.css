@@ -527,12 +527,7 @@ li {
     line-height: 1.45;
   }
   nav {
-    margin-top: 12px;
     padding: 4px;
-    gap: 3px;
-    position: sticky;
-    bottom: 4px;
-    z-index: 3;
   }
   nav button {
     font-size: 0.92rem;
@@ -641,10 +636,6 @@ li {
   .rack,
   .link {
     scroll-margin-bottom: 80px;
-  }
-  nav {
-    position: relative;
-    bottom: auto;
   }
 }
 

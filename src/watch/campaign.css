@@ -216,8 +216,6 @@ section .result {
   }
   .stage {
     align-self: start;
-    position: sticky;
-    top: 0;
   }
   .window {
     flex: none;
@@ -225,6 +223,13 @@ section .result {
   }
   main {
     overflow: clip;
+  }
+}
+/* On wide touch screens both columns scroll together under the dock. */
+@media (min-width: 851px) and (not (pointer: coarse)) {
+  .stage {
+    position: sticky;
+    top: 0;
   }
   section {
     max-height: min(69vh, 710px);

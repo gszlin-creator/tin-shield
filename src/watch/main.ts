@@ -98,7 +98,7 @@ try {
 } catch {
   saving = false
 }
-const usePaths = matchMedia('(max-width: 850px), (pointer: coarse)')
+const touchLayout = matchMedia('(max-width: 850px), (pointer: coarse)')
 const tabs = ['Adventure', 'Hero', 'Den', 'Hoard', 'Guild']
 let tab = 0,
   slot = 0,
@@ -491,12 +491,12 @@ function classMenu() {
     locked = !atHome(s)
   const sub =
     '<div class="heroTabs">' +
-    [usePaths.matches ? 'Paths' : 'Web', 'Skills', 'Bloodline']
+    [touchLayout.matches ? 'Paths' : 'Web', 'Skills', 'Bloodline']
       .map((n, k) => pill('hero' + k, n, page === k))
       .join('') +
     '</div>'
   const body = forms[i.body]
-  if (page === 0) return sub + (usePaths.matches ? paths : web)(i, badge, locked)
+  if (page === 0) return sub + (touchLayout.matches ? paths : web)(i, badge, locked)
   if (page === 2)
     return (
       sub +
@@ -1012,9 +1012,7 @@ function render(effect = '', auto = false, healed = 0) {
   const scroll = menu.scrollTop
   // A new loot banner or wrapped combat line can move the whole menu.
   const menuTop =
-    auto && window.scrollY > 0 && matchMedia('(max-width:850px)').matches
-      ? menu.getBoundingClientRect().top
-      : undefined
+    auto && window.scrollY > 0 && touchLayout.matches ? menu.getBoundingClientRect().top : undefined
   const old = auto ? (document.activeElement as HTMLElement)?.dataset.id : undefined
   const notice = !saving ? 'Progress cannot be saved here.' : message
   const backdrop =
@@ -1334,7 +1332,7 @@ app.addEventListener('click', (ev) => {
     app.querySelector('section')!.scrollTop = 0
   }
   if (
-    ((id.startsWith('select') || id === 'hearth') && matchMedia('(min-width:851px)').matches) ||
+    ((id.startsWith('select') || id === 'hearth') && !touchLayout.matches) ||
     id === 'returntrade' ||
     id.startsWith('stock') ||
     id === 'materials'
@@ -1344,7 +1342,7 @@ app.addEventListener('click', (ev) => {
   }
   if (id.startsWith('find')) app.querySelector('section .trophy')?.scrollIntoView({ block: 'nearest' })
   if (id.startsWith('node-') || id.startsWith('jump-')) {
-    if (usePaths.matches) window.scrollTo(0, 0)
+    if (touchLayout.matches) window.scrollTo(0, 0)
     else app.querySelector('.nodeHead')?.scrollIntoView({ block: 'nearest' })
   }
   if ((ev as MouseEvent).detail === 0) {
@@ -1355,7 +1353,7 @@ app.addEventListener('click', (ev) => {
   }
 })
 render()
-usePaths.addEventListener('change', () => {
+touchLayout.addEventListener('change', () => {
   if (tab === 1 && page === 0) render()
 })
 matchMedia('(min-width:851px)').addEventListener('change', () => {

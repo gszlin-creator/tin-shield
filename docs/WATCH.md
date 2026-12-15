@@ -168,11 +168,11 @@ The projectile and spell layer in `src/watch/animation/channel.ts` uses the live
 
 ### Touch and scrolling
 
-Keep the bottom bar stationary and preserve the reader’s position across combat updates and Den room selections. Let the simulation and saving continue through touches and momentum scrolling. Defer automatic changes to controls until the gesture settles. Lock horizontal page movement on mobile. Paths uses vertical scrolling and taps only. Keep pinch zoom available. Use brightness for press feedback so buttons stay under the finger.
+On touch screens, keep the bottom bar fixed inside the viewport safe area at every width. Above 850 CSS pixels both columns share one page scroll. Only desktop uses an independently scrolling menu. Preserve the reader’s position across combat updates and Den room selections. Let the simulation and saving continue through touches and momentum scrolling. Defer automatic changes to controls until the gesture settles. Lock horizontal page movement on mobile. Paths uses vertical scrolling and taps only. Keep pinch zoom available. Use brightness for press feedback so buttons stay under the finger.
 
 ### Verification
 
-Every change goes through `npm run playtest` before publishing. It includes Chromium touch gestures at 320, 390 and 430 CSS pixels. Check diagonal swipes on Paths, horizontal lock on every tab, evolution and Resonance navigation, a Den tap held through a simulation tick, long menus, fixed navigation and every tab’s width. Extend `scripts/playtest-touch.mjs` for new gesture surfaces.
+Every change goes through `npm run playtest` before publishing. It includes Chromium touch gestures at 320, 390 and 430 CSS pixels, plus rotation and resizing through 844, 932 and 1114 pixels. Check diagonal swipes on Paths, horizontal lock on every tab, evolution and Resonance navigation, a Den tap held through a simulation tick, long menus, fixed navigation and every tab’s width. Extend `scripts/playtest-touch.mjs` for new gesture surfaces.
 
 Run `node scripts/playtest-hearths.mjs` after building to check all eight loops and Shrine swaps. Run `npm test` and `npm run playtest`. After building, run `npm run playtest:motion` to sample all 28 actions, the walking transition, class effect layer and reduced motion. Set `PLAYTEST_CHROME` to a local Chromium executable if needed. Use `motion-study.html` on the development server to step through the three original reference loops. Review the actual panel with a small enemy and a tall boss, then switch tools in Hoard and outfits in Bloodline.
 

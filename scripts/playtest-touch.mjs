@@ -165,6 +165,61 @@ try {
     assert.equal(await p.locator('.vital-hero').getAttribute('aria-valuenow'), String(36 - Number(damage[2])))
     await tap('rotation')
     await p.getByText('Global skill queue').waitFor()
+    if (width === 390) {
+      // Rotate across the desktop breakpoint, then resize like folding and
+      // expanding a device or hiding the browser toolbar during a swipe.
+      const checkBar = async () => {
+        const { width: w, height: h } = p.viewportSize()
+        const box = await p.locator('nav').boundingBox()
+        assert.ok(
+          Math.abs(box.y + box.height - (h - 6)) < 1,
+          'Bottom bar detached at ' + w + '×' + h + ' ' + JSON.stringify(box),
+        )
+        assert.ok(Math.abs(box.x + box.width / 2 - w / 2) < 1)
+        assert.ok(
+          await p.locator('nav button').evaluateAll(
+            (buttons) =>
+              buttons.length === 5 &&
+              buttons.every((b) => {
+                const r = b.getBoundingClientRect()
+                return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+              }),
+          ),
+        )
+      }
+      await tap('tab2')
+      await tap('select0')
+      for (const [w, h] of [
+        [844, 390],
+        [932, 430],
+        [1114, 720],
+        [932, 370],
+        [390, 740],
+      ]) {
+        await p.setViewportSize({ width: w, height: h })
+        await p.waitForFunction((w) => innerWidth === w, w)
+        await p.evaluate(() => window.scrollTo(0, 0))
+        await checkBar()
+        await locked()
+        const panel = await p.locator('section').boundingBox()
+        await swipe(panel.x + panel.width / 2, h * 0.65, 0, -140)
+        assert.ok((await scroll()) > 40, 'Menu trapped the swipe at ' + w)
+        await checkBar()
+        await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        await checkBar()
+        const last = await p.locator('section').boundingBox()
+        assert.ok(
+          last.y + last.height <= (await p.locator('nav').boundingBox()).y,
+          'Menu obscured by nav at ' + w,
+        )
+      }
+      await p.setViewportSize({ width: 932, height: 430 })
+      for (const tab of [1, 3, 4, 0]) {
+        await tap('tab' + tab)
+        await checkBar()
+        assert.equal(await p.locator('nav [aria-current]').getAttribute('data-id'), 'tab' + tab)
+      }
+    }
     assert.deepEqual(errors, [])
     console.log(width, 'touch passed')
     await p.close()
