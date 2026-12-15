@@ -91,6 +91,40 @@ try {
       )
       assert.equal(await scroll(), 0)
     }
+    // Freeze the Cellar King just before his first signature attack.
+    await p.evaluate(() => {
+      const key = 'tin-shield-solo-v1'
+      const save = JSON.parse(localStorage.getItem(key))
+      Object.assign(save.idle, {
+        zone: 4,
+        front: 4,
+        hp: 122,
+        job: 0,
+        time: Date.now(),
+        turn: 2,
+        guard: false,
+        charge: 0,
+        life: 36,
+      })
+      sessionStorage.boss = JSON.stringify(save)
+    })
+    await p.addInitScript(() => localStorage.setItem('tin-shield-solo-v1', sessionStorage.boss))
+    await p.reload()
+    await p.evaluate(() => document.fonts.ready)
+    const intent = p.locator('.intent')
+    assert.match(await intent.innerText(), /Royal crush/)
+    const damage = (await intent.innerText()).match(/(\d+) damage → (\d+) braced/)
+    assert.ok(damage && Number(damage[1]) > Number(damage[2]))
+    const lane = await p.locator('.window').boundingBox()
+    if (process.env.BRACE_SHOTS) await p.screenshot({ path: '/tmp/brace' + width + '.png', fullPage: true })
+    await tap('brace')
+    assert.equal(await p.locator('[data-id=brace]').isDisabled(), true)
+    assert.deepEqual(await p.locator('.window').boundingBox(), lane)
+    await p.clock.setFixedTime(new Date(107000))
+    await p.waitForSelector('[data-id=brace]:enabled')
+    assert.equal(await p.locator('.vital-hero').getAttribute('aria-valuenow'), String(36 - Number(damage[2])))
+    await tap('rotation')
+    await p.getByText('Global skill queue').waitFor()
     assert.deepEqual(errors, [])
     console.log(width, 'touch passed')
     await p.close()

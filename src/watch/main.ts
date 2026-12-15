@@ -66,12 +66,12 @@ import {
   startOrder,
   stock,
   supply,
-  threat,
   traits,
   travel,
   unlockedZone,
   yieldCount,
   floor,
+  forecast,
   cap,
 } from './idle'
 import './idle.css'
@@ -250,9 +250,34 @@ function healthBar(side: 'hero' | 'foe', name: string, value: number, maximum: n
   </div>`
 }
 
+function combatIntent() {
+  const move = forecast(i)
+  const safe = i.rest || move.finishing || !move.damage
+  const urgent = move.heavy && !safe && !i.guard
+  const label = i.rest ? 'Recovering' : move.finishing ? 'Finishing blow' : move.label
+  const detail = i.rest
+    ? 'Combat paused'
+    : move.finishing
+      ? 'No counterattack'
+      : !move.damage
+        ? 'Evade · 0 damage'
+        : i.guard
+          ? 'Braced · ' + move.damage + ' damage'
+          : move.damage +
+            ' damage' +
+            (urgent ? ' → ' + forecast({ ...i, guard: true }).damage + ' braced' : '')
+  return `<div class="intent ${urgent ? 'danger' : i.guard ? 'guarded' : ''}">
+    <button data-id="brace" aria-pressed="${i.guard}" ${i.guard || i.rest ? 'disabled' : ''}>
+      ${i.guard ? 'Braced ✓' : urgent ? 'Brace now' : 'Brace'}
+      <small>${i.guard ? 'Next hit' : urgent && move.impact && !i.ward ? 'Stop burst' : 'Block 15'}</small>
+    </button>
+    <div><b>${safe ? '' : urgent ? '! Enemy · ' : 'Enemy · '}${label}</b><small>${detail}</small></div>
+  </div>`
+}
+
 function battleHealth(quest: boolean) {
   const foe = foes[s.enemy]
-  return `<div class="battleHealth">
+  return `${!quest && tab === 0 ? combatIntent() : ''}<div class="battleHealth">
   ${healthBar('hero', identity(i), quest ? s.hp : i.life, quest ? storyHealth() : maxLife(i))}
   <span class="hpMark" aria-hidden="true">HP</span>
   ${healthBar('foe', quest ? foe.name : routes[i.zone].enemy, quest ? s.life : i.hp, quest ? foe.hp : cap(i))}
@@ -875,7 +900,7 @@ function dashboard() {
       pill('auto', 'Advance after clear · ' + (i.auto ? 'On' : 'Off') + line('Stops before bosses'), i.auto) +
       line(
         [
-          'Listen for a second lamp.',
+          'Brace on turn three. Watch for the mimic’s snap and the King’s crush.',
           'Break heavy armour with bursts.',
           'Brace on turn three to stop tide healing.',
           'Silence drains a charge unless protected.',
@@ -886,7 +911,6 @@ function dashboard() {
     )
   const r = routes[i.zone],
     a = skill(i),
-    m = threat(i),
     next = i.progress[i.zone] >= r.goal && i.zone + 1 < routes.length
   return (
     '<div class="spread"><div>' +
@@ -896,7 +920,7 @@ function dashboard() {
     '</div>' +
     (!i.front ? info(premise) : '') +
     (i.job !== 0 ? action('Resume combat', r.name + ' · ' + identity(i), 'resume', true) : '') +
-    '<div class="skill">' +
+    '<button class="skill" data-id="rotation"><span class="editQueue">Skills →</span>' +
     badge(styleOf(i)) +
     '<b>' +
     a.name +
@@ -920,13 +944,7 @@ function dashboard() {
     Array.from({ length: a.interval }, (_, k) => '<i class="' + (k < i.charge ? 'on' : '') + '"></i>').join(
       '',
     ) +
-    '</div></div>' +
-    (i.job === 0
-      ? group([
-          pill('brace', i.guard ? 'Braced' : 'Brace' + line('Block 15'), i.guard, !!i.rest || i.guard),
-          pill('rotation', m.label + line(m.power + ' raw · Skills →'), m.heavy),
-        ])
-      : '') +
+    '</div></button>' +
     (next
       ? action(
           (routes[i.zone + 1].boss ? 'Challenge ' : 'Travel to ') + routes[i.zone + 1].name,
@@ -1157,7 +1175,6 @@ app.addEventListener('click', (ev) => {
   else if (id === 'next') region++
   else if (id === 'rotation') {
     page = 1
-
     tab = 1
     selected = i.active
   } else if (id.startsWith('hero')) page = n
@@ -1279,7 +1296,7 @@ app.addEventListener('click', (ev) => {
       i.last = 'Choose a Den room or resume combat.'
     }
     if (id === 'auto') i.auto = !i.auto
-    if (id === 'brace') i.guard = true
+    if (id === 'brace' && i.job === 0 && !i.rest) i.guard = true
     if (id.startsWith('hunt') && n <= unlockedZone(i) && !found(i, n)) {
       i.hunt = n
       travel(i, n)

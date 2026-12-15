@@ -25,6 +25,12 @@ Keep the 20 floors in campaign order. The map groups them into six chapters for 
 
 The floor names and notes come from `src/data/dungeon.ts`. Pick one enemy from the original wave roster in `src/data/monsters.ts` for each solo fight. The campaign tests check those pairings. Use the cellar, gate and chapel strips in depths.webp, then the greenhouse, pools and root wheel in gardens.webp. Keep profession backdrops for work. Atlas cells 13–15 are combat effects. The left health bar names the active identity and the right names the opponent.
 
+### Enemy intent and Brace
+
+Adventure shows the enemy’s next attack above its health bar. Resolve the next beat on a copy of the save to preview damage after armour, wards, skill blocks and evasion. A finishing blow prevents retaliation. Keep Brace beside the forecast and show the projected damage with and without it on heavy attacks. The live skill bar opens the active branch’s queue.
+
+Every third enemy turn is heavy. From the mimic on floor four, the first heavy attack of each attempt has a named burst until the first win on that floor. The extra damage bypasses armour and scales by chapter from 6 to 11 for monsters and 8 to 18 for bosses. Brace blocks 15 on the next exchange and cancels this burst. Wards and evasion also counter it. Recurring surges retain their usual elemental rules. Cleared routes and offline play follow the same combat rules as live play.
+
 Version 3 maps existing saves by chapter. Players who cleared the former second stage retain the equivalent Drowned Stacks clear and the added early floors. Partial progress goes toward the Slime Vaults and Smuggler Traps. Reward claims, class choices, work orders and inventory stay intact.
 
 Boss repeat rewards fall to 35%. Level gains taper above the local training range and gold falls with repeat clears. A level 1 Warden left on Wet stairs should reach about level 10 in eight hours. Profession stock starts at 500 of each item and capacity rises by 500 per tool rank. Older inventories are kept, including stock that exceeds new caps.

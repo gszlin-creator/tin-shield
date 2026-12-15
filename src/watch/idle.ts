@@ -485,7 +485,20 @@ export function threat(i: Idle) {
   const r = routes[i.zone],
     heavy = i.turn % 3 === 2
   const base = 2 + Math.floor(r.difficulty * 1.05) + (r.boss && r.region > 0 ? 2 : 0)
-  return { heavy, power: base * (heavy ? 2 : 1), label: heavy ? r.element + ' surge' : 'Strike' }
+  // The opening surge tests a new encounter once. Cleared patrols keep
+  // their normal idle damage curve, including recurring elemental surges.
+  const signature = i.turn === 2 && i.progress[i.zone] === 0 ? r.signature : ''
+  const impact = signature ? (r.boss ? 8 + 2 * r.region : 6 + r.region) : 0
+  const label = signature || (heavy ? (r.region ? r.element + ' surge' : 'Heavy strike') : 'Strike')
+  return { heavy, power: base * (heavy ? 2 : 1), label, impact }
+}
+
+// Resolve a copy so the warning includes skill timing, evasion, armour,
+// killing blows and wards exactly as the next live or offline beat will.
+export function forecast(i: Idle) {
+  const next = structuredClone(i)
+  tick(next)
+  return { ...threat(i), damage: next.incoming, finishing: next.damage >= i.hp }
 }
 function resetFight(i: Idle) {
   i.turn = 0
@@ -684,13 +697,14 @@ function tick(i: Idle) {
       ? 0
       : Math.max(1, move.power - block) + (move.heavy && r.region >= 3 && !i.ward ? 4 : 0)
     if (!dodge && move.heavy && !i.ward) {
+      if (!i.guard) i.incoming += move.impact
       if (r.element === 'Silence') i.charge = Math.max(0, i.charge - 1)
       else if (r.element === 'Scorch') i.incoming += Math.floor(armour(i) / 2)
       else if (r.element === 'Tide' && !i.guard) i.hp = Math.min(cap(i), i.hp + 4)
     }
     i.life -= i.incoming
     if (path(i, 0, 0)) i.hp -= 3
-    i.last += dodge ? ' · Evaded' : ' · −' + i.incoming + ' HP'
+    i.last += dodge ? ' · Evaded' : (i.guard ? ' · Braced' : '') + ' · −' + i.incoming + ' HP'
     i.turn++
     i.guard = false
     if (i.life <= 0) {

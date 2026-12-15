@@ -5,6 +5,8 @@ import { opponent } from './campaign'
 import { it, expect } from 'vitest'
 import {
   makeIdle,
+  forecast,
+  hit,
   castQueue,
   moveCast,
   toggleFormSkill,
@@ -448,4 +450,52 @@ it('gives every branch a complete shrine and applies the two and three match bea
     display(i, i.shrine[0])
     expect(matching(i)).toBe(2)
   }
+})
+
+it.each([3, 4, 7, 10, 13, 16, 19])(
+  'previews the first signature on floor index %i without spending the beat',
+  (zone) => {
+    const i = makeIdle(0)
+    i.front = zone
+    travel(i, zone)
+    i.turn = 2
+    const before = structuredClone(i)
+    const move = forecast(i)
+    expect(i).toEqual(before)
+    expect(move.label).toBe(routes[zone].signature)
+    expect(move.impact).toBeGreaterThan(0)
+    const defended = { ...i, guard: true }
+    const preview = forecast(defended)
+    expect(move.damage - preview.damage).toBeGreaterThanOrEqual(move.impact)
+    settle(defended, period)
+    expect(defended.incoming).toBe(preview.damage)
+    expect(defended.guard).toBe(false)
+    expect(forecast({ ...i, turn: 5 }).impact).toBe(0)
+    i.progress[zone] = 1
+    expect(forecast(i).impact).toBe(0)
+  },
+)
+it('lets a timed brace save a goblin from Royal crush and respects other counters', () => {
+  const i = makeIdle(0)
+  i.front = 4
+  travel(i, 4)
+  i.turn = 2
+  i.life = 10
+  const braced = structuredClone(i)
+  braced.guard = true
+  expect(forecast({ ...i, hp: 1 })).toMatchObject({ finishing: true, damage: 0 })
+  expect(forecast({ ...i, ward: 1 }).damage).toBeLessThan(i.life)
+  expect(forecast({ ...i, active: 1, paths: [-1, 0, -1] }).damage).toBe(0)
+  settle(i, period)
+  settle(braced, period)
+  expect(i.rest).toBe(4)
+  expect(braced.life).toBe(9)
+})
+it('shows the incoming hit when Bulwark wins by retaliation', () => {
+  const i = makeIdle(0)
+  i.paths[0] = 0
+  i.hp = hit(i) + 1
+  expect(forecast(i)).toMatchObject({ finishing: false, damage: 1 })
+  settle(i, period)
+  expect(i.wins).toBe(1)
 })

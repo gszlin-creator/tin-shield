@@ -619,3 +619,72 @@ section .result {
   border: 1px solid #dcac66;
   border-radius: 8px;
 }
+
+/* Keep the warning and its response together above the combat lane. */
+.intent {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #10192b;
+  text-align: right;
+  border-bottom: 1px solid #384962;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.18;
+}
+.intent button {
+  width: 105px;
+  border: 2px solid #947448;
+  background: linear-gradient(#364866, #172238);
+  box-shadow: inset 0 -4px #0d1422;
+  color: #ffe1a0;
+  font: 700 18px var(--pixel);
+}
+.intent small {
+  font: 800 14px var(--body);
+}
+.intent button small {
+  font-size: 13px;
+}
+.intent.danger {
+  background: linear-gradient(90deg, #311c28, #562733);
+  border-color: #de8353;
+  color: #ffda86;
+}
+.intent.danger button {
+  background: linear-gradient(#ffe39b, #ee9d49);
+  border-color: #ffda85;
+  box-shadow: inset 0 -4px #ae542f;
+}
+.intent.danger button, .intent.danger button small {
+  color: #342030;
+}
+.intent.guarded button {
+  color: #93ffe2;
+  background: #173f44;
+  border-color: #61ceb6;
+}
+button.skill {
+  text-align: left;
+  width: 100%;
+}
+.editQueue {
+  float: right;
+  font-size: 14px;
+  color: var(--mint);
+  margin-left: 6px;
+}
+@container (max-width:360px) {
+  .intent {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .intent button {
+    width: 90px;
+    font-size: 16px;
+  }
+  .intent small {
+    font-size: 13px;
+  }
+}
