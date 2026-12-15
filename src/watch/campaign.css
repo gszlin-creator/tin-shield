@@ -608,3 +608,9 @@ section .result {
   color: #abffea;
   background: #183a42;
 }
+.kinForms {
+  background-image: url('/kesh/kin-forms.png');
+}
+.kinBands {
+  background-image: url('/kesh/kin-bands.png');
+}

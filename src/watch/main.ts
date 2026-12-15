@@ -1,3 +1,4 @@
+import { loadForms, portraits } from './animation/formation'
 import '@fontsource-variable/nunito'
 import '@fontsource-variable/bitter'
 import '@fontsource/pixelify-sans/latin-700.css'
@@ -68,9 +69,11 @@ import { animatePanel } from './motion'
 import { framing, paintPanel } from './panel'
 
 const app = document.querySelector<HTMLElement>('#app')!
-const atlas = prepareAtlas().catch(() => {
-  // Keep the full painted sheet when canvas decoding is unavailable.
-})
+const atlas = Promise.all([prepareAtlas(), loadForms()])
+  .then(([img]) => img)
+  .catch(() => {
+    // Keep the full painted sheet when canvas decoding is unavailable.
+  })
 const key = 'tin-shield-solo-v1'
 let saving = true
 let s = fresh(),
@@ -1008,6 +1011,7 @@ function render(effect = '', auto = false, healed = 0) {
     cast = mission ? -1 : i.cast === formSkill ? forms[i.body].effect : i.cast,
     form = i.form
   void atlas.then((image) => {
+    if (image && panel.isConnected) portraits(image)
     if (image && panel.isConnected)
       animatePanel(
         panel,

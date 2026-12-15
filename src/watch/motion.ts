@@ -1,3 +1,4 @@
+import { drawForm } from './animation/formation'
 import { channel, inFlight } from './animation/channel'
 import { drawHero } from './animation/actor'
 import { targets, bench, surface, sample, flash, ore, scale, floor, sparks } from './animation/pixels'
@@ -253,25 +254,28 @@ export function animatePanel(
         c.clearRect(0, 0, 384, 300)
         c.save()
         c.translate(126, 276)
-        c.scale(3 * scale, 3 * scale)
-        if (body === 2) c.scale(1.18, 1.04)
-        if (body === 1) c.scale(1.05, 1.07)
-        c.translate(-260, -830)
+        const detached = !resting && !!effects && role === 1 && inFlight(f)
         if (resting) p.look = 2 * Math.sin((f * Math.PI) / 20)
-        drawHero(
-          c,
-          image,
-          resting ? 'shield' : mode,
-          f,
-          p,
-          job,
-          grade,
-          wear,
-          role,
-          !resting && !!effects && role === 1 && inFlight(f),
-          extras,
-          body,
-        )
+        if (body) {
+          c.scale(3, 3)
+          drawForm(
+            c,
+            image,
+            body,
+            p,
+            f,
+            resting ? 'idle' : work ? 'work' : walking ? 'walk' : 'fight',
+            wear,
+            extras,
+            detached,
+            job,
+            grade,
+          )
+        } else {
+          c.scale(3 * scale, 3 * scale)
+          c.translate(-260, -830)
+          drawHero(c, image, resting ? 'shield' : mode, f, p, job, grade, wear, role, detached, extras)
+        }
         c.restore()
         frame = sample(buffer, 128, 100)
         if (form) tint(frame.getContext('2d')!, form)

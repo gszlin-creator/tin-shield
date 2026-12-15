@@ -1,4 +1,4 @@
-import { drawHero } from './actor'
+import { volunteer } from './formation'
 import { ramps, skillEffect } from './effects'
 import { frames } from '../rig'
 import { scale, surface, sample } from './pixels'
@@ -38,12 +38,10 @@ export function channel(
   panel.append(layer)
   const disc = role === 1 ? shieldSprite(image, shield) : null
   const count = Number(panel.dataset.throws) || 0
-  const minion = count ? surface(54, 72) : null
+  const minion = count ? surface(60, 53) : null
   if (minion) {
     const g = minion.getContext('2d')!
-    g.scale(0.097, 0.097)
-    g.translate(0, -125)
-    drawHero(g, image, 'walk', 4)
+    volunteer(g)
   }
   const color = ramps[role][2]
   function dot(x: number, y: number, r: number, fill: string) {
@@ -88,7 +86,7 @@ export function channel(
           Math.round(rise + (high - rise) * t - 4 * t * (1 - t) * (23 + j * 11)),
         )
         ctx.rotate(Math.PI * 2 * t)
-        ctx.drawImage(minion, -9, -12, 18, 24)
+        ctx.drawImage(minion, -11, -10, 22, 20)
         ctx.restore()
       }
       if (count === 2 && age >= 4 && age < 9) star(target, high, 10 - age)
@@ -111,7 +109,7 @@ export function channel(
         const cx = x + 8 + (target - x - 8) * t
         const cy = y + (high - y) * t
         for (let n = -8; n <= 8; n++) {
-          const edge = cx - n * n / 12
+          const edge = cx - (n * n) / 12
           dot(edge, cy + n, 0, '#fff1ae')
           dot(edge - 2, cy + n, 0, color)
         }
