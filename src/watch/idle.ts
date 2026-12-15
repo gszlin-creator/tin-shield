@@ -100,7 +100,7 @@ export const forms = [
     boost: 42,
     cost: 5,
     effect: 5,
-    detail: 'Launch two goblins',
+    detail: 'Order two goblins to charge',
   },
   {
     name: 'Goblin Stack',
@@ -242,14 +242,20 @@ export const abilities = [
 ]
 export const effects = ['Strike', 'Heavy hit', 'Block 8', 'Stagger', 'Recover 8', 'Double strike']
 
-export const jobs = ['Mining', 'Woodcutting', 'Fishing', 'Smithing', 'Cooking', 'Alchemy', 'Runecrafting'].map(
-  (name, j) => ({
-    name,
-    room: ['mine', 'timber', 'pier', 'forge', 'kitchen', 'laboratory', 'runes'][j],
-    tool: ['Pick', 'Axe', 'Rod', 'Hammer', 'Pan', 'Flask', 'Chisel'][j],
-    cost: [[], [], [], [2, 1], [0, 1, 2], [0, 2, 1], [1, 0, 0, 1]][j],
-  }),
-)
+export const jobs = [
+  'Mining',
+  'Woodcutting',
+  'Fishing',
+  'Smithing',
+  'Cooking',
+  'Alchemy',
+  'Runecrafting',
+].map((name, j) => ({
+  name,
+  room: ['mine', 'timber', 'pier', 'forge', 'kitchen', 'laboratory', 'runes'][j],
+  tool: ['Pick', 'Axe', 'Rod', 'Hammer', 'Pan', 'Flask', 'Chisel'][j],
+  cost: [[], [], [], [2, 1], [0, 1, 2], [0, 2, 1], [1, 0, 0, 1]][j],
+}))
 export const goods = [
   ['Copper', 'Oak', 'Perch', 'Bronze', 'Stew', 'Tonic', 'Sigil'],
   ['Iron', 'Yew', 'Pike', 'Steel', 'Feast', 'Antidote', 'Glyph'],
@@ -279,6 +285,7 @@ export function makeIdle(now = Date.now()) {
     extras: [0, 0, 0] as Wear,
     kits: Array<{ wear: Wear; extras: Wear } | null>(3).fill(null),
     trade: zeros(7),
+    rooms: zeros(7),
     bag: zeros(28),
     gold: 0,
     wins: 0,
@@ -287,7 +294,7 @@ export function makeIdle(now = Date.now()) {
     hits: 0,
     bonus: 0,
     crafted: [false, false],
-    last: 'Your watch begins.',
+    last: 'First experiment · find paid work in Kesh.',
     damage: 0,
     progress: zeros(routes.length),
     front: 0,
@@ -384,7 +391,8 @@ export function switchKit(i: Idle, next: number) {
 }
 export const identity = (i: Idle) =>
   i.body ? forms[i.body].name : (classes[i.active].paths[i.paths[i.active]] ?? classes[i.active].name)
-export const artOf = (i: Idle) => i.body || (i.paths[i.active] < 0 ? 0 : 11 + 2 * i.active + i.paths[i.active])
+export const artOf = (i: Idle) =>
+  i.body || (i.paths[i.active] < 0 ? 0 : 11 + 2 * i.active + i.paths[i.active])
 export function implement(i: Idle) {
   const id = artOf(i)
   return id
@@ -564,11 +572,23 @@ export function startOrder(i: Idle, queue: Order[]) {
   i.tier = o.tier
   i.last = jobs[o.job].name + ' started'
 }
+export const roomNames = ['Copper Cut', 'Root Yard', 'Pool', 'Foundry', 'Kitchen', 'Still', 'Scriptorium']
+export const capacity = (i: Idle, j: number) => 500 + 500 * i.tools[j] + 250 * i.rooms[j]
+export const roomCost = (level: number) => [6, 24][level]
+export function expand(i: Idle, j: number) {
+  const cost = roomCost(i.rooms[j])
+  // Keep ingredients already committed to a recipe intact.
+  if (!cost || i.job > 0 || i.bag[0] < cost || i.bag[1] < cost) return false
+  i.bag[0] -= cost
+  i.bag[1] -= cost
+  i.rooms[j]++
+  return true
+}
 function work(i: Idle) {
   const j = i.job - 1,
     t = i.tier,
     id = stock(j, t)
-  if (!canWork(i, j) || i.bag[id] + yieldCount(i, j) > 500 + 500 * i.tools[j]) {
+  if (!canWork(i, j) || i.bag[id] + yieldCount(i, j) > capacity(i, j)) {
     i.last = canWork(i, j) ? 'Stock full · spend supplies' : 'Missing ingredients'
     i.job = -1
     i.queue = []
@@ -576,9 +596,11 @@ function work(i: Idle) {
   }
   jobs[j].cost.forEach((n, k) => (i.bag[stock(k, t)] -= n))
   const count = yieldCount(i, j)
-  i.trade[j] += 10 * (t + 1)
+  const xp = (10 + 2 * i.rooms[j]) * (t + 1)
+  i.trade[j] += xp
+  if (!i.rest) heal(i, 1)
   i.bag[id] += count
-  i.last = '+' + count + ' ' + goods[t][j] + ' · +' + 10 * (t + 1) + ' XP'
+  i.last = '+' + count + ' ' + goods[t][j] + ' · +' + xp + ' XP'
   if (i.queue.length && --i.queue[0].left <= 0) {
     i.queue.shift()
     if (i.queue.length) {
@@ -696,7 +718,9 @@ function tick(i: Idle) {
       (body === 5 ? (activeResonance(i)?.block ?? 0) : body === 8 ? 18 : body === 1 ? 12 : k === 2 ? 8 : 0) +
       (i.guard ? 15 : 0) +
       (i.ward ? 6 : 0)
-    i.incoming = dodge ? 0 : Math.max(1, move.power - block) + (move.heavy && r.region >= 3 && !i.ward ? 4 : 0)
+    i.incoming = dodge
+      ? 0
+      : Math.max(1, move.power - block) + (move.heavy && r.region >= 3 && !i.ward ? 4 : 0)
     if (!dodge && move.heavy && !i.ward) {
       if (r.element === 'Silence') i.charge = Math.max(0, i.charge - 1)
       else if (r.element === 'Scorch') i.incoming += Math.floor(armour(i) / 2)

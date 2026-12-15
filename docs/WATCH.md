@@ -1,10 +1,14 @@
-# Tin Shield · The Last Shift
+# Goblins!
 
-Tin Shield is the primary game. Guild Street remains a separate prototype and visual reference. The tin shield belongs to the starting Warden. As the goblin grows, each identity gains its own silhouette, equipment and movement.
+Goblins! is the primary game. Guild Street remains a separate prototype and visual reference. The tin shield belongs to the starting Warden. As the goblin grows, each identity gains its own silhouette, equipment and movement.
+
+## The experiment
+
+You seem to be the only goblin in your tribe who thinks ahead. You leave to find out if goblins can make a better living in Kesh. The first experiment is paid work on the last shift. The Copper Kettle gives you a foothold, the empty space underneath gives the tribe a home, and the rescue contracts give the guild a reason to trust you. Keep the humour in what goblins actually do. One scout thinks of a ladder. Two more turn up to be the ladder.
 
 ## Rhythm
 
-One activity advances every two seconds for up to eight hours away. A story choice freezes the activity. Defeat resets the opponent and spends four turns (eight seconds) recovering to full health. Trades can run during recovery. A third consecutive defeat on the same stage sends the goblin to the nearest earlier patrol, skipping bosses. Wet stairs always retries. A win or a change of stage clears the streak. Green numbers report actual HP restored, including victory healing, separately from incoming damage. The player can also choose a cleared stage on the map. Optional advance moves on at the moment a stage clears and stops before each boss.
+One activity advances every two seconds for up to eight hours away. A story choice freezes the activity. Defeat resets the opponent and spends four turns (eight seconds) recovering to full health. Den orders can run during recovery. A third consecutive defeat on the same stage sends the goblin to the nearest earlier patrol, skipping bosses. Wet stairs always retries. A win or a change of stage clears the streak. Green numbers report actual HP restored, including victory healing, separately from incoming damage. The player can also choose a cleared stage on the map. Optional advance moves on at the moment a stage clears and stops before each boss.
 
 ## The descent through Kesh
 
@@ -29,7 +33,7 @@ Boss repeat rewards fall to 35%. Level gains taper above the local training rang
 
 The goblin at the centre can join the guild or follow four distinct traditions. The Kin share a watch, the Hobs grow into the gate crews, the Wild adapt to the Gardens and the Crown rally volunteers. An entire formation takes one slot, shares one health pool and resolves one combat beat.
 
-Use the full play area for the web. Centre returns to Goblin. The current identity button jumps to the equipped node. Pan by dragging, pressing an arrow button or using the keyboard. Inspecting a node never changes the active build. A dashed route is locked. Follow named links in the detail panel for an alternative to panning. The simulation continues while browsing. Place details below the web on phones and beside it on desktop.
+Use the full play area for the web. Keep five branch shortcuts above the map and a named parent link in the inspector. Clicking a shortcut centres the branch at reading scale. Use stepped connectors, hard pixel corners and warm gold for the selected route. Preserve proper text and button labels at interface resolution. Centre returns to Goblin. The current identity button jumps to the equipped node. Pan by dragging, pressing an arrow button or using the keyboard. Inspecting a node never changes the active build. A dashed route is locked. Follow named links in the detail panel for an alternative to panning. The simulation continues while browsing. Place details below the web on phones and beside it on desktop.
 
 ### Adventurer
 
@@ -74,7 +78,22 @@ Each two-second combat beat resolves one auto or one queued skill. Autos add cha
 
 The global queue repeats in slot order across all classes. Each class remembers its own three skill choices. The optional fourth slot adds Pocket sand. Empty slots are skipped. Move a skill up with its arrow to reorder the shared slots. Editing the order resets charge and starts the sequence again. The highlighted row shows the next cast. Adventurers use their class resource. Other branches spend charge. Pausing, offline progress and reloading use the same queue. Rescue choices remain manual.
 
-## Trades, equipment and the bag
+## Den, equipment and the bag
+
+Under the Kettle has one hearth and seven working rooms. The hearth shows the current hero or formation. Every job and tool preview uses a small crew goblin with plain clothing, the room’s equipped tool and its own work loop. Visiting a room previews it. Starting a job replaces patrol or the previous order. One successful cycle grants one HP to the hero, up to the normal maximum. The four-turn defeat recovery takes precedence. The player can visit the hearth during work and resume combat when ready.
+
+| Room | Crew | Tool |
+| --- | --- | --- |
+| Copper Cut | Mining | Pick |
+| Root Yard | Woodcutting | Axe |
+| Pool | Fishing | Rod |
+| Foundry | Smithing | Hammer |
+| Kitchen | Cooking | Pan |
+| Still | Alchemy | Flask |
+| Scriptorium | Runecrafting | Chisel |
+
+The first expansion costs six Copper and six Oak. The second costs 24 of each. Use Quay materials. Finish or stop work before building so ingredients remain available for the order. Each expansion adds 250 capacity at every site and 20% of base profession XP per cycle. Each extra crate in the workshop corresponds to one expansion. Hang the room’s pennant over the hearth after the first and add a gold hem after the second.
+
 
 Each class remembers a six-slot combat kit. Goblin evolutions share a fourth kit. The first switch to an untrained class copies the current equipment. Subsequent switches restore that class’s last choices. Unlocks, socket investments and profession tools are shared. Existing saves keep their original head, coat and shield and start with neutral wraps, boots and token.
 
@@ -92,7 +111,7 @@ During an order the Now strip shows the active profession, tool and remaining cy
 
 The quay, works, chapel and gardens each have a separate inventory. Cooking feeds combat XP and recovery. Alchemy protects against surges. Smithing supplies tools and slot reinforcement. Runecrafting supplies slot inscriptions. The bag in Guild links back to each trade.
 
-Trades displays the equipped work tool. Change opens that profession in Gear, where the player can forge, equip or return to the same trade. Each profession remembers its own tool. Equipment rewards from rescues still work alongside forging individual pieces. The Sunwarden forge requires the Cellar King. Reinforcements and runes belong to the socket, so swaps preserve the investment.
+The Den displays the equipped work tool. Change opens that profession in Gear, where the player can forge, equip or return to the same trade. Each profession remembers its own tool. Equipment rewards from rescues still work alongside forging individual pieces. The Sunwarden forge requires the Cellar King. Reinforcements and runes belong to the socket, so swaps preserve the investment.
 
 ## Dungeon panel and movement
 
@@ -121,6 +140,11 @@ Author the hand and ankle targets in painted coordinates. The pelvis rests at (2
 | Warden | Brace, step into the bash and recover | A short shield ripple crosses the gap. Keep both actor anchors fixed |
 | Ranger | Draw the bow, loose and recover | Follow the arrow. Falconer sends a bird instead |
 | Mystic | Plant both boots and raise the staff | Anchor the spell to the focus |
+| Kin | Stack crouches, tips and regains its footing. Swarm leaps in a fan. Tide runs in waves | Solve the fall from the sole to the enemy’s height and distance |
+| Crown | Lord tosses a volunteer. King extends the sceptre to order a charge | The volley sends two runners along the paving |
+| Hobs | Step and thrust, belly bounce, then a two-handed slam | Spear trail, expanding ring, stone pillars |
+| Wild | Bugbear pounces. Thornback plants its feet | Claw cuts and climbing briars |
+| Guild paths | Bulwark winds up, Vanguard lunges, Pathfinder crouches, Falconer signals, Oracle rises and Invoker drives forward | Hammer arc, spear, arrow fan, hawk, halo and lightning |
 
 The basic attack sets the silhouette, timing and pixel density for standard skills in that class. Reserve bespoke movement for ultimates, class advancements and legendary equipment. Build on the three timing families in `src/watch/motion.ts`. Apply individual action poses in `animation/identity.ts`. Keep the character on its 64-pixel grid. Keep text at interface resolution. Never blur the actor or scale the whole sprite to signal a cast.
 

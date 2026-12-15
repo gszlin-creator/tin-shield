@@ -1,5 +1,5 @@
 import { sheet } from '../sheets'
-import { focusItem } from './identity'
+import { command, focusItem } from './identity'
 import { type Wear } from '../rig'
 import { tool } from './actor'
 import { scale, surface } from './pixels'
@@ -215,7 +215,7 @@ async function loadSheet(index: number) {
 export async function loadForm(id: number) {
   const image = await loadSheet(Math.floor(rigs[id].cell / 6))
   // Runners are a secondary effect. Don't block the crowd on their atlas.
-  if (id === 6 || id === 7) void loadSheet(0).catch(() => {})
+  if (id === 6 || id === 7 || id === 4) void loadSheet(0).catch(() => {})
   return image
 }
 export function volunteer(c: C) {
@@ -318,8 +318,13 @@ export function drawForm(
         v = Math.sin(phase) * 0.52 + beat * 1.2
         break
       case 'runner':
-        angle = 4 * Math.sin(phase * 2 + n)
-        v = 1.12 * Math.sin(phase * 2 + n)
+        angle = (id === 7 ? 9 : 4) * Math.sin(phase * 2 + n)
+        if (mode === 'fight') {
+          const surge = Math.max(0, 1 - Math.abs(f - 14 - n * 2) / 7)
+          u = surge * (id === 6 ? 4 : -2)
+          v -= surge * (id === 7 ? 6 : 3)
+        }
+        v += 1.12 * Math.sin(phase * 2 + n)
         break
       case 'flag':
         angle = shift * 1.7 + p.flutter * 0.22 + (id === 14 ? Math.sin(phase * 3) * 8 : 0)
@@ -361,11 +366,15 @@ export function drawForm(
   const ax = (grip[0] - ox) * size + dx - 9,
     ay = (grip[1] - oy) * size + dy - 5
   const reach = mode === 'fight' ? Math.max(0, 1 - Math.abs(f - (id === 3 || id === 4 ? 11 : 23)) / 8) : 0
+  const point = mode === 'fight' && id === 4 ? command(f) : 0
   const hx =
     mode === 'work'
       ? (p.hand[0] - 260) * scale
-      : ax + 9 + ([11, 12, 13].includes(id) ? 8 : 0) + reach * (id === 9 ? 10 : 4)
-  const hy = mode === 'work' ? (p.hand[1] - 830) * scale : ay + 5 - reach * (id === 3 || id === 4 ? 15 : 5)
+      : ax + 9 + point * 10 + ([11, 12, 13].includes(id) ? 8 : 0) + reach * (id === 9 ? 10 : 4)
+  const hy =
+    mode === 'work'
+      ? (p.hand[1] - 830) * scale
+      : ay + 5 - point * 7 - reach * (id === 3 ? 15 : id === 4 ? 0 : 5)
   if (mode !== 'work') p.shield = [260 + hx / scale, 830 + hy / scale]
   const trim = ['#be773f', '#5fdac7', '#ffd769']
   if (mode === 'work' || [1, 3, 4, 11, 12, 13].includes(id)) {

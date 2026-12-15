@@ -21,6 +21,24 @@ try {
       .first()
       .click()
   p.setDefaultTimeout(4500)
+  assert.equal(await p.title(), 'Goblins!')
+  await go('tab2')
+  for (const j of [0, 1]) {
+    await go('select' + j)
+    await go('order')
+    await p.waitForSelector('[data-working] canvas[data-motion=mine]')
+    await p.clock.setFixedTime(new Date(120000 + j * 20000))
+    await p.waitForSelector('[data-id=pause]:disabled')
+  }
+  await go('expand')
+  await p.waitForSelector('.worker .furnishings')
+  await go('hearth')
+  await p.waitForSelector('.hearth .furnishings')
+  await p.reload()
+  const built = (await read()).idle
+  assert.equal(built.rooms[1], 1)
+  assert.deepEqual(built.bag.slice(0, 2), [4, 4])
+  console.log('Fresh Den orders, construction and reload passed')
   await go('tab1')
   assert.equal(await p.locator('.orb').count(), 32)
   await go('node-inspect5')
@@ -64,6 +82,14 @@ try {
     }
     await go('jump-inspect5')
     await go('body5')
+    await go('tab2')
+    await p.waitForSelector('.hearth[data-body="5"] .actor canvas')
+    for (let j = 0; j < 7; j++) {
+      await go('select' + j)
+      await p.waitForSelector('.worker[data-body="0"][data-job="' + j + '"] .actor canvas')
+    }
+    await go('tab1')
+    await go('branch-inspect5')
     await capture(width + 'stack')
     await go('jump-tower')
     await go('res-tower')

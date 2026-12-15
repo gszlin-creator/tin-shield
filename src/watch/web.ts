@@ -141,13 +141,13 @@ function trails(nodes: Node[], id: string) {
 let focus = 'inspect0'
 let returning = ''
 const lore = [
-  'At the Copper Kettle, every goblin gets one tin shield. What happens next is up to you.',
+  'You left the tribe to see if life could be better. Your first discovery in Kesh was that people pay you to do things.',
   'Gate drills teach a longer stride and an upright guard.',
   'A winter coat and a keen nose guide the watch through the flooded vaults.',
   'The chapel bell summons the first volunteer.',
-  'Two volunteers answer the little crown of Kesh.',
-  'Three scouts share one shield. The top scout calls the beat.',
-  'A whistle at the Old Gate brings five runners to the shield.',
+  'Point at trouble and the whole front row charges. Sometimes you were just pointing.',
+  'Three scouts, one idea. The top one calls the fall.',
+  'A whistle at the Old Gate brings five runners to your side.',
   'The nursery paths fill with goblins marching to a single rhythm.',
   'A belly full of stew holds the chapel steps.',
   'The builders of Kesh trained giants to raise the sluice by hand.',
@@ -174,6 +174,7 @@ export function selectNode(i: Idle, key: string) {
   if (!node) return
   returning = resonances.some((r) => r.id === focus) && node.id !== focus ? focus : ''
   fitOrigin = id === 'inspect0'
+  if (!fitOrigin && scale < 0.9) scale = 0.9
   focus = id
   x = node.x
   y = node.y
@@ -257,7 +258,10 @@ function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
         row('Signature', abilities[a][4 + k]) +
         (isArt ? row(k ? 'Double strike' : 'Recover 8 HP', k ? '5 charge' : '3 charge') : '') +
         (!can
-          ? '<small>Reach ' + c.name + ' Lv 5 and clear floor 2.</small>' + link('class' + a, 'View ' + c.name)
+          ? '<small>Reach ' +
+            c.name +
+            ' Lv 5 and clear floor 2.</small>' +
+            link('class' + a, 'View ' + c.name)
           : active && i.paths[a] === k
             ? skill
             : action('advance' + n, 'Train as ' + c.paths[k])) +
@@ -275,6 +279,11 @@ function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
     '</small></div></div>' +
     (locked ? '<small>Finish the rescue to switch.</small>' : '') +
     text +
+    (node.parents.length && !id.startsWith('spec') && !id.startsWith('art')
+      ? '<div class="parentLink">' +
+        link(node.parents[0], '← ' + nodes.find((v) => v.id === node.parents[0])!.name) +
+        '</div>'
+      : '') +
     (returning ? link(returning, '← Return to ' + nodes.find((v) => v.id === returning)!.name) : '') +
     (next.length
       ? '<div class="webLinks">' + next.map((v) => link(v.id, v.name + ' →')).join('') + '</div>'
@@ -291,26 +300,19 @@ export function web(i: Idle, badge: (n: number) => string, locked: boolean) {
     .flatMap((b) =>
       b.parents.map((key) => {
         const a = nodes.find((v) => v.id === key)!
-        return (
-          '<line x1="' +
-          a.x +
-          '" y1="' +
-          a.y +
-          '" x2="' +
-          b.x +
-          '" y2="' +
-          b.y +
-          '" class="' +
-          (lit.has(b.id) ? 'lit' : b.open ? 'known' : '') +
-          '"/>' +
-          (b.open
-            ? '<circle class="jewel" cx="' +
-              (a.x + (b.x - a.x) * 0.49) +
-              '" cy="' +
-              (a.y + (b.y - a.y) * 0.49) +
-              '" r="5"/>'
-            : '')
-        )
+        // Snap the diagonal to the same chunky steps as the portrait frames.
+        const dx = b.x - a.x,
+          dy = b.y - a.y
+        const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)
+        let path = 'M' + a.x + ' ' + a.y
+        for (let k = 1; k <= steps; k++) {
+          path +=
+            'H' +
+            Math.round((a.x + (dx * k) / steps) / 6) * 6 +
+            'V' +
+            Math.round((a.y + (dy * k) / steps) / 6) * 6
+        }
+        return `<path d="${path}" class="${lit.has(b.id) ? 'lit' : b.open ? 'known' : ''}"/>`
       }),
     )
     .join('')
@@ -356,10 +358,25 @@ export function web(i: Idle, badge: (n: number) => string, locked: boolean) {
     '<div class="webTitle"><b>Goblindom</b>' +
     link('current', '◎ ' + identity(i)) +
     '</div>' +
-    '<div class="sky" tabindex="0" aria-label="Goblindom. Drag or use arrow keys to pan."><div class="cosmos" style="transform:' +
+    '<div class="branches" aria-label="Branch shortcuts">' +
+    [
+      { name: 'Guild', key: 'adventure' },
+      ...branches.map((b) => ({ name: b.name, key: 'inspect' + b.ids[0] })),
+    ]
+      .map(
+        ({ key, name }) =>
+          '<button data-id="branch-' +
+          key +
+          '" aria-pressed="' +
+          trails(nodes, focus).has(key) +
+          '">' +
+          name +
+          '</button>',
+      )
+      .join('') +
+    '</div><div class="sky" tabindex="0" aria-label="Goblindom. Drag or use arrow keys to pan."><div class="cosmos" style="transform:' +
     transform() +
     '"><svg viewBox="-900 -900 1800 1800" aria-hidden="true">' +
-    [180, 350, 520, 690].map((r) => '<circle r="' + r + '"/>').join('') +
     edges +
     '</svg>' +
     dots +
@@ -399,7 +416,17 @@ export function bindWeb() {
   document
     .querySelectorAll<HTMLButtonElement>('[data-pan]')
     .forEach((b) => (b.onclick = () => pan(b.dataset.pan!)))
+  sky.onwheel = (e) => {
+    if (!e.deltaY || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    pan(e.deltaY > 0 ? 'Out' : 'In')
+  }
   sky.onkeydown = (e) => {
+    if (e.key === 'Home') {
+      e.preventDefault()
+      document.querySelector<HTMLButtonElement>('.webPad .pill')?.click()
+      return
+    }
     if (e.key.startsWith('Arrow') || ['+', '-', '='].includes(e.key)) {
       e.preventDefault()
       pan(e.key.startsWith('Arrow') ? e.key.slice(5) : e.key === '-' ? 'Out' : 'In')

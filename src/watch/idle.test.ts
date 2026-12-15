@@ -2,6 +2,9 @@ import { expect, it } from 'vitest'
 import { fresh, read, story } from './shift'
 import {
   forge,
+  expand,
+  chooseForm,
+  capacity,
   access,
   floor,
   rank,
@@ -74,7 +77,8 @@ it('limits double XP to funded wins and keeps gold unchanged', () => {
 })
 it('assembles 27 unique looks and preserves crafted gear during rescue reloads', () => {
   const looks = new Set<string>()
-  for (let h = 0; h < 3; h++) for (let c = 0; c < 3; c++) for (let b = 0; b < 3; b++) looks.add(rig([h, c, b]))
+  for (let h = 0; h < 3; h++)
+    for (let c = 0; c < 3; c++) for (let b = 0; b < 3; b++) looks.add(rig([h, c, b]))
   expect(looks.size).toBe(27)
   const i = makeIdle(0),
     s = fresh()
@@ -130,4 +134,32 @@ it('keeps old saves playable with the original gear and no extra bonuses', () =>
   expect(hit(loaded)).toEqual(hit(legacy))
   switchKit(loaded, 2)
   expect(loaded.wear).toEqual(legacy.wear)
+})
+
+it('builds two expansions per room from Quay stock and keeps work independent of the hero', () => {
+  for (let j = 0; j < 7; j++) {
+    const i = makeIdle(0)
+    i.front = 2
+    chooseForm(i, 5)
+    i.life = 10
+    i.bag.fill(30)
+    i.bag[1] = 5
+    expect(expand(i, j)).toBe(false)
+    expect(i.bag[0]).toBe(30)
+    i.bag[1] = 30
+    expect(expand(i, j)).toBe(true)
+    expect(capacity(i, j)).toBe(750)
+    expect(expand(i, j)).toBe(true)
+    expect(expand(i, j)).toBe(false)
+    expect(i.bag.slice(0, 2)).toEqual([0, 0])
+    i.bag.fill(30)
+    i.job = j + 1
+    expect(expand(i, (j + 1) % 7)).toBe(false)
+    const offline = restore(JSON.parse(JSON.stringify(i)))
+    settle(offline, period * 2)
+    settle(i, period)
+    settle(i, period * 2)
+    expect(i).toEqual(offline)
+    expect([i.body, i.life, i.trade[j], i.bag[j], capacity(i, j)]).toEqual([5, 12, 28, 32, 1000])
+  }
 })

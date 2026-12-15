@@ -68,13 +68,9 @@ section .webTitle .pill {
   top: -900px;
   pointer-events: none;
 }
-.cosmos circle {
+.cosmos path {
   fill: none;
-  stroke: #40578880;
-  stroke-width: 1.4;
-  stroke-dasharray: 3 3;
-}
-.cosmos line {
+  shape-rendering: crispEdges;
   stroke: #65748d;
   stroke-width: 2;
   stroke-dasharray: 6 6;
@@ -87,7 +83,7 @@ section .webTitle .pill {
 }
 .cosmos .lit {
   stroke: #ffe48a;
-  filter: drop-shadow(0 0 5px #ff9c16);
+  stroke-linejoin: miter;
   stroke-width: 5;
 }
 .sky .orb {
@@ -285,7 +281,7 @@ main:has(.sky) section {
   main:has(.sky) section {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(282px, 32%);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     gap: 12px 18px;
   }
   section:has(.sky) .heroTabs {
@@ -297,20 +293,20 @@ main:has(.sky) section {
     grid-row: 1;
   }
   .sky {
-    grid-row: 2/4;
+    grid-row: 3/5;
     grid-column: 1;
     height: clamp(390px, 57vh, 680px);
   }
   .webPad {
     grid-column: 1;
-    grid-row: 4;
+    grid-row: 5;
     max-width: 456px;
     width: 100%;
     justify-self: center;
   }
   .nodeInfo {
     grid-column: 2;
-    grid-row: 2/5;
+    grid-row: 2/6;
     align-self: start;
     gap: 12px;
     padding: 16px;
@@ -365,13 +361,6 @@ main:has(.sky) section {
 .sky .orb[data-id^='node-art'] span {
   transform: scale(0.78);
 }
-.cosmos .jewel {
-  fill: #ffe3a4;
-  stroke: #995b24;
-  stroke-width: 2;
-  stroke-dasharray: none;
-  filter: drop-shadow(0 0 4px #ffbf55);
-}
 .sky .orb[data-id='node-inspect0'] span {
   background: radial-gradient(#966030, #402530 75%);
 }
@@ -387,4 +376,91 @@ main:has(.sky) section {
   .sky .orb small {
     font-size: 18px;
   }
+}
+.branches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  grid-column: 1;
+}
+.branches button {
+  padding: 0;
+  min-height: 38px;
+  font: 700 clamp(14px, 3.8vw, 18px) var(--pixel);
+  color: var(--branch, #97d6fd);
+  background: #172238;
+  border: 2px solid #384666;
+  box-shadow: inset 0 -4px #0b1226;
+}
+.branches button:nth-child(2) {
+  --branch: #8fe1b5;
+}
+.branches button:nth-child(3) {
+  --branch: #fda174;
+}
+.branches button:nth-child(4) {
+  --branch: #cba3fd;
+}
+.branches button:nth-child(5) {
+  --branch: #ffda79;
+}
+.branches button:is([aria-pressed='true'], :hover) {
+  border-color: currentColor;
+  background: #283248;
+}
+.sky,
+section .webPad button,
+.nodeInfo,
+.sky .orb b,
+.sky .orb small,
+.sky .orb.equipped:after {
+  border-radius: 0;
+}
+.sky {
+  background:
+    linear-gradient(#536aa327 2px, transparent 2px) 0 0/32px 32px,
+    linear-gradient(90deg, #536aa327 2px, transparent 2px) 0 0/32px 32px,
+    radial-gradient(ellipse, #1b2946, #091023 78%);
+}
+.sky .orb span,
+.sky .orb[data-id^='node-spec'] span {
+  border-radius: 0;
+  clip-path: polygon(
+    0 12px,
+    6px 12px,
+    6px 6px,
+    12px 6px,
+    12px 0,
+    calc(100% - 12px) 0,
+    calc(100% - 12px) 6px,
+    calc(100% - 6px) 6px,
+    calc(100% - 6px) 12px,
+    100% 12px,
+    100% calc(100% - 12px),
+    calc(100% - 6px) calc(100% - 12px),
+    calc(100% - 6px) calc(100% - 6px),
+    calc(100% - 12px) calc(100% - 6px),
+    calc(100% - 12px) 100%,
+    12px 100%,
+    12px calc(100% - 6px),
+    6px calc(100% - 6px),
+    6px calc(100% - 12px),
+    0 calc(100% - 12px)
+  );
+  box-shadow:
+    inset 0 0 0 3px #101322,
+    inset 0 -9px #141b31;
+}
+.sky .orb:is([aria-pressed='true'], :focus-visible, :hover) span {
+  border-color: #ffe99e;
+  box-shadow: inset 0 0 0 4px #bc7724;
+  background: #57362c;
+}
+.sky .orb[aria-pressed='true'] b {
+  background: #ffda83;
+  color: #251932;
+  text-shadow: none;
+}
+.parentLink .pill {
+  width: 100%;
 }

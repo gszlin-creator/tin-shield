@@ -1,6 +1,9 @@
 import type { Pose } from './poses'
 import { rad } from './poses'
 
+// The king holds the point through the last runner's contact.
+export const command = (f: number) => Math.max(0, Math.min(1, (f - 5) / 6, (34 - f) / 7))
+
 // Each job follows its own wind-up, contact and recovery while preserving
 // the three timing windows used by the combat simulator and VFX layer.
 export function actionPose(p: Pose, id: number, role: number, f: number) {
@@ -10,13 +13,23 @@ export function actionPose(p: Pose, id: number, role: number, f: number) {
     strike = pulse(23, 10)
   if (id === 5) {
     p.hips[1] += 58 * wind - 65 * pulse(17, 6) + 51 * pulse(24, 5)
-    p.hips[0] = 260 + 70 * strike
+    p.hips[0] = 260 - 24 * wind
     p.lean = 11 * strike - 5 * wind
-  } else if (id === 8 || id === 9 || id === 1 || id === 11 || id === 12) {
-    const slam = id === 9 ? pulse(24, 5) : strike
-    p.hips[1] += id === 8 ? 38 * wind : 42 * slam
-    p.lean += id === 9 ? 17 * slam - 10 * wind : id === 12 ? 7 * strike : -6 * wind
-    p.flutter += 9 * wind - 12 * slam
+  } else if (id === 8) {
+    // Belly first, a second smaller bounce on recovery.
+    p.hips = [260 + 165 * strike - 37 * wind, 639 + 53 * wind - 71 * pulse(18, 6) - 29 * pulse(29, 4)]
+    p.lean = -15 * strike + 7 * wind
+  } else if (id === 9) {
+    p.hips = [260 + 88 * strike, 639 - 110 * pulse(16, 7) + 77 * pulse(24, 4)]
+    p.lean = 22 * pulse(24, 6) - 15 * pulse(15, 8)
+  } else if (id === 1 || id === 12 || id === 11) {
+    const lunge = pulse(24, id === 12 ? 6 : 10)
+    p.hips = [
+      260 + (id === 12 ? 198 : id === 1 ? 119 : 50) * lunge - 41 * wind,
+      639 + (id === 11 ? 54 * lunge : -36 * pulse(18, 5)),
+    ]
+    p.lean = (id === 11 ? 21 : 12) * lunge - (id === 12 ? 10 : 6) * wind
+    p.flutter += 9 * wind - 12 * lunge
   } else if (id === 2) {
     p.hips[1] += 48 * wind - 67 * pulse(20, 6)
     p.lean += 10 * pulse(22, 6)
@@ -24,20 +37,35 @@ export function actionPose(p: Pose, id: number, role: number, f: number) {
     p.hips[0] = 260 + strike * (id === 7 ? 103 : 75)
     p.hips[1] = 639 + 34 * wind
     p.lean = 10 * strike - 5 * wind
-  } else if (id === 3 || id === 4) {
+  } else if (id === 4) {
+    const point = command(f)
+    p.hips = [260 + 26 * point, 639 + 20 * wind]
+    p.lean = 7 * point
+    p.flutter = 14 * point
+  } else if (id === 3) {
     p.lean = 14 * pulse(12, 6) - 9 * wind
     p.hips[1] = 639 + 38 * wind - 22 * pulse(13, 5)
     p.flutter = p.lean
+  } else if (id === 10 || id === 15 || id === 16) {
+    const lift = pulse(17, 15)
+    p.hips = [
+      260 + (id === 16 ? 69 : 0) * strike,
+      639 + (id === 10 ? 55 * strike : id === 15 ? -131 * lift : -65 * wind),
+    ]
+    p.lean = id === 10 ? 16 * strike : id === 15 ? -6 * lift : 14 * strike - 10 * wind
+    p.flutter = -22 * lift
   } else if (role === 1) {
+    if (id === 13) p.hips = [260 - 76 * pulse(16, 10), 639 + 63 * pulse(12, 11)]
+    if (id === 14) p.lean = 10 * pulse(11, 7)
     const draw = pulse(12, 12)
     p.shield = [404 + 93 * draw, 552 - 67 * draw]
     p.hand = [282 - 111 * draw, 540 - 63 * draw]
     p.angle = -8 * draw
-    p.lean = -8 * draw + 5 * pulse(16, 4)
+    if (id !== 14) p.lean = -8 * draw + 5 * pulse(16, 4)
   } else if (role === 2) {
     const lift = pulse(17, 17)
     p.shield = [404 + 36 * lift, 552 - 145 * lift]
-    p.lean += id === 16 ? 6 * strike : -4 * lift
+    p.lean -= 4 * lift
     p.flutter -= 12 * lift
   }
 }
@@ -69,6 +97,7 @@ export function focusItem(c: C, id: number, role: number, tier: number, f: numbe
   c.save()
   const swing = Math.max(0, 1 - Math.abs(f - 23) / 7)
   c.rotate(rad(angle * 0.42 + (id === 11 ? 18 + 64 * swing : id === 1 || id === 12 ? 34 * swing : 0)))
+  if (id === 4) c.rotate(rad(83 * command(f)))
   if (id === 3 || id === 4) {
     bind(0, 8, 0, -20)
     bind(-4, -22, 0, -18, 4, -22)

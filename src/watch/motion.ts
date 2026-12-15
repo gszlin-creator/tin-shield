@@ -208,7 +208,8 @@ export function animatePanel(
   const buffer = surface(384, 300),
     c = buffer.getContext('2d')!
   const mode = work ? 'mine' : walking ? 'walk' : 'shield'
-  const effects = !resting && combat && !guard && enemy ? channel(panel, actor, enemy, role, cast, body) : null
+  const effects =
+    !resting && combat && !guard && enemy ? channel(panel, actor, enemy, role, cast, body) : null
   const count = work ? 32 : walking ? 16 : guard ? 20 : 40
   const duration = work ? period : walking ? 1000 : guard ? 750 : !role ? 1600 : 1050
   let start = performance.now() - (loop ? elapsed : 0)
@@ -278,7 +279,25 @@ export function animatePanel(
       ctx.clearRect(0, 0, 160, 112)
       if (job === 0) ore(ctx, ...rock)
       if (targets[job]) bench(ctx, job)
-      ctx.drawImage(frame, 0, 5)
+      if (body === 5 && effects && enemy && actor.offsetHeight) {
+        // The tower tips around the bottom scout's feet. Move the pivot to
+        // span the actual lane, keeping the lookout on the target at impact.
+        const unit = actor.offsetHeight / 64
+        const fall = Math.min(1, Math.max(0, (f - 9) / 15), Math.max(0, (39 - f) / 12))
+        const tip = fall * fall * (3 - 2 * fall)
+        const span = (enemy.offsetLeft - actor.offsetLeft - enemy.offsetWidth * 0.24) / unit
+        const lift =
+          (actor.offsetTop + actor.offsetHeight - enemy.offsetTop - enemy.offsetHeight * 0.59) / unit
+        const angle = Math.acos(Math.max(0.14, Math.min(0.84, (lift - 11) / 78)))
+        const travel = (span - Math.sin(angle) * 78) * tip
+        actor.style.translate = Math.round(travel) * unit + 'px 0'
+        ctx.save()
+        ctx.imageSmoothingEnabled = false
+        ctx.translate(42, floor - Math.round(11 * tip))
+        ctx.rotate(angle * tip - 0.095 * Math.sin((Math.PI * Math.min(f, 9)) / 9))
+        ctx.drawImage(frame, -42, 5 - floor)
+        ctx.restore()
+      } else ctx.drawImage(frame, 0, 5)
       if (loop && job === 2) {
         const x = Math.round(42 + (p.hand[0] + axis(p.angle, 473)[0] + 40 - 260) * scale)
         const ripple = 3 + (f % 8)

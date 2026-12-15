@@ -1,5 +1,9 @@
 import { web, bindWeb, selectNode } from './web'
 import {
+  capacity,
+  expand,
+  roomNames,
+  roomCost,
   artOf,
   implement,
   identity,
@@ -73,6 +77,8 @@ import {
 import './idle.css'
 import './campaign.css'
 import './web.css'
+import './den.css'
+import { furnish } from './den'
 import { paintRack, animatePanel } from './motion'
 import { framing, paintPanel } from './panel'
 
@@ -92,12 +98,13 @@ try {
 } catch {
   saving = false
 }
-const tabs = ['Adventure', 'Hero', 'Trades', 'Gear', 'Guild']
+const tabs = ['Adventure', 'Hero', 'Den', 'Gear', 'Guild']
 let tab = 0,
   slot = 0,
   preview: Wear = [...i.wear],
   selected = i.active
 let page = 0,
+  hearth = true,
   trade = 0,
   site = i.tier,
   tool = -1,
@@ -110,6 +117,7 @@ let message = ''
 let sound = false,
   audio: AudioContext | undefined
 const glyphs: Record<string, string> = {
+  den: 'M2 21V10L12 3l10 7v11H2M8 21v-6a4 4 0 0 1 8 0v6',
   pick: 'M4 4l16 16M4 15Q6 4 19 3L8 10z',
   tree: 'M12 2L4 12h4l-5 6h18l-5-6h4zM12 18v4',
   fish: 'M2 7l6 5-6 5zM8 12Q14 2 22 12Q14 22 8 12M17 11v1',
@@ -247,16 +255,19 @@ function battleHealth(quest: boolean) {
 
 function scene(effect: string, healed: number) {
   const show = tab === 3,
-    quest = mission && !show
+    quest = mission && !show && (tab !== 2 || !atHome(s))
   const home = atHome(s),
     fight = quest && s.stage === 'fight'
-  const training = !quest && !show && i.job === 0
+  const den = tab === 2 && !quest
+  const resting = den && hearth
+  const training = !quest && !show && !den && i.job === 0
   const f = foes[s.enemy]
   const target = routes[i.zone]
   const fen = quest && ((s.stage === 'fen' && !s.rescued) || (home && s.rescued))
   const pip = quest && ['signal', 'latch'].includes(s.stage)
   const cat = quest && ((home && s.rescued === 2) || (s.stage === 'lamp' && s.found === 2))
-  const job = show ? tool : !quest ? i.job - 1 : -1
+  const job = show ? tool : quest || resting ? -1 : den && i.job <= 0 ? trade : i.job - 1
+  const worker = job >= 0
   // The executing step owns the backdrop, including during multi-trade orders.
   const room =
     jobs[job]?.room ??
@@ -279,18 +290,18 @@ function scene(effect: string, healed: number) {
   const art = fight ? f.art : target.art
   const enemy = fight || training
   const anim = training && effect === 'strike' && i.cast >= 0
-  const current = job >= 0 ? jobs[job].name : place
-  const movement = training && i.rest ? '' : effect
+  const current = worker ? roomNames[job] + ' · ' + jobs[job].name : resting ? 'Warren hearth' : place
+  const movement = den || (training && i.rest) ? '' : effect
   const heading = enemy
     ? battleHealth(!!fight)
     : `<div class="encounter"><span>${icon('pin')}${current}</span></div>`
   return `${heading}
-  <div class="window ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${styleOf(i)} work${job} " ${!show && job >= 0 ? 'data-working' : ''} data-body="${artOf(i)}" data-throws="${anim && i.cast >= formSkill ? forms[i.cast - formSkill].throws : 0}" data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
+  <div class="window ${worker ? 'worker' : resting ? 'hearth' : ''} ${room} ${enemy ? 'battle' : ''} ${fen || pip ? 'company' : ''} ${movement} role${styleOf(i)} work${job} " ${!show && worker && i.job === job + 1 ? 'data-working' : ''} data-body="${worker ? 0 : artOf(i)}" data-throws="${anim && i.cast >= formSkill ? forms[i.cast - formSkill].throws : 0}" data-job="${job}" data-room="${room}" data-art="${art}" style="${framing(art, enemy)}" role="img" aria-label="Goblin at ${current}">
   <div class="paint"></div><div class="light"></div>
   <div class="actor"></div>
   ${enemy ? `<div class="enemy ${!fight && target.boss ? 'boss' : ''} ${art === 6 || art === 16 || art === 12 ? 'flying' : ''}"><i class="${art >= 16 ? 'flora' : ''}" style="${crop(art)}"></i></div>` : ''}
   ${training && effect === 'strike' && i.damage ? '<span class="hit">' + (anim ? skill(i, i.cast).name + ' · ' : '') + i.damage + '</span>' : ''}
-  ${healed > 0 && !show ? `<span class="healing" aria-label="Recovered ${healed} HP">+${healed} HP</span>` : ''}
+  ${healed > 0 && !show && !worker && (!resting || i.job > 0) ? `<span class="healing" aria-label="Recovered ${healed} HP">+${healed} HP</span>` : ''}
   ${training && effect === 'strike' && i.incoming ? '<span class="hurt">−' + i.incoming + '</span>' : ''}
  ${fen || pip ? '<i class="guest ' + (fen ? 'fen' : 'pip') + '"></i>' : ''}
  ${cat ? '<i class="cat"></i>' : ''}
@@ -309,7 +320,8 @@ function adventure() {
     : s.stage === 'fight'
       ? 'Round ' + (s.turn + 1)
       : 'Drowned Cellars'
-  const reward = s.stage === 'return' ? action('Inspect your kit', 'Change gear at the inn', 'gear', true) : ''
+  const reward =
+    s.stage === 'return' ? action('Inspect your kit', 'Change gear at the inn', 'gear', true) : ''
   return `<div class="eyebrow">${label}</div><h1>${p.title}</h1><p>${p.text}</p>
  ${(s.stage === 'fight' ? s.turn : s.log[0]?.endsWith('defeated.') || s.log[0]?.startsWith('Warmed up')) ? '<div class="result">' + esc(s.log[0]) + '</div>' : ''}
  <div class="actions">${reward}${p.choices.map((c, i) => action(c.label, c.hint, 'pick' + i, !reward && !i)).join('')}</div>`
@@ -345,12 +357,12 @@ function tools() {
     t = i.tools[j],
     price = 35 * (o + 1) ** 2
   return (
-    title('Trade gear · ' + jobs[j].name, tierName[t] + ' ' + jobs[j].tool) +
+    title('Den tools · ' + jobs[j].name, tierName[t] + ' ' + jobs[j].tool) +
     '<div class="jobGrid">' +
     jobs.map((v, k) => pill('picktool' + k, v.tool, j === k)).join('') +
     '</div>' +
     (i.queue.length ? line('Finish or cancel the order to switch tools.') : '') +
-    info('Equipped · +' + t + ' output per cycle · ' + (500 + t * 500) + ' capacity') +
+    info('Equipped · +' + t + ' output per cycle · ' + capacity(i, j) + ' capacity') +
     group(
       tierName
         .slice(0, o + 1)
@@ -389,7 +401,7 @@ function gear() {
     ['No bonus', '+2 base XP per win', '+2 base gold per win'],
   ]
   const header =
-    group([pill('battlekit', identity(i) + ' kit', true), pill('tools', 'Trade gear')]) +
+    group([pill('battlekit', identity(i) + ' kit', true), pill('tools', 'Den tools')]) +
     '<div class="kitSlots">' +
     names
       .map((label, k) =>
@@ -478,7 +490,9 @@ function gear() {
     '</b>' +
     line(
       effects[slot][item] +
-        ['', ' · +' + item + ' power & armour · +' + 8 * item + ' HP', ' · +' + item + ' power & armour'][slot],
+        ['', ' · +' + item + ' power & armour · +' + 8 * item + ' HP', ' · +' + item + ' power & armour'][
+          slot
+        ],
     ) +
     (!able
       ? info('Finish the rescue to change gear.')
@@ -672,7 +686,67 @@ function classMenu() {
     '</div>'
   )
 }
-function trades() {
+const premise =
+  'You left the tribe to try an experiment. Could goblins do better in Kesh? You seem to be the only one who can think ahead. The others packed spoons.'
+function den() {
+  const built = i.rooms.reduce((a, b) => a + b, 0)
+  const door = (k: number) =>
+    `<span aria-hidden="true" class="door ${jobs[k]?.room ?? 'inn'}" style="--offset:${[1, 33.5, 66.5, 0, 0, 0, 99][k] ?? 0}%"><i class="paint"></i></span>`
+  const rooms =
+    '<div class="denTitle"><b>Under the Kettle</b><small>' +
+    built +
+    '/14 expansions</small></div><div class="jobGrid burrows">' +
+    pill('hearth', door(-1) + 'Hearth' + line('Home'), hearth) +
+    jobs
+      .map((v, k) =>
+        pill(
+          'select' + k,
+          door(k) +
+            ['Mine', 'Wood', 'Fish', 'Smith', 'Cook', 'Brew', 'Runes'][k] +
+            line((i.job === k + 1 ? '▶ ' : '') + 'Lv ' + rank(i.trade[k])) +
+            '<span class="pips" aria-label="' +
+            v.name +
+            ' room level ' +
+            (1 + i.rooms[k]) +
+            '">' +
+            '◆'.repeat(1 + i.rooms[k]) +
+            '◇'.repeat(2 - i.rooms[k]) +
+            '</span>',
+          !hearth && k === trade,
+        ),
+      )
+      .join('') +
+    '</div>'
+  if (!atHome(s))
+    return (
+      info('The crew is waiting for you to finish the rescue.') +
+      action('Return to rescue', story(s).place, 'tab0', true)
+    )
+  if (hearth)
+    return (
+      rooms +
+      title('Warren hearth · ' + i.life + '/' + maxLife(i) + ' HP', identity(i)) +
+      info(
+        i.job > 0
+          ? 'The crew is working. Rest by the fire for 1 HP per cycle.'
+          : i.job === 0
+            ? 'On patrol · Starting a work order brings you home to rest.'
+            : 'Off duty · Pick a room to put the crew to work.',
+      ) +
+      (i.job > 0
+        ? action(
+            'Visit ' + roomNames[i.job - 1],
+            jobs[i.job - 1].name + ' in progress',
+            'select' + (i.job - 1),
+            true,
+          )
+        : '') +
+      line('One crew, seven rooms. Build storage and training space with Copper and Oak from the Quay.') +
+      (i.job !== 0 && atHome(s) ? action('Resume combat', routes[i.zone].name, 'resume') : '')
+    )
+  return rooms + workshop()
+}
+function workshop() {
   const j = trade,
     t = site,
     job = jobs[j],
@@ -694,23 +768,19 @@ function trades() {
         ' ' +
         jobs[q[0].job].tool +
         '</b>' +
-        line('Order · ' + q.map((o) => goods[o.tier][o.job] + ' × ' + o.left).join(' → ') + ' · cycles left') +
+        line(
+          'Order · ' + q.map((o) => goods[o.tier][o.job] + ' × ' + o.left).join(' → ') + ' · cycles left',
+        ) +
         '</div>'
       : '') +
     group(shortSites.map((name, k) => pill('site' + k, name, site === k, i.front < gates[k]))) +
-    '<div class="jobGrid">' +
-    jobs
-      .map((v, k) =>
-        pill(
-          'select' + k,
-          (k < 5 ? badge(k + 3) : '<i class="sig">' + icon(k === 5 ? 'oil' : 'star') + '</i>') +
-            (['Mine', 'Wood', 'Fish', 'Smith', 'Cook', 'Brew', 'Runes'][k] || v.name) +
-            line('Lv ' + rank(i.trade[k])),
-          k === j,
-        ),
-      )
-      .join('') +
-    '</div>' +
+    '<div class="denTitle"><b>' +
+    roomNames[j] +
+    '</b><small>Room ' +
+    (i.rooms[j] + 1) +
+    ' · ' +
+    capacity(i, j) +
+    ' storage</small></div>' +
     group([
       pill(
         'tools',
@@ -730,9 +800,9 @@ function trades() {
     meter(i.trade[j]) +
     group([1, 10, 20, 50].map((n) => pill('amount' + n, '×' + n, n === batch))) +
     (off
-      ? info('Trades pause during a rescue.')
+      ? info('Den work pauses during a rescue.')
       : action(
-          (q.length ? 'Replace order · ' : 'Make ') + batch + ' ' + goods[t][j],
+          (i.job > 0 ? 'Replace order · ' : 'Make ') + batch + ' ' + goods[t][j],
           orders.map((o) => jobs[o.job].name + ' × ' + o.left).join(' → '),
           'order',
           true,
@@ -741,10 +811,30 @@ function trades() {
           pill('gather', j < 3 ? 'Gather until full' : 'Use available stock'),
           pill('battlekit', 'Forge gear'),
         ])) +
+    expansion(j) +
     line(
       sites[t] +
         ' · Orders gather missing materials automatically. Lv 5 and 15 add one output each. Sites open after regions 1, 3 and 5.',
     )
+  )
+}
+function expansion(j: number) {
+  const cost = roomCost(i.rooms[j])
+  if (!cost) return info('Fully expanded · +500 storage · +40% profession XP')
+  const reason =
+    i.job > 0 ? 'Finish or stop work first' : !atHome(s) ? 'Finish the rescue first' : 'Quay stock'
+  return (
+    '<div class="build">' +
+    pill(
+      'expand',
+      'Build ' +
+        (i.rooms[j] ? 'training loft' : 'storeroom') +
+        ' · +250 storage · +20% base XP' +
+        line(reason + ' · Copper ' + i.bag[0] + '/' + cost + ' · Oak ' + i.bag[1] + '/' + cost),
+      false,
+      !atHome(s) || i.job > 0 || i.bag[0] < cost || i.bag[1] < cost,
+    ) +
+    '</div>'
   )
 }
 function bag() {
@@ -778,7 +868,8 @@ function journal() {
   if (guild === 2)
     return (
       sub +
-      title('Shift ' + (s.cleared + 1), 'Watch log') +
+      title('Shift ' + (s.cleared + 1), 'Field notes') +
+      info(premise) +
       '<ol>' +
       s.log.map((v) => '<li>' + esc(v) + '</li>').join('') +
       '</ol>' +
@@ -881,6 +972,7 @@ function dashboard() {
     '</div>' +
     pill('map', 'Map') +
     '</div>' +
+    (!i.front ? info(premise) : '') +
     (i.job !== 0 ? action('Resume combat', r.name + ' · ' + identity(i), 'resume', true) : '') +
     '<div class="skill">' +
     badge(styleOf(i)) +
@@ -947,10 +1039,10 @@ function stats() {
           : routes[i.zone].name
   const countdown = i.rest ? ' · Recovery ' + (i.rest * period) / 1000 + 's' : ''
   const streak = i.job === 0 && i.defeatStreak ? ' · Defeats ' + i.defeatStreak + '/3' : ''
-  return `<div class="training"><div><b>${activity}${countdown}${streak}</b><small>${esc(i.last)}</small></div><button data-id="pause" ${i.job === -1 ? 'disabled' : ''}>${i.job === -1 ? 'Idle' : i.queue.length ? 'Cancel' : 'Pause'}</button><progress max="${period}" value="0"></progress></div>`
+  return `<div class="training"><div><b>${tab === 2 && i.job === 0 ? 'Patrol · ' : ''}${activity}${countdown}${streak}</b><small>${esc(i.last)}</small></div><button data-id="pause" ${i.job === -1 ? 'disabled' : ''}>${i.job === -1 ? 'Idle' : i.queue.length ? 'Cancel' : 'Pause'}</button><progress max="${period}" value="0"></progress></div>`
 }
 function header() {
-  return `<div class="brand">${icon('crest')} Tin Shield</div><div class="profile">${identity(i)} · Lv ${level(i)}${meter(combatXP(i))}</div><span class="money">${icon('coin')}${i.gold}</span><button class="audio" aria-label="Sound" aria-pressed="${sound}" data-id="sound">${icon(sound ? 'sound' : 'mute')}</button>`
+  return `<div class="brand">${icon('crest')} Goblins!</div><div class="profile">${identity(i)} · Lv ${level(i)}${meter(combatXP(i))}</div><span class="money">${icon('coin')}${i.gold}</span><button class="audio" aria-label="Sound" aria-pressed="${sound}" data-id="sound">${icon(sound ? 'sound' : 'mute')}</button>`
 }
 function render(effect = '', auto = false, healed = 0) {
   const scroll = app.querySelector('section')?.scrollTop
@@ -959,17 +1051,20 @@ function render(effect = '', auto = false, healed = 0) {
   app.innerHTML = `<header>${header()}</header>
  ${notice ? '<button class="notice" data-id="dismiss">' + esc(notice) + ' ×</button>' : ''}
  <main class="${tab ? 'compact' : ''}"><div class="stage">${scene(effect, healed)}${stats()}</div>
- <section>${[dashboard, classMenu, trades, gear, journal][tab]()}</section></main>
- <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'hammer', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
+ <section>${[dashboard, classMenu, den, gear, journal][tab]()}</section></main>
+ <nav>${tabs.map((name, n) => `<button data-id="tab${n}" ${tab === n ? 'aria-current="page"' : ''}>${icon(['trail', 'star', 'den', 'crest', 'book'][n])}${name}</button>`).join('')}</nav>`
   const panel = app.querySelector<HTMLElement>('.window')!
+  furnish(panel, i.rooms)
   bindWeb()
   paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
-  const look = tab === 3 ? preview : i.wear
+  const worker = panel.classList.contains('worker')
+  const plain: Wear = [0, 0, 0]
+  const look = worker ? plain : tab === 3 ? preview : i.wear
   const grade = i.tools[Number(panel.dataset.job)] || 0
-  const role = styleOf(i),
+  const role = worker ? 0 : styleOf(i),
     cast = mission ? -1 : i.cast >= formSkill ? forms[i.cast - formSkill].effect : i.cast,
-    form = i.form
-  const body = artOf(i)
+    form = worker ? 0 : i.form
+  const body = Number(panel.dataset.body)
   if (tab === 1 && page === 0) portraits()
   else {
     void (body ? loadForm(body) : prepareAtlas())
@@ -985,7 +1080,7 @@ function render(effect = '', auto = false, healed = 0) {
           role,
           cast,
           Math.max(0, Date.now() - i.time) % period,
-          i.extras,
+          worker ? plain : i.extras,
         )
         if (tab === 3) paintRack(image, body, role, form, i.extras)
       })
@@ -1012,10 +1107,11 @@ app.addEventListener('click', (ev) => {
   const n = Number(id.match(/\d+$/)?.[0]),
     home = atHome(s)
   message = ''
-  if (id.startsWith('jump-') || id.startsWith('node-')) selectNode(i, id.slice(5))
+  if (id.startsWith('branch-')) selectNode(i, id.slice(7))
+  else if (id.startsWith('jump-') || id.startsWith('node-')) selectNode(i, id.slice(5))
   else if (id === 'sound') sound = !sound
   else if (id === 'reset') {
-    if (!confirm('Erase all Tin Shield levels, inventory, rescues and gear?')) return
+    if (!confirm('Erase all Goblins! levels, inventory, rescues and gear?')) return
     s = fresh()
     i = makeIdle()
     mission = false
@@ -1031,6 +1127,7 @@ app.addEventListener('click', (ev) => {
     guild = 0
     map = false
     tab = id === 'gear' ? 3 : n
+    if (tab === 2) hearth = true
     preview = [...i.wear]
     selected = i.active
   } else if (id === 'quest') {
@@ -1072,8 +1169,11 @@ app.addEventListener('click', (ev) => {
     selected = i.active
   } else if (id.startsWith('hero')) page = n
   else if (id.startsWith('guild')) guild = n
-  else if (id.startsWith('select')) trade = n
-  else if (id.startsWith('site')) site = n
+  else if (id === 'hearth') hearth = true
+  else if (id.startsWith('select')) {
+    hearth = false
+    trade = n
+  } else if (id.startsWith('site')) site = n
   else if (id.startsWith('amount')) batch = n
   else if (id === 'tools') {
     tool = trade
@@ -1090,8 +1190,10 @@ app.addEventListener('click', (ev) => {
   } else if (id.startsWith('stock')) {
     trade = n
     tab = 2
+    hearth = false
   } else if (id === 'materials' || id === 'returntrade') {
     tab = 2
+    hearth = false
     trade = id === 'materials' ? 3 : tool
     tool = -1
   } else if (id.startsWith('claim') && !i.claims[n] && i.front >= milestones[n + 1]) {
@@ -1099,6 +1201,8 @@ app.addEventListener('click', (ev) => {
     i.claims[n] = 1
     message = 'Guild badge earned'
   } else if (home) {
+    if (id === 'expand' && expand(i, trade))
+      message = roomNames[trade] + ' expanded to room level ' + (1 + i.rooms[trade])
     const item = preview[slot]
     const failed = 'Collect more materials or gold first.'
     if (id.startsWith('extra') && slot >= 3 && n <= access(s, i)) i.extras[slot - 3] = n
@@ -1181,7 +1285,8 @@ app.addEventListener('click', (ev) => {
       message = 'Protected for ' + i.ward + ' wins'
     }
     if (id === 'order' || id === 'gather') {
-      const orders = id === 'order' ? plan(i, trade, site, batch) : [{ job: trade, tier: site, left: Infinity }]
+      const orders =
+        id === 'order' ? plan(i, trade, site, batch) : [{ job: trade, tier: site, left: Infinity }]
       if (id === 'gather' && !jobs[trade].cost.every((v, k) => i.bag[stock(k, site)] >= v))
         message = 'Choose Make to gather ingredients first.'
       else {
@@ -1194,7 +1299,7 @@ app.addEventListener('click', (ev) => {
     if (id === 'pause') {
       i.job = -1
       i.queue = []
-      i.last = 'Choose a trade or resume combat.'
+      i.last = 'Choose a Den room or resume combat.'
     }
     if (id === 'auto') i.auto = !i.auto
     if (id === 'brace') i.guard = true
@@ -1219,6 +1324,16 @@ app.addEventListener('click', (ev) => {
     id === 'gear' ||
     id.startsWith('pick') ||
     id === 'resume'
+  ) {
+    window.scrollTo(0, 0)
+    app.querySelector('section')!.scrollTop = 0
+  }
+  if (
+    id.startsWith('select') ||
+    id === 'hearth' ||
+    id === 'returntrade' ||
+    id.startsWith('stock') ||
+    id === 'materials'
   ) {
     window.scrollTo(0, 0)
     app.querySelector('section')!.scrollTop = 0
