@@ -104,15 +104,6 @@
 .window .shield {
   transform-origin: 76% 59%;
 }
-.strike.role1 .actor {
-  animation: dash 0.62s steps(7);
-}
-.strike.role2 .actor {
-  animation: lift 0.65s steps(6);
-}
-.strike .enemy i {
-  animation: reply 0.95s steps(6);
-}
 .window .hit,
 .window .hurt {
   z-index: 4;
@@ -163,25 +154,6 @@
 @keyframes breathe {
   50% {
     transform: scaleY(0.96);
-  }
-}
-@keyframes dash {
-  40% {
-    left: 39%;
-    bottom: 19%;
-  }
-}
-@keyframes lift {
-  45% {
-    bottom: 21%;
-  }
-}
-@keyframes reply {
-  30% {
-    translate: 2cqw 0;
-  }
-  72% {
-    translate: -6cqw 0;
   }
 }
 .spread .pill {

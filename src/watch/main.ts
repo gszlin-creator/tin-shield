@@ -933,11 +933,13 @@ function dashboard() {
     a.interval +
     '</b>' +
     line(
-      castQueue(i).length === 1
-        ? hit(i) + ' power · +' + a.boost + ' every ' + a.interval + ' turns'
-        : castQueue(i)
-            .map((n) => skill(i, n).name)
-            .join(' → '),
+      i.charge >= a.interval
+        ? 'Ready · Casts next beat'
+        : castQueue(i).length === 1
+          ? hit(i) + ' power · +' + a.boost + ' on cast'
+          : castQueue(i)
+              .map((n) => skill(i, n).name)
+              .join(' → '),
     ) +
     '<div class="pips">' +
     Array.from({ length: a.interval }, (_, k) => '<i class="' + (k < i.charge ? 'on' : '') + '"></i>').join(

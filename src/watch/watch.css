@@ -266,20 +266,9 @@ main {
     opacity: 0;
   }
 }
-.strike .actor {
-  animation: lunge 0.42s;
-}
 .guard .actor,
 .knocks .actor {
   animation: flash 0.25s 3;
-}
-.strike .enemy {
-  animation: flash 0.26s 0.15s;
-}
-@keyframes lunge {
-  40% {
-    left: 38%;
-  }
 }
 @keyframes flash {
   50% {

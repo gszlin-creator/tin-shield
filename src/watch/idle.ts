@@ -482,27 +482,29 @@ function tick(i: Idle) {
     r = routes[i.zone],
     move = threat(i),
     ability = skill(i)
-  i.hits++
-  if (i.extras[1] === 1 && i.hits % 5 === 0) i.charge++
-  i.charge++
-  if ((a === 0 && i.guard) || (a === 1 && i.hits % 6 === 0) || (a === 2 && move.heavy)) i.charge++
+  // Only charge carried into this beat can pay for a skill.
   const cast = i.charge >= ability.interval
   if (cast) {
     i.cast = ability.id
     i.rotation++
     i.charge = 0
+  } else {
+    i.hits++
+    const boots = i.extras[1] === 1 && i.hits % 5 === 0
+    const bonus = (a === 0 && i.guard) || (a === 1 && i.hits % 6 === 0) || (a === 2 && move.heavy)
+    i.charge = Math.min(ability.interval, i.charge + 1 + Number(boots) + Number(bonus))
   }
   const k = i.cast
   const body = k === formSkill ? i.body : -1
-  // Plated enemies shrug off basic hits, but a skill breaks through.
-  const atk = Math.max(1, hit(i) - (!cast && r.element === 'Crush' ? 3 : 0))
-  i.damage =
-    atk +
-    (cast ? ability.boost + (i.extras[0] === 2 ? 4 : 0) : 0) +
-    (k === 5 ? atk : 0) +
-    (i.wear[2] === 1 && i.hits % 3 === 0 ? 1 : 0) +
-    (has(i, 1) && i.hits % 5 === 0 ? atk : 0) +
-    (i.hybrid === 2 && cast ? 12 : 0)
+  // Skills scale with power, bypass plating and never repeat on-hit bonuses.
+  const power = hit(i)
+  if (cast) {
+    i.damage =
+      power * (k === 5 ? 2 : 1) + ability.boost + (i.extras[0] === 2 ? 4 : 0) + (i.hybrid === 2 ? 12 : 0)
+  } else {
+    const atk = Math.max(1, power - (r.element === 'Crush' ? 3 : 0))
+    i.damage = atk + (i.wear[2] === 1 && i.hits % 3 === 0 ? 1 : 0) + (has(i, 1) && i.hits % 5 === 0 ? atk : 0)
+  }
   i.hp -= i.damage
   if (cast)
     heal(
@@ -515,7 +517,7 @@ function tick(i: Idle) {
   i.last = (cast ? ability.name : 'Strike') + ' · ' + i.damage + ' damage'
   if (i.hp > 0) {
     const dodge =
-      (i.extras[1] === 2 && i.hits % 7 === 0) ||
+      (!cast && i.extras[1] === 2 && i.hits % 7 === 0) ||
       (path(i, 1, 0) && move.heavy) ||
       k === 3 ||
       body === 0 ||

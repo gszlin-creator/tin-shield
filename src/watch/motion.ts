@@ -130,6 +130,7 @@ function workPose(job: number, f: number): Body {
   }
 }
 function attackPose(role: number, f: number): Body {
+  if (f === 0 || f === 39) return pose('shield', 0)
   if (!role) return pose('shield', f)
   const [, lean, angle, x, y] = interpolate(role === 1 ? throwPose : raisePose, f * 2.5)
   if (role === 1) {
@@ -196,8 +197,7 @@ export function animatePanel(
   const guard = panel.classList.contains('guard')
   const combat = panel.classList.contains('battle') && (panel.classList.contains('strike') || guard)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const resting = !work && ((!walking && !combat) || reduced)
-  if (resting && !body && !extras.some(Boolean) && !panel.classList.contains('forge')) return
+  let resting = !work && ((!walking && !combat) || reduced)
   const loop = work && panel.hasAttribute('data-working') && !reduced
   const actor = panel.querySelector<HTMLElement>('.actor')!
   const enemy = panel.querySelector<HTMLElement>('.enemy')
@@ -210,7 +210,7 @@ export function animatePanel(
     !resting && combat && !guard && enemy ? channel(panel, actor, enemy, image, wear[2], role, cast) : null
   const count = work ? 32 : walking ? 16 : guard ? 20 : 40
   const duration = work ? period : walking ? 1000 : guard ? 750 : !role ? 1600 : 1050
-  const start = performance.now() - (loop ? elapsed : 0)
+  let start = performance.now() - (loop ? elapsed : 0)
   const cache = new Map<number, HTMLCanvasElement>()
   const contact = (p: Body): Point => {
     const tip = add(p.hand, add(axis(p.angle, 234), axis(p.angle + 90, 178)))
@@ -225,17 +225,17 @@ export function animatePanel(
     if (!panel.isConnected) return
     const step = Math.max(0, Math.floor(((now - start) * count) / duration))
     if (!resting && !work && step >= count) {
-      canvas.remove()
+      // Stay on this canvas so the flat fallback never appears between beats.
       effects?.remove()
-      panel.classList.remove('articulated')
       actor.style.removeProperty('translate')
       enemy?.style.removeProperty('translate')
-      if (body || extras.some(Boolean)) {
-        panel.classList.remove('strike', 'guard', 'enter')
-        animatePanel(panel, image, wear, form, grade, role, cast, 0, extras)
-      }
-      return
+      panel.classList.remove('strike', 'guard', 'enter')
+      resting = true
+      start = now
+      last = -1
+      cache.clear()
     }
+    if (resting && last === -1) canvas.dataset.motion = 'idle'
     const f = resting ? (Math.floor((now - start) / 250) % 8) * 5 : step % count
     if (last !== f) {
       last = f
@@ -268,7 +268,7 @@ export function animatePanel(
           grade,
           wear,
           role,
-          !!effects && role === 1 && inFlight(f),
+          !resting && !!effects && role === 1 && inFlight(f),
           extras,
           body,
         )
@@ -325,25 +325,20 @@ export function animatePanel(
         }
       }
       if (!resting && walking) actor.style.translate = (((f - 15) * 24 * scale) / 64) * 125 + '% 0'
-      let travel = 0
-      if (!resting && combat && enemy && (!role || guard)) {
+      if (!resting && guard && enemy) {
         const unit = actor.offsetHeight / 64
         const gap = enemy.offsetLeft - actor.offsetLeft - enemy.offsetWidth * 0.4
         const edge = (p.shield[0] + 80 - 260) * scale
         const approach = Math.max(0, gap - edge * unit)
-        const brace = guard ? Math.sin((Math.PI * f) / 20) : Math.max(0, 1 - Math.abs(f - 11) / 7)
-        const drive = guard ? 0 : Math.max(0, Math.min(1, (f - 19) / 5, (37 - f) / 11))
-        travel = Math.round((approach * drive) / unit)
-        actor.style.translate = travel * unit + 'px 0'
+        const brace = Math.sin((Math.PI * f) / 20)
         enemy.style.translate = -Math.round((approach * brace) / unit) * unit + 'px 0'
-
         flash(ctx, Math.round(42 + edge), Math.round(floor + (p.shield[1] - 830) * scale), f - 11, [
           '#cceeff',
           '#fffef0',
           '#68adfc',
         ])
       }
-      effects?.draw(p, f, travel)
+      if (!resting) effects?.draw(p, f)
       canvas.dataset.frame = String(f)
     }
     if (!reduced && (loop || !work)) requestAnimationFrame(tick)

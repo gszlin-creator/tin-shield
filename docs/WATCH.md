@@ -51,6 +51,8 @@ Form is a separate, reversible choice. Its passive applies automatically in patr
 | Goblin Lord | 14 | Rally heals 3 after a win | Goblin toss launches one lesser goblin |
 | Goblin King | 20 | Royal levy adds 3 gold per victory | Goblin volley launches two lesser goblins |
 
+Each two-second combat beat resolves one auto or one queued skill. Autos add charge. A full meter at the start of a beat spends that beat on the skill, including its power scaling. The skill adds no auto charge or on-hit triggers. For example, Shield echo normally follows three Warden autos on beat four. Bonus charge and Silence can change the count.
+
 The global queue repeats in slot order across all classes. Each class remembers its own three skill choices. The optional fourth slot follows the current form. Empty slots are skipped. Move a skill up with its arrow to reorder the shared slots. Editing the order resets charge and starts the sequence again. The highlighted row shows the next cast. All skills draw from the current class resource. Pausing, offline progress and reloading use the same queue. Rescue choices remain manual.
 
 ## Trades, equipment and the bag
@@ -81,7 +83,7 @@ Use Guild Street’s painted atlas strips and measured enemy gutters. Keep text 
 
 Use the painted goblin in `public/kesh/watch.png` at a density of 64 pixels per character cell. Keep the ear tips, eyes, scarf and boot soles readable. Ordinary fights use about 54% of the panel height for the visible character. Scale the entire lane back for larger enemies, keeping feet anchored to the paving. Use nearest-neighbour enlargement at every viewport.
 
-The idle portrait and equipment rack use `src/watch/rig.ts`. The moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. Keep headwear, coat, shield, class and bloodline independently selectable. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change fittings, pommels and the profile of the pick and hammer. Show the same implement in Gear as in the work scene.
+Only the equipment rack and loading fallback use the flat portrait in `src/watch/rig.ts`. The idle and moving character in `src/watch/animation/actor.ts` uses the same atlas, equipment offsets and evolution palettes. Keep headwear, coat, shield, class and bloodline independently selectable. Paint tools with a dark plum contour, shaded ash, bound leather, warm brass fittings and a bright leading edge. Keep the shape recognisable at the lowest grade. Higher grades change fittings, pommels and the profile of the pick and hammer. Show the same implement in Gear as in the work scene.
 
 ### Motion and timing
 
@@ -97,7 +99,7 @@ Author the hand and ankle targets in painted coordinates. The pelvis rests at (2
 | Cooking | Slide, toss and catch | Food arcs above the pan |
 | Alchemy | Swirl, inspect and tip the flask | Green droplets |
 | Runecrafting | Set the chisel and cut three strokes | Violet sparks on the stone |
-| Warden | Brace, step into the bash and recover | Shield catches the rush before the counter |
+| Warden | Brace, step into the bash and recover | A short shield ripple crosses the gap. Keep both actor anchors fixed |
 | Ranger | Wind up, throw the equipped shield and catch it | Show exactly one shield. Detach it on frame 10 and return it on frame 33 |
 | Mystic | Plant both boots and lift the shield | Centre the gathering light on the shield and send the spell to its recipient |
 
@@ -105,7 +107,7 @@ The basic attack sets the silhouette, timing and pixel density for standard skil
 
 Use `src/watch/animation/effects.ts` for the six shared impact shapes. A wave signals a strike, radiating shards a heavy hit, a shield outline a block, stars a stagger, rising sparks recovery and crossing cuts a double hit. The Warden uses amber, the Ranger jade and the Mystic violet. Draw at integer pixel coordinates in the same scale as the goblin. Reserve the brightest colour for contact. Standard impacts land on frames 24, 21 and 25 respectively, counting from zero. Damage labels appear near contact.
 
- The shield flight and spell layer in `src/watch/animation/channel.ts` uses the live panel dimensions to follow the hand and the target, including flying foes. Warden retains the close-range effects. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
+The shield flight and spell layer in `src/watch/animation/channel.ts` uses the live panel dimensions to follow the hand and the target, including flying foes. Only the manual guard animation brings the enemy forward. Keep the same canvas through attack recovery and idle. Edit `src/watch/motion.ts` for timing, limb offsets and impact beats. A work loop lasts one two-second activity tick. Reopening a menu resumes the current phase. Walking and combat play once. Reduced motion keeps work tools visible in a static pose and skips movement. The simulation owns damage, rewards and progress, including offline gains. Rendering never advances the save.
 
 ### Verification
 

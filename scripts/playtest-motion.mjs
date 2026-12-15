@@ -49,7 +49,7 @@ try {
     const canvas = p.locator('.actor canvas')
     if (reduced) {
       assert.equal(await p.locator('.window').evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
-      assert.equal(await canvas.count(), job ? 1 : 0)
+      assert.equal(await canvas.count(), 1)
       return
     }
     const duration = job ? 2000 : !active ? 1600 : 1050
@@ -72,6 +72,7 @@ try {
       const overlay = job ? '' : await p.locator('.channel').evaluate((c) => c.toDataURL())
       if (!job) {
         assert.equal(await canvas.evaluate((c) => getComputedStyle(c.parentElement).filter), 'none')
+        assert.equal(await canvas.evaluate((c) => getComputedStyle(c.parentElement).translate), 'none')
         poses.push(body)
       }
       signature.push(body + overlay)
@@ -87,6 +88,22 @@ try {
           'Changed base pose for ' + [active, cast],
         )
     }
+    if (!job) {
+      await p.evaluate((ms) => (window.testTime = ms), duration + 10)
+      await p.waitForSelector('.actor canvas[data-motion=idle]')
+      assert.equal(await p.locator('.channel').count(), 0)
+      assert.equal(await p.locator('.actor .rig').isVisible(), false)
+      assert.ok(
+        await canvas.evaluate((c, start) => c.toDataURL() === start, poses[0]),
+        'Idle differs from opening pose for ' + active,
+      )
+      await p.evaluate((ms) => (window.testTime = ms), duration + 1010)
+      await p.waitForSelector('.actor canvas[data-frame="20"]')
+      assert.ok(
+        await canvas.evaluate((c, start) => c.toDataURL() === start, poses[0]),
+        'Idle lost shield for ' + active,
+      )
+    }
     const keyframes = signature.join()
     assert.ok(!seen.has(keyframes), 'Repeated motion for ' + [job, active, cast])
     seen.add(keyframes)
@@ -96,7 +113,7 @@ try {
       await p.evaluate(() => (window.testTime += 500))
       await p.waitForSelector('.actor canvas[data-frame="8"]')
       await p.evaluate(() => (window.testTime += 600))
-      await p.waitForSelector('.actor canvas', { state: 'detached' })
+      await p.waitForSelector('.actor canvas[data-motion=idle]')
     }
   }
   for (let j = 1; j <= 7; j++) await play(j, 0, -1)

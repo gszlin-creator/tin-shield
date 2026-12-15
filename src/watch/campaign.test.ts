@@ -256,7 +256,7 @@ it('shares cast order between classes, skips empty slots and resumes after reloa
   expect(castQueue(i)).toEqual([formSkill, 0, 1])
   switchKit(i, 1)
   expect(castQueue(i)).toEqual([formSkill, 0])
-  settle(i, 5 * period)
+  settle(i, 6 * period)
   expect(i.cast).toBe(formSkill)
   const j = restore(JSON.parse(JSON.stringify(i)))
   expect(skill(j).name).toBe('Quickstep')
@@ -264,18 +264,50 @@ it('shares cast order between classes, skips empty slots and resumes after reloa
   expect(castQueue(j)).toEqual([0])
   expect(castQueue(j, 0)).toEqual([0, 1])
 })
-it.each(forms.map((f, n) => [n, f.cost]))('resolves form %i on its charge threshold', (body, cost) => {
+it.each(forms.map((f, n) => [n, f.cost]))(
+  'resolves form %i on the beat after reaching full charge',
+  (body, cost) => {
+    const i = makeIdle(0)
+    i.body = body
+    i.form = 2
+    i.life = maxLife(i) - 10
+    i.hp = 120
+    toggleFormSkill(i)
+    moveCast(i, 0, 1)
+    i.charge = cost
+    settle(i, period)
+    expect(i.cast).toBe(formSkill)
+    expect(i.last).toContain(forms[body].active)
+    expect(i.healed).toBe(body === 2 ? 8 : 2)
+    if (body === 0) expect(i.incoming).toBe(0)
+  },
+)
+
+it.each([0, 1, 2])('separates autos from the charged cast for class %i, including after reload', (active) => {
   const i = makeIdle(0)
-  i.body = body
-  i.form = 2
-  i.life = maxLife(i) - 10
+  i.active = active
   i.hp = 120
-  toggleFormSkill(i)
-  moveCast(i, 0, 1)
-  i.charge = cost - 1
+  i.load[active] = [2, 0]
+  // All three block skills cost three. Mystic gains a bonus on the third auto.
+  for (let n = 1; n <= 3; n++) {
+    settle(i, n * period)
+    expect([i.hits, i.cast, i.charge, i.rotation]).toEqual([n, -1, n, 0])
+  }
+  const online = restore(JSON.parse(JSON.stringify(i)))
+  settle(online, 4 * period)
+  expect([online.hits, online.cast, online.charge, online.rotation]).toEqual([3, 2, 0, 1])
+  settle(i, 5 * period)
+  settle(online, 5 * period)
+  expect(i).toEqual(online)
+  expect([i.hits, i.cast, i.charge]).toEqual([4, -1, 1])
+})
+it('waits until the following beat even if a bonus fills the meter early', () => {
+  const i = makeIdle(0)
+  i.hp = 120
+  i.guard = true
+  i.charge = 1
   settle(i, period)
-  expect(i.cast).toBe(formSkill)
-  expect(i.last).toContain(forms[body].active)
-  expect(i.healed).toBe(body === 2 ? 8 : 2)
-  if (body === 0) expect(i.incoming).toBe(0)
+  expect([i.charge, i.cast]).toEqual([3, -1])
+  settle(i, 2 * period)
+  expect([i.hits, i.charge, i.cast]).toEqual([1, 0, 0])
 })

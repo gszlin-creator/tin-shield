@@ -28,7 +28,7 @@ try {
       await p.waitForTimeout(320)
     }
     await p.goto('https://kesh.test/')
-    await p.waitForSelector('.atlas-ready .rig .head')
+    await p.waitForSelector('.atlas-ready .actor canvas')
     await p.evaluate(async () => {
       for (const selector of ['.paint', '.badge', '.enemy i']) {
         const element = document.querySelector(selector)
@@ -60,7 +60,7 @@ try {
     const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('tin-shield-solo-v1')))
     await check('solo')
     assert.equal(await p.locator('[data-id=quest]').count(), 0)
-    await advance(32)
+    await advance(38)
     await go('quest')
     await pick([0, 0, 0, 0, 0, 0, 0])
     await check('fen')

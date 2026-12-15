@@ -57,7 +57,7 @@ export function channel(
     }
     dot(x, y, 1, '#fff6bd')
   }
-  function draw(p: Pose, f: number, travel: number) {
+  function draw(p: Pose, f: number) {
     const unit = actor.offsetHeight / 64
     if (!unit) return
     const width = Math.round(panel.clientWidth / unit),
@@ -68,7 +68,7 @@ export function channel(
     }
     ctx.clearRect(0, 0, width, height)
     ctx.imageSmoothingEnabled = false
-    const x = travel + actor.offsetLeft / unit + (p.shield[0] - 260) * scale
+    const x = actor.offsetLeft / unit + (p.shield[0] - 260) * scale
     const y = (actor.offsetTop + actor.offsetHeight) / unit + (p.shield[1] - 830) * scale
     const target = (enemy.offsetLeft - enemy.offsetWidth * 0.31) / unit
     const high = (enemy.offsetTop + enemy.offsetHeight * 0.53) / unit
@@ -94,7 +94,7 @@ export function channel(
       if (count === 2 && age >= 4 && age < 9) star(target, high, 10 - age)
     }
     const recovery = cast === 4
-    const tx = recovery ? actor.offsetLeft / unit + travel : cast === 2 ? x : target
+    const tx = recovery ? actor.offsetLeft / unit : cast === 2 ? x : target
     const ty = recovery ? actor.offsetTop / unit + 36 : cast === 2 ? y : high
     if (cast >= 0 && !disc && f >= impact - 8 && f < impact) {
       const power = (f - impact + 8) / 8
@@ -105,6 +105,17 @@ export function channel(
       }
     }
     if (role === 0) {
+      // The Warden steps through a shield punch. Its ripple bridges the lane.
+      if (age >= -5 && age < 0) {
+        const t = (age + 5) / 5
+        const cx = x + 8 + (target - x - 8) * t
+        const cy = y + (high - y) * t
+        for (let n = -8; n <= 8; n++) {
+          const edge = cx - n * n / 12
+          dot(edge, cy + n, 0, '#fff1ae')
+          dot(edge - 2, cy + n, 0, color)
+        }
+      }
       if (cast < 0 && age >= 0 && age < 7) {
         if (age < 3) star(target, high, 5 - age)
         for (let i = 0; i < 8; i++) {
