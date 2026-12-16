@@ -1,0 +1,401 @@
+import { routes } from '../watch/campaign'
+import { treasures } from '../watch/hoard'
+export { routes, treasures }
+
+export const beat = 2000,
+  offlineLimit = 8 * 3600 * 1000
+export const ranks = ['Outcast', 'Gang', 'Tribe', 'Warband', 'Swarm', 'Horde', 'Goblindom']
+export const thresholds = [1, 2, 6, 21, 51, 151, 500]
+export const bunks = [5, 12, 24, 48, 84, 150, 250, 400, 600]
+export const supplies = ['Copper', 'Oak', 'Food', 'Steel', 'Stew', 'Tonic', 'Sigil']
+export const work = ['Miners', 'Woodcutters', 'Fishers', 'Smiths', 'Cooks', 'Brewers', 'Runesmiths']
+export const troops = [
+  'Raiders',
+  'Shields',
+  'Archers',
+  'Shamans',
+  'Hobgoblins',
+  'Bugbears',
+  'Fomirelins',
+  'Goblin Lords',
+]
+export const faces = [0, 11, 13, 15, 1, 2, 9, 3]
+export const drill = [0, 0, 0, 0, 5, 8, 17, 14]
+export const roles = [
+  '+3 power',
+  '+2 guard · +4 HP',
+  '+5 power',
+  'Heal 3 every third beat',
+  '+6 power · +1 guard',
+  '+7 power · +6 HP',
+  '+12 power · +10 HP',
+  '+5 power · +2 guard',
+]
+export const tactics = ['Loose ranks', 'Goblin Stack', 'Swarm', 'Goblintide']
+export const sizes = [1, 3, 12, 40]
+export const tacticsText = [
+  'Recover 5 extra HP per win',
+  'Block 5 more damage',
+  'Deal 20% more damage',
+  'Every third attack deals double damage',
+]
+export const orders = ['Brace', 'Charge', 'Rally']
+export const buildings = [
+  'Bunkhouse',
+  'Foundry',
+  'Kitchen',
+  'Still',
+  'Scriptorium',
+  'Drill yard',
+  'Infirmary',
+  'Command tent',
+]
+export const benefits = [
+  'More beds for new arrivals',
+  'Smiths turn 2 Copper and 1 Oak into Steel',
+  'Cooks turn 2 Food into 1 Stew. Spend 1 per win to heal 12 HP.',
+  'Brewers turn 1 Food and 1 Oak into Tonic. Spend 1 to halve a heavy hit.',
+  'Runesmiths turn 1 Steel into a Sigil for research',
+  'Train Shields, Archers and advanced troops',
+  'Wounded recover every 6s instead of 16s',
+  'Train Shamans and recruit a captain to automate commands',
+]
+export const research = [
+  'Deep baskets',
+  'Shield drills',
+  'Signal fires',
+  'Long march',
+  'War songs',
+  'Crown of Kesh',
+]
+export const discoveries = [
+  'Double Copper, Oak and fish yields',
+  '+4 guard for the warband',
+  'Double arrivals after each victory',
+  '+25% warband power',
+  'Rally restores an extra 20% HP',
+  'Double gold and lead as Goblin King',
+]
+export const studyFloor = [2, 4, 5, 8, 12, 20]
+export const costs = [
+  [0, 0, 0, 0, 0],
+  [8, 10, 20, 0, 1],
+  [4, 10, 15, 0, 1],
+  [12, 12, 40, 2, 4],
+  [18, 24, 80, 6, 6],
+  [6, 8, 20, 0, 2],
+  [12, 18, 50, 3, 4],
+  [24, 30, 100, 8, 5],
+]
+export const goals = [3, 4, 4, 5, 1, 6, 7, 1, 8, 9, 1, 10, 11, 1, 12, 13, 1, 14, 15, 1]
+export const suggested = [1, 2, 3, 4, 5, 9, 14, 24, 36, 48, 65, 85, 108, 135, 165, 195, 235, 280, 340, 420]
+const sum = (a: number[]) => a.reduce((n, x) => n + x, 0)
+const zeros = (n: number) => Array<number>(n).fill(0)
+export function found(now: number) {
+  return {
+    time: now,
+    ticks: 0,
+    pop: 1,
+    waiting: 0,
+    army: zeros(8),
+    crew: zeros(7),
+    wounds: zeros(8),
+    stock: [0, 0, 14, 0, 0, 0, 0],
+    gold: 0,
+    rooms: zeros(8),
+    studies: zeros(6),
+    xp: 0,
+    zone: 0,
+    front: 0,
+    wins: zeros(20),
+    shrine: [-1, -1, -1],
+    hp: 42,
+    enemy: 22,
+    turn: 0,
+    rest: 0,
+    losses: 0,
+    streak: 0,
+    formation: 0,
+    order: -1,
+    cool: 0,
+    policy: 0,
+    welcome: false,
+    auto: false,
+    patrol: true,
+    damage: 0,
+    taken: 0,
+    last: 'One goblin, one plan. Find a better home.',
+    hungry: false,
+  }
+}
+export type Tribe = ReturnType<typeof found>
+export const rank = (s: Tribe) => thresholds.filter((n) => s.pop >= n).length - 1
+export const beds = (s: Tribe) => bunks[s.rooms[0]]
+export const free = (s: Tribe) => s.pop - 1 - sum(s.crew) - sum(s.army) - sum(s.wounds)
+export const field = (s: Tribe) => 1 + sum(s.army)
+export const wounded = (s: Tribe) => sum(s.wounds)
+export const chief = (s: Tribe) => Math.min(50, 1 + Math.floor(Math.sqrt(s.xp / 16)))
+export const active = (s: Tribe) => (sizes[s.formation] <= field(s) ? s.formation : 0)
+export const has = (s: Tribe, n: number) => s.wins[n] >= goals[n]
+export const family = ['Guild', 'Kin', 'Hobs', 'Wild', 'Crown']
+export const synergy = (s: Tribe) =>
+  s.shrine.some(
+    (n) => n >= 0 && s.shrine.filter((k) => k >= 0 && treasures[k].clan === treasures[n].clan).length >= 2,
+  )
+export function boon(s: Tribe, stat: string) {
+  let value = 0
+  for (const t of treasures)
+    if (has(s, t.id)) {
+      if (t.stat === stat) value += t.value
+      if (s.shrine[t.slot] === t.id && t.perk === stat) value += t.bonus
+    }
+  return value
+}
+export const maxHP = (s: Tribe) =>
+  38 + 4 * chief(s) + field(s) * 2 - 2 + s.army[1] * 4 + s.army[5] * 6 + s.army[6] * 10 + boon(s, 'HP')
+export const guard = (s: Tribe) =>
+  s.army[7] * 2 + s.army[1] * 2 + s.army[4] + 4 * s.studies[1] + (active(s) === 1 ? 5 : 0) + boon(s, 'armour')
+export const power = (s: Tribe) =>
+  Math.floor(
+    (6 +
+      chief(s) * 2 +
+      boon(s, 'power') +
+      s.army.reduce((v, n, j) => v + n * [3, 1, 5, 1, 6, 7, 12, 5][j], 0)) *
+      (1 + 0.25 * s.studies[3] + (active(s) === 2 ? 0.2 : 0) + (synergy(s) ? 0.1 : 0)) *
+      (s.hungry ? 0.7 : 1),
+  )
+export const targetHP = (n: number) =>
+  n === 0 ? 22 : (16 + suggested[n] * 12 + n * 4) * (routes[n].boss ? 3.5 : 1)
+export const heavy = (s: Tribe) => s.turn % 3 === 2
+export function incoming(s: Tribe) {
+  const hit = Math.round(
+    (2 + s.zone + suggested[s.zone] * 0.85) * (routes[s.zone].boss ? 1.35 : 1) * (heavy(s) ? 2 : 1),
+  )
+  return hit - Math.min(Math.floor(hit * 0.65), guard(s))
+}
+export const feast = (s: Tribe) => Math.ceil(s.pop / 6)
+export function recruitable(s: Tribe) {
+  return Math.min(s.waiting, beds(s) - s.pop, Math.floor(s.stock[2] / 2))
+}
+export function recruit(s: Tribe) {
+  const n = recruitable(s)
+  if (n <= 0) return
+  s.stock[2] -= n * 2
+  s.pop += n
+  s.waiting -= n
+}
+export function required(j: number, combat: boolean) {
+  return combat ? [0, 5, 5, 7, 5, 5, 5, 7][j] : [0, 0, 0, 1, 2, 3, 4][j]
+}
+export function assign(s: Tribe, combat: boolean, j: number, delta: number) {
+  const group = combat ? s.army : s.crew,
+    room = required(j, combat)
+  if (
+    !Number.isInteger(delta) ||
+    group[j] === undefined ||
+    (room && !s.rooms[room]) ||
+    (combat && drill[j] > s.front)
+  )
+    return
+  group[j] += Math.max(-group[j], Math.min(delta, free(s)))
+  s.hp = Math.min(maxHP(s), s.hp)
+}
+export function price(s: Tribe, j: number) {
+  if (j) return costs[j]
+  const k = s.rooms[0] + 1
+  return [4 * k * k, 6 * k * k, 10 * k * k, Math.max(0, k - 2) * 3, 0]
+}
+export function build(s: Tribe, j: number) {
+  if (!costs[j] || s.rooms[j] >= (j ? 1 : bunks.length - 1)) return
+  const [c, w, g, m, f] = price(s, j)
+  if (s.stock[0] < c || s.stock[1] < w || s.gold < g || s.stock[3] < m || s.front < f) return
+  s.stock[0] -= c
+  s.stock[1] -= w
+  s.gold -= g
+  s.stock[3] -= m
+  s.rooms[j]++
+}
+export function study(s: Tribe, j: number) {
+  if (
+    (j === 5 && s.pop < 500) ||
+    s.studies[j] !== 0 ||
+    s.front < studyFloor[j] ||
+    s.gold < 50 * (j + 1) ||
+    s.stock[6] < j * 3
+  )
+    return
+  s.gold -= 50 * (j + 1)
+  s.stock[6] -= j * 3
+  s.studies[j] = 1
+}
+export function display(s: Tribe, n: number) {
+  if (!has(s, n)) return
+  const k = treasures[n].slot
+  s.shrine[k] = s.shrine[k] === n ? -1 : n
+}
+function reset(s: Tribe) {
+  s.enemy = targetHP(s.zone)
+  s.turn = 0
+  s.order = -1
+}
+export function travel(s: Tribe, n: number) {
+  if (!routes[n] || n > s.front) return
+  if (s.zone !== n) {
+    s.zone = n
+    reset(s)
+    s.streak = 0
+  }
+  s.patrol = true
+}
+export function command(s: Tribe, n: number) {
+  if (!s.rest && s.patrol && !s.cool && orders[n]) s.order = s.order === n ? -1 : n
+}
+export const captain = (s: Tribe) => s.rooms[7] && (s.army[7] || s.front >= 5)
+export function nextOrder(s: Tribe) {
+  if (!s.patrol || s.rest || s.cool) return -1
+  if (s.order >= 0) return s.order
+  if (!captain(s) || !s.policy) return -1
+  if (s.policy === 2 && s.hp < maxHP(s) * 0.45) return 2
+  if (heavy(s)) return 0
+  return s.policy === 3 && s.turn % 3 === 0 ? 1 : -1
+}
+export const recipes = [
+  [0, 0, 0, 0],
+  [0, 0, 0, 0],
+  [0, 0, 0, 0],
+  [2, 1, 0, 0],
+  [0, 0, 2, 0],
+  [0, 1, 1, 0],
+  [0, 0, 0, 1],
+]
+// Keep construction and meals viable even with a full shift of artisans.
+export function reserve(s: Tribe, k: number) {
+  if (k === 2) return 2 * feast(s) + 4
+  const next = price(s, 0)
+  return k === 3 ? Math.max(8, next[3]) : Math.max(30, next[k])
+}
+export function output(s: Tribe, j: number) {
+  if (j < 3) return s.crew[j] * (1 + s.studies[0]) * (j === 2 ? 2 : 1)
+  return Math.min(
+    s.crew[j],
+    ...recipes[j].map((qty, k) =>
+      qty ? Math.max(0, Math.floor((s.stock[k] - reserve(s, k)) / qty)) : Infinity,
+    ),
+  )
+}
+function produce(s: Tribe) {
+  // The founder forages enough to recover from an empty pantry.
+  if (s.ticks % 5 === 0) s.stock[2]++
+  for (let j = 0; j < 7; j++) {
+    const count = output(s, j)
+    if (!count) continue
+    if (j >= 3) recipes[j].forEach((n, k) => (s.stock[k] -= n * count))
+    s.stock[j] += count
+  }
+  if (s.ticks % 10 === 0) {
+    const need = feast(s)
+    s.hungry = s.stock[2] < need
+    s.stock[2] = Math.max(0, s.stock[2] - need)
+  }
+  if (s.stock[2] >= feast(s)) s.hungry = false
+  if (s.ticks % (s.rooms[6] ? 3 : 8) === 0) {
+    const k = s.wounds.findIndex((n) => n > 0)
+    if (k >= 0) {
+      s.wounds[k]--
+      s.army[k]++
+    }
+  }
+}
+function heal(s: Tribe, n: number) {
+  s.hp = Math.min(maxHP(s), s.hp + n)
+}
+function victory(s: Tribe) {
+  const n = s.zone,
+    r = routes[n],
+    first = ++s.wins[n] === goals[n]
+  s.gold += (1 + s.studies[5]) * r.reward + boon(s, 'gold per win')
+  s.xp += Math.max(1, r.reward + boon(s, 'base XP'))
+  const rescued = Math.ceil((n + 1) / 8) * (1 + s.studies[2]) * (r.boss ? 2 : 1)
+  s.waiting = Math.min(600 - s.pop, s.waiting + rescued)
+  if (!n && s.pop === 1) {
+    s.pop++
+    s.waiting--
+  }
+  if (s.welcome && s.stock[2] >= feast(s) + recruitable(s) * 2) recruit(s)
+  if (first) s.front = Math.max(s.front, n + 1)
+  s.streak = 0
+  const stew = s.stock[4] > 0
+  if (stew) s.stock[4]--
+  heal(s, 10 + field(s) + (active(s) === 0 ? 5 : 0) + boon(s, 'HP per win') + (stew ? 12 : 0))
+  s.last = first
+    ? r.name + ' cleared · ' + treasures[n].name
+    : n === 0 && s.wins[0] === 1
+      ? 'Pip joined! Give your first recruit a job.'
+      : r.enemy + ' beaten · +' + r.reward * (1 + s.studies[5]) + ' gold'
+  if (first && s.auto && routes[n + 1] && !routes[n + 1].boss) s.zone++
+  reset(s)
+}
+function tick(s: Tribe) {
+  s.ticks++
+  produce(s)
+  s.damage = s.taken = 0
+  if (s.rest || !s.patrol) {
+    if (s.rest) s.rest--
+    heal(s, Math.ceil(maxHP(s) / 4))
+    s.last = s.rest ? 'Regrouping · ' + s.rest * 2 + 's' : s.patrol ? 'Ready to march' : 'Resting in the Den'
+    return
+  }
+  const order = nextOrder(s)
+  s.order = -1
+  if (order >= 0) s.cool = 2
+  else if (s.cool) s.cool--
+  if (order === 2) heal(s, Math.ceil(maxHP(s) * (0.3 + 0.2 * s.studies[4])))
+  if (heavy(s)) heal(s, s.army[3] * 3)
+  s.damage =
+    power(s) * (order === 1 ? 2 : 1) * (active(s) === 3 && heavy(s) ? 2 : 1) +
+    (heavy(s) ? boon(s, 'skill damage') : 0)
+  s.enemy -= s.damage
+  if (s.enemy <= 0) {
+    victory(s)
+    return
+  }
+  const tonic = heavy(s) && s.stock[5] > 0
+  if (tonic) s.stock[5]--
+  s.taken = Math.ceil(incoming(s) * (order === 0 ? 0.2 : 1) * (tonic ? 0.5 : 1))
+  s.hp = Math.max(0, s.hp - s.taken)
+  s.turn++
+  s.last = (orders[order] ?? tactics[active(s)]) + ' · ' + s.damage + ' dealt · −' + s.taken + ' HP'
+  if (s.hp) return
+  s.losses++
+  s.streak++
+  s.rest = 4
+  s.cool = 0
+  for (let j = 0; j < s.army.length; j++) {
+    const hurt = Math.floor(s.army[j] / 5)
+    s.wounds[j] += hurt
+    s.army[j] -= hurt
+  }
+  if (!wounded(s) && field(s) > 1) {
+    const k = s.army.findIndex(Boolean)
+    s.army[k]--
+    s.wounds[k]++
+  }
+  s.last = 'Driven back · Regrouping for 8s'
+  if (s.streak >= 3 && s.zone) {
+    s.zone--
+    s.streak = 0
+    s.auto = false
+    s.last = 'Fell back · Recruit or train more fighters'
+  }
+  reset(s)
+}
+export function settle(s: Tribe, now: number) {
+  const count = Math.floor(Math.min(offlineLimit, Math.max(0, now - s.time)) / beat)
+  for (let n = 0; n < count; n++) tick(s)
+  if (now < s.time) s.time = now
+  else if (count) s.time = now - ((now - s.time) % beat)
+  return count
+}
+export function stockLabel(s: Tribe, j: number) {
+  return supplies[j] + ' · ' + s.stock[j] + ' stored · +' + output(s, j) + ' every 2s'
+}

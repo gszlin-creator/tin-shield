@@ -58,113 +58,44 @@ try {
         'A control escaped the screen at ' + width,
       )
     }
-    await tap('tab1')
-    assert.equal(await p.locator('.sky').count(), 0)
-    assert.equal(await p.locator('.pathList .pathRow').count(), 10)
-    const shot = async (name) => {
-      if (process.env.PATH_SHOTS)
-        await p.screenshot({ path: '/tmp/paths' + width + name + '.png', fullPage: true })
-    }
-    await shot('home')
     await locked()
-    const y = height * 0.58
-    const card = p.locator('[data-id=jump-inspect5]')
-    const start = await card.boundingBox()
-    await swipe(width * 0.76, y, -width * 0.56, 4)
-    assert.deepEqual(await card.boundingBox(), start)
-    await locked()
-    await swipe(width * 0.65, y, -32, -150)
-    assert.ok((await scroll()) > 50, 'Diagonal swipe should scroll Paths vertically')
-    await locked()
-    await tap('jump-inspect5')
-    assert.match(await p.locator('.nodeInfo').innerText(), /Clear floor 2/)
-    await shot('kin')
-    await tap('jump-inspect7')
-    await locked()
-    await tap('jump-coven')
-    await shot('coven')
-    await tap('jump-class2')
-    await tap('jump-coven')
-    await locked()
-    await tap('jump-inspect0')
-    await tap('jump-adventure')
-    await tap('jump-class0')
-    await tap('jump-spec1')
-    await tap('jump-art1')
-    await locked()
-    await tap('jump-inspect0')
-    await tap('tab2')
-    await tap('select0')
-    const room = p.locator('[data-id=select1]')
-    await p.evaluate(() => window.scrollTo(0, 60))
-    const box = await room.boundingBox()
-    const target = await room.elementHandle()
-    const nav = await p.locator('nav').boundingBox()
-    const offset = await scroll()
-    assert.ok(offset > 0)
-    await send('touchStart', box.x + box.width / 2, box.y + box.height / 2)
-    await p.clock.setFixedTime(new Date(103000))
-    await p.waitForTimeout(350)
-    assert.ok(await target.evaluate((el) => el.isConnected), 'Tick interrupted a held touch')
-    assert.ok(
-      await p.evaluate(() => JSON.parse(localStorage.getItem('tin-shield-solo-v1')).idle.time >= 102000),
-      'Simulation stalled during touch',
-    )
-    await send('touchEnd')
-    await p.waitForSelector('[data-id=order]')
-    assert.equal(await scroll(), offset, 'Changing rooms jumped to the top')
-    await swipe(width / 2, height * 0.62, 4, -125)
+    await tap('order0')
+    await p.clock.setFixedTime(new Date(102000))
+    await p.waitForSelector('[data-id="order0"]:disabled')
+    assert.equal(await p.locator('[role="meter"]').first().getAttribute('aria-valuenow'), '41')
+    await tap('tab0')
+    await tap('map')
+    await swipe(width / 2, height * 0.7, -30, -170)
     const pos = await scroll()
-    assert.ok(pos > offset + 40, 'Long menu did not scroll')
-    await p.clock.setFixedTime(new Date(105000))
+    assert.ok(pos > 50)
+    await p.clock.setFixedTime(new Date(118000))
     await p.waitForTimeout(450)
-    assert.equal(await scroll(), pos, 'Menu shifted after a tick')
-    assert.deepEqual(await p.locator('nav').boundingBox(), nav)
-    for (const n of [0, 1, 2, 3, 4]) {
-      await tap('tab' + n)
-      assert.ok(
-        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-        'Overflow in tab ' + n,
-      )
-      assert.equal(await scroll(), 0)
-      await swipe(width * 0.7, height * 0.44, -width * 0.48, 3)
+    assert.equal(await scroll(), pos)
+    await locked()
+    await tap('tab1')
+    assert.equal(await scroll(), 0)
+    await tap('recruit')
+    await tap('plus0')
+    await tap('page1')
+    await tap('plus0')
+    await tap('plus1')
+    await tap('tab2')
+    await tap('job1x')
+    await p.waitForSelector('[data-working] canvas[data-crew="0"]')
+    await p.evaluate(() => window.scrollTo(0, 50))
+    const y = await scroll()
+    await tap('job2x')
+    assert.equal(await scroll(), y)
+    await p.clock.setFixedTime(new Date(132000))
+    await p.waitForTimeout(430)
+    await tap('page1')
+    await tap('build0')
+    await locked()
+    for (const tab of [3, 4, 1, 2, 0]) {
+      await tap('tab' + tab)
       await locked()
       assert.equal(await scroll(), 0)
     }
-    // Freeze the Cellar King just before his first signature attack.
-    await p.evaluate(() => {
-      const key = 'tin-shield-solo-v1'
-      const save = JSON.parse(localStorage.getItem(key))
-      Object.assign(save.idle, {
-        zone: 4,
-        front: 4,
-        hp: 122,
-        job: 0,
-        time: Date.now(),
-        turn: 2,
-        guard: false,
-        charge: 0,
-        life: 36,
-      })
-      sessionStorage.boss = JSON.stringify(save)
-    })
-    await p.addInitScript(() => localStorage.setItem('tin-shield-solo-v1', sessionStorage.boss))
-    await p.reload()
-    await p.evaluate(() => document.fonts.ready)
-    const intent = p.locator('.intent')
-    assert.match(await intent.innerText(), /Royal crush/)
-    const damage = (await intent.innerText()).match(/(\d+) damage → (\d+) braced/)
-    assert.ok(damage && Number(damage[1]) > Number(damage[2]))
-    const lane = await p.locator('.window').boundingBox()
-    if (process.env.BRACE_SHOTS) await p.screenshot({ path: '/tmp/brace' + width + '.png', fullPage: true })
-    await tap('brace')
-    assert.equal(await p.locator('[data-id=brace]').isDisabled(), true)
-    assert.deepEqual(await p.locator('.window').boundingBox(), lane)
-    await p.clock.setFixedTime(new Date(107000))
-    await p.waitForSelector('[data-id=brace]:enabled')
-    assert.equal(await p.locator('.vital-hero').getAttribute('aria-valuenow'), String(36 - Number(damage[2])))
-    await tap('rotation')
-    await p.getByText('Global skill queue').waitFor()
     if (width === 390) {
       // Rotate across the desktop breakpoint, then resize like folding and
       // expanding a device or hiding the browser toolbar during a swipe.
@@ -188,7 +119,7 @@ try {
         )
       }
       await tap('tab2')
-      await tap('select0')
+      await tap('page1')
       for (const [w, h] of [
         [844, 390],
         [932, 430],

@@ -1,3 +1,5 @@
+> Historical solo build. See [the horde design](HORDE.md) for the current game.
+
 # Goblins!
 
 Goblins! is the primary game. Guild Street remains a separate prototype and visual reference. The tin shield belongs to the starting Warden. As the goblin grows, each identity gains its own silhouette, equipment and movement.
