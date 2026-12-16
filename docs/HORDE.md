@@ -30,7 +30,7 @@ Each cleared floor gives a permanent Hoard bonus. Claw, Shell and Spark each hol
 
 ## Presentation and verification
 
-Keep the dungeon panel at Guild Street pixel density. Use the existing articulated rigs, scaled allies behind the leader and a distinct enemy lane. Show the exact marching count beside health. Represent large forces with selected ranks and group sprites. Keep text and health labels outside the moving artwork.
+The published pixel build uses the earlier Guild Street art and rigs. For new artwork, follow the [Codex character reference](CODEX-ART.md). Keep allies behind the leader and give enemies a distinct lane. Show the exact marching count beside health. Represent large forces with selected ranks and group sprites. Keep text and health labels outside the moving artwork.
 
 Use the same five tabs on every screen. Keep the dock fixed on touch devices, with a single vertical page and room for the last control above the dock. Defer automatic redraws while touching or scrolling. Preserve reading position on room changes. Use a separate scrolling menu on wide fine-pointer devices.
 
