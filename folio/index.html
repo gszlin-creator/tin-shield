@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>The Goblin Codex · Three ways to move</title>
+    <link rel="stylesheet" href="folio.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>Goblins!　✦　Folio II</small>
+        <h1>The Goblin Codex</h1>
+      </header>
+      <div id="triptych">
+        <button><canvas></canvas><b>A · Living</b></button>
+        <button><canvas></canvas><b>B · Painted</b></button>
+        <button><canvas></canvas><b>C · Hybrid</b></button>
+      </div>
+      <p id="note">Preparing the illustrations…</p>
+      <section>
+        <nav aria-label="Action"><button>Idle</button><button>Walk</button><button>Mine</button></nav>
+        <div id="crowd" role="group" aria-label="Chiefs per scene">
+          <button>1 Chief</button><button>25</button><button>100</button>
+        </div>
+        <div id="playback">
+          <button id="play">Pause</button><button id="slow">½ Speed</button><button id="step">Step ›</button>
+        </div>
+        <footer>
+          <output>Loading</output><a href="../codex/chief.png" target="_blank" rel="noopener">Original art</a>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="folio.js"></script>
+  </body>
+</html>
