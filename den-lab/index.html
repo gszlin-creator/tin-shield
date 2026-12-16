@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#11131a" />
+    <title>Goblins! · Den studies</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #fdf3d9;
+        background: #11131a;
+        font:
+          600 14px system-ui,
+          sans-serif;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        overflow-x: hidden;
+      }
+      main {
+        width: min(100%, 540px, max(320px, calc((100svh - 196px) / 1.5)));
+        padding: max(6px, env(safe-area-inset-top)) 0 max(6px, env(safe-area-inset-bottom));
+        --accent: #dbff21;
+      }
+      main[data-mode='1'] {
+        --accent: #9cd9ff;
+      }
+      main[data-mode='2'] {
+        --accent: #ffc58f;
+      }
+      header,
+      footer,
+      nav,
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        padding-inline: 12px;
+      }
+      h1 {
+        font-size: 22px;
+        letter-spacing: -1px;
+        margin: 0;
+        font-weight: 950;
+      }
+      small {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.7px;
+        color: #b5b8c6;
+      }
+      nav button {
+        flex: 1;
+      }
+      button {
+        min-height: 44px;
+        border-radius: 8px;
+        font: inherit;
+        background: #252831;
+        border: 1px solid #373c48;
+        color: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button[aria-pressed='true'] {
+        background: var(--accent);
+        color: #121317;
+        border-color: transparent;
+      }
+      button:active {
+        filter: brightness(0.8);
+      }
+      canvas {
+        display: block;
+        width: min(100%, max(244px, calc((100svh - 184px) / 1.5)));
+        margin: auto;
+        aspect-ratio: 2/3;
+        background: #20202a center / cover no-repeat;
+      }
+      .tools button {
+        flex: 1;
+      }
+      .tools button:first-child {
+        flex: 1.6;
+        background: var(--accent);
+        color: #191821;
+        border: 0;
+      }
+      footer {
+        font-size: 12px;
+        color: #bfc3ce;
+        font-variant-numeric: tabular-nums;
+      }
+      strong {
+        color: var(--accent);
+        font-size: 15px;
+      }
+      @media (max-width: 360px) {
+        button {
+          font-size: 12px;
+        }
+        footer {
+          font-size: 11px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 590px) {
+        main {
+          width: min(96vw, 690px);
+          display: grid;
+          grid-template-columns: min(62svh, 42vw) 1fr;
+          column-gap: 12px;
+          align-items: center;
+          padding: 0;
+        }
+        canvas {
+          width: 100%;
+          grid-area: 1/1/5/2;
+        }
+        nav,
+        .tools {
+          flex-wrap: wrap;
+        }
+        button {
+          padding: 3px;
+        }
+        header small {
+          letter-spacing: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Goblins!</h1>
+        <small>Den studies</small>
+      </header>
+      <nav aria-label="Art style">
+        <button>Inkworks</button><button>Notebook</button><button>Puppets</button>
+      </nav>
+      <canvas
+        width="800"
+        height="1200"
+        aria-label="A goblin tribe building and running a lift above a copper mine"
+      ></canvas>
+      <div class="tools">
+        <button id="build">↻ Rebuild lift</button><button id="pause">Pause</button
+        ><button id="crowd" aria-pressed="false">Crowd +</button>
+      </div>
+      <footer><strong id="fps">Loading…</strong><span id="count"></span><span id="timing"></span></footer>
+    </main>
+    <script type="module" src="den.js"></script>
+  </body>
+</html>
