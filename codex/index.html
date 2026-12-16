@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>The Goblin Codex · The Chief</title>
+    <meta name="theme-color" content="#fbe6bd" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="seal" aria-hidden="true"></div>
+        <div>
+          <small>Goblins! &nbsp; ✦ &nbsp; Folio I</small>
+          <h1>The Goblin Codex</h1>
+        </div>
+      </header>
+      <section class="stage">
+        <canvas width="900" height="900" aria-label="Illustrated goblin chief beneath a gilded arch"></canvas>
+        <h2 id="caption">Unrolling the page…</h2>
+      </section>
+      <section class="controls">
+        <nav aria-label="Choose an action"></nav>
+        <div class="line">
+          <button id="play">Pause</button><button id="speed">½ Speed</button
+          ><button id="cycle" aria-pressed="true">Auto</button>
+        </div>
+        <div class="line" id="size" role="group" aria-label="Visible characters">
+          <button aria-pressed="true">Chief</button><button>7 goblins</button><button>25 goblins</button>
+        </div>
+        <footer>
+          <strong id="fps">Loading</strong><span id="timing"></span
+          ><button id="original" aria-pressed="false">Original</button><button id="step">Step ›</button>
+        </footer>
+      </section>
+    </main>
+    <script type="module" src="motion.js"></script>
+  </body>
+</html>
