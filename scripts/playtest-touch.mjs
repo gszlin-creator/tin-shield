@@ -158,3 +158,6 @@ try {
 } finally {
   await browser.close()
 }
+
+// The standalone Den study also has touch controls and a landscape layout.
+await import('./playtest-den.mjs')
