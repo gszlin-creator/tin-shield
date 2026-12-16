@@ -26,3 +26,25 @@ Use **Original** to compare with the untouched painting. Tap it again to return.
 The source in `public/codex/chief.png` must match the approved plate byte for byte. The rig clips the painting once at load time. Small samples of the painted folds fill the hidden areas under the hands and sleeves. The joints follow the feet and tool grips. Check the grin at the top of the swing, the breeches on impact and the trailing plume at both ends of the walk. New angles will need their own drawings, particularly the hands and the turn.
 
 Keep the stepped cadence of 16 poses per second. The footer measures browser frame callbacks and average JavaScript drawing time per callback, including skipped repaints. It excludes final GPU composition. The 7 and 25 settings repeat the same rig at different phases to test crowd readability and cost. Check these settings on hardware before picking a crowd limit.
+
+## Folio II · Comparing painted poses
+
+[Compare the three styles](https://gszlin-creator.github.io/tin-shield/folio/) or [watch the synchronized loops](https://gszlin-creator.github.io/tin-shield/folio/compare.mp4). Tap a panel to see one style at full width. Tap again to return. The crowd count applies per panel.
+
+Keep the closed-eye grin as the default. For an open eye, follow the small goblins in the full Den mockup. Tuck a tiny dark brown mark into the arch of the eyelid. Leave the yellow-green wash visible around it. Avoid large round whites. Check at both full width and three across.
+
+All three styles use the same transparent watercolour atlas. The original plate remains the reference. The new drawings have fixed anatomy. A holds one pose per activity with small gestures and ink effects. B uses two idle expressions, four walk drawings and three mining poses. C adds lift, a shorter impact hold, dust, arcs and sparks. The study runs on a shared 16 Hz clock, with phase offsets in crowds.
+
+Run `FOLIO_BENCH=1 node scripts/playtest-folio.mjs` after building. Set PLAYTEST_CHROME to a local Chromium executable if needed. This measures three seconds of mining per isolated style and count at normal CPU speed and 4× slowdown. The columns give slowdown, style, population, browser callbacks per second, canvas repaints per second and footer readings. The footer reports callback rate and mean JavaScript drawing cost per callback including skipped repaints. Real devices also need thermal and battery checks.
+
+### Initial mining sample
+
+Chromium, 390 × 844 CSS pixels, emulated DPR 3 with the canvas capped at 2×. Every unthrottled run measured 60 browser callbacks per second. At 4× CPU slowdown the following values are average JavaScript milliseconds per callback from the last footer sample, rounded to two decimals.
+
+| Style | 1 Chief | 25 Chiefs | 100 Chiefs |
+| --- | ---: | ---: | ---: |
+| Living | 0.14 | 0.24 | 0.53 |
+| Painted | 0.03 | 0.09 | 0.11 |
+| Hybrid | 0.03 | 0.13 | 0.40 |
+
+Use painted poses as the starting point for busy scenes. Sharing the atlas with Hybrid lets us reserve accents for important actions. Living saves drawing work for the illustrator, but its procedural accents still cost rendering time. Treat the short samples as directional.
