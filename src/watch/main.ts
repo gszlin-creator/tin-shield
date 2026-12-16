@@ -2,7 +2,7 @@ import { shrine, collection } from './shrine'
 import { clans, clanOf, display, found, treasures, sockets } from './hoard'
 import './hoard.css'
 import { hearths, roomOf } from './animation/hearth'
-import { web, paths, bindWeb, selectNode } from './web'
+import { paths, selectNode } from './web'
 import {
   capacity,
   expand,
@@ -491,12 +491,10 @@ function classMenu() {
     locked = !atHome(s)
   const sub =
     '<div class="heroTabs">' +
-    [touchLayout.matches ? 'Paths' : 'Web', 'Skills', 'Bloodline']
-      .map((n, k) => pill('hero' + k, n, page === k))
-      .join('') +
+    ['Paths', 'Skills', 'Bloodline'].map((n, k) => pill('hero' + k, n, page === k)).join('') +
     '</div>'
   const body = forms[i.body]
-  if (page === 0) return sub + (touchLayout.matches ? paths : web)(i, badge, locked)
+  if (page === 0) return sub + paths(i, badge, locked)
   if (page === 2)
     return (
       sub +
@@ -1043,7 +1041,6 @@ function render(effect = '', auto = false, healed = 0) {
   const panel = app.querySelector<HTMLElement>('.window')
   if (panel) {
     furnish(panel, i.rooms)
-    if (refresh) bindWeb()
     paintPanel(panel, panel.dataset.room!, Number(panel.dataset.art), panel.classList.contains('battle'))
     const worker = panel.classList.contains('worker')
     const plain: Wear = [0, 0, 0]
@@ -1120,8 +1117,7 @@ app.addEventListener('click', (ev) => {
     tool = shelf = filter = -1
     shrinePage = 0
     treasure = n
-  } else if (id.startsWith('branch-')) selectNode(i, id.slice(7))
-  else if (id.startsWith('jump-') || id.startsWith('node-')) selectNode(i, id.slice(5))
+  } else if (id.startsWith('jump-')) selectNode(i, id.slice(5))
   else if (id === 'sound') sound = !sound
   else if (id === 'reset') {
     if (!confirm('Erase all Goblins! levels, inventory, rescues and hoard?')) return
@@ -1323,6 +1319,7 @@ app.addEventListener('click', (ev) => {
     tab !== oldTab ||
     id.startsWith('tab') ||
     id.startsWith('hero') ||
+    id.startsWith('jump-') ||
     id === 'quest' ||
     id === 'gear' ||
     id.startsWith('pick') ||
@@ -1341,10 +1338,6 @@ app.addEventListener('click', (ev) => {
     app.querySelector('section')!.scrollTop = 0
   }
   if (id.startsWith('find')) app.querySelector('section .trophy')?.scrollIntoView({ block: 'nearest' })
-  if (id.startsWith('node-') || id.startsWith('jump-')) {
-    if (touchLayout.matches) window.scrollTo(0, 0)
-    else app.querySelector('.nodeHead')?.scrollIntoView({ block: 'nearest' })
-  }
   if ((ev as MouseEvent).detail === 0) {
     const focus =
       app.querySelector<HTMLButtonElement>('[data-id="' + id + '"]:enabled') ??
@@ -1353,9 +1346,6 @@ app.addEventListener('click', (ev) => {
   }
 })
 render()
-touchLayout.addEventListener('change', () => {
-  if (tab === 1 && page === 0) render()
-})
 matchMedia('(min-width:851px)').addEventListener('change', () => {
   if (tab === 3 && tool < 0) render()
 })
@@ -1384,12 +1374,7 @@ setInterval(() => {
     save()
     pendingPaint = true
   }
-  if (
-    pendingPaint &&
-    !touching &&
-    performance.now() >= quietUntil &&
-    !app.querySelector('button:active,.sky.dragging')
-  ) {
+  if (pendingPaint && !touching && performance.now() >= quietUntil && !app.querySelector('button:active')) {
     render(i.job === 0 && i.damage && tab !== 3 ? 'strike' : '', true, i.healed)
   }
   const bar = app.querySelector('progress')

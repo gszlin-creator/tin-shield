@@ -17,8 +17,6 @@ import {
 
 type Node = {
   id: string
-  x: number
-  y: number
   name: string
   status: string
   icon: string
@@ -32,60 +30,38 @@ export const currentNode = (i: Idle) =>
     : i.paths[i.active] < 0
       ? 'class' + i.active
       : 'spec' + (2 * i.active + i.paths[i.active])
-let x = 0,
-  y = 0,
-  scale = 0.75,
-  fitOrigin = true
 const portrait = (n: number) =>
   '<canvas aria-hidden="true" width="96" height="96" data-face="' + n + '"></canvas>'
-export function layout(i: Idle, badge: (n: number) => string) {
+function layout(i: Idle, badge: (n: number) => string) {
   const nodes: Node[] = []
   const add = (
     id: string,
-    x: number,
-    y: number,
     name: string,
     status: string,
     icon: string,
     parents: string[],
     color: string,
     open = true,
-  ) => nodes.push({ id, x, y, name, status, icon, parents, color, open })
-  add('inspect0', 0, 0, 'Goblin', 'Origin', portrait(0), [], '#ffc675')
-  add('adventure', 0, -150, 'Adventurer', 'Guild training', '✦', ['inspect0'], '#88cdf6')
+  ) => nodes.push({ id, name, status, icon, parents, color, open })
+  add('inspect0', 'Goblin', 'Origin', portrait(0), [], '#ffc675')
+  add('adventure', 'Adventurer', 'Guild training', '✦', ['inspect0'], '#88cdf6')
   for (const [b, branch] of branches.entries()) {
-    const t = [-0.1, 0.3, 0.7, 1.1][b] * Math.PI
     const color = ['#8fe1b5', '#fda174', '#cba3fd', '#ffda79'][b]
     let prev = 'inspect0'
-    for (const [k, id] of branch.ids.entries()) {
+    for (const id of branch.ids) {
       const f = forms[id],
-        r = 184 + k * 170,
         open = i.front >= f.floor
-      add(
-        'inspect' + id,
-        r * Math.cos(t),
-        r * Math.sin(t),
-        f.name,
-        branch.name + ' · F' + f.floor,
-        portrait(id),
-        [prev],
-        color,
-        open,
-      )
+      add('inspect' + id, f.name, branch.name + ' · F' + f.floor, portrait(id), [prev], color, open)
       prev = 'inspect' + id
     }
   }
   classes.forEach((c, a) => {
-    const u = 330 * (a - 1)
-    add('class' + a, u, -335, c.name, 'Lv ' + rank(i.xp[a]), badge(a), ['adventure'], c.hue)
+    add('class' + a, c.name, 'Lv ' + rank(i.xp[a]), badge(a), ['adventure'], c.hue)
     c.paths.forEach((name, k) => {
       const id = a * 2 + k,
-        v = u + (k ? 78 : -78),
         ready = rank(i.xp[a]) >= 5 && i.front >= 2
       add(
         'spec' + id,
-        v,
-        -493,
         name,
         ready ? 'Path Lv ' + rank(i.spec[id]) : 'Lv 5 · F2',
         portrait(11 + id),
@@ -93,25 +69,13 @@ export function layout(i: Idle, badge: (n: number) => string) {
         c.hue,
         ready,
       )
-      add(
-        'art' + id,
-        v,
-        -640,
-        abilities[a][4 + k],
-        'Path skill',
-        badge(a),
-        ['spec' + id],
-        c.hue,
-        i.paths[a] === k,
-      )
+      add('art' + id, abilities[a][4 + k], 'Path skill', badge(a), ['spec' + id], c.hue, i.paths[a] === k)
     })
   })
   for (const r of resonances) {
     const ready = resonanceChecks(i, r).every((c) => c.ready)
     add(
       r.id,
-      r.x,
-      r.y,
       r.name,
       ready ? 'Resonance' : 'Mastery needed',
       portrait(r.primary),
@@ -121,21 +85,6 @@ export function layout(i: Idle, badge: (n: number) => string) {
     )
   }
   return nodes
-}
-
-function trails(nodes: Node[], id: string) {
-  const r = resonances.find((v) => v.id === id)
-  const lit = new Set<string>()
-  function trace(k: string) {
-    if (lit.has(k)) return
-    const node = nodes.find((n) => n.id === k)
-    if (!node) return
-    lit.add(k)
-    node.parents.forEach(trace)
-  }
-  trace(id)
-  if (r) trace(r.secondary)
-  return lit
 }
 
 let focus = 'inspect0'
@@ -173,16 +122,11 @@ export function selectNode(i: Idle, key: string) {
   const node = nodes.find((n) => n.id === id)
   if (!node) return
   returning = resonances.some((r) => r.id === focus) && node.id !== focus ? focus : ''
-  fitOrigin = id === 'inspect0'
-  if (!fitOrigin && scale < 0.9) scale = 0.9
   focus = id
-  x = node.x
-  y = node.y
 }
-function details(i: Idle, node: Node, nodes: Node[], locked: boolean, compact = false) {
+function details(i: Idle, node: Node, nodes: Node[], locked: boolean) {
   const { id, name, status, open } = node
   const n = Number(id.match(/\d+$/)?.[0])
-  const next = compact ? [] : nodes.filter((v) => v.parents.includes(id))
   const row = (a: string, b: string) => '<p><b>' + a + '</b> · ' + b + '</p>'
   const skill = btn('hero1', 'Manage skills →')
   const r = resonances.find((v) => v.id === id)
@@ -279,22 +223,15 @@ function details(i: Idle, node: Node, nodes: Node[], locked: boolean, compact = 
     '</small></div></div>' +
     (locked ? '<small>Finish the rescue to switch.</small>' : '') +
     text +
-    (node.parents.length &&
-    (!compact || id.startsWith('class')) &&
-    !id.startsWith('spec') &&
-    !id.startsWith('art')
+    (id.startsWith('class')
       ? '<div class="parentLink">' +
         link(node.parents[0], '← ' + nodes.find((v) => v.id === node.parents[0])!.name) +
         '</div>'
       : '') +
     (returning ? link(returning, '← Return to ' + nodes.find((v) => v.id === returning)!.name) : '') +
-    (next.length
-      ? '<div class="webLinks">' + next.map((v) => link(v.id, v.name + ' →')).join('') + '</div>'
-      : '') +
     '</article>'
   )
 }
-// Read the same unlocks and actions as the desktop map, one branch at a time.
 export function paths(i: Idle, badge: (n: number) => string, locked: boolean) {
   const nodes = layout(i, badge)
   const get = (id: string) => nodes.find((v) => v.id === id)!
@@ -345,16 +282,19 @@ export function paths(i: Idle, badge: (n: number) => string, locked: boolean) {
       .join('')
     return (
       title +
-      '<div class="pathList">' +
+      '<div class="pathList pathOverview"><div class="pathGroup">' +
+      heading('Branches') +
       guild +
       families +
+      '</div><div class="pathGroup">' +
       heading('Resonances') +
       '<small>Train both paths to unlock a shared perk.</small>' +
       resonances.map(resonanceRow).join('') +
+      '</div><div class="pathStory">' +
       heading('First steps') +
       '<small>' +
       lore[0] +
-      '</small></div>'
+      '</small></div></div>'
     )
   }
   const node = get(focus)
@@ -389,204 +329,5 @@ export function paths(i: Idle, badge: (n: number) => string, locked: boolean) {
     (r) => ('inspect' + r.primary === focus || r.secondary === focus) && r.id !== returning,
   )
   if (related.length) list += heading('Resonances') + related.map(resonanceRow).join('')
-  return (
-    title + details(i, node, nodes, locked, true) + (list ? '<div class="pathList">' + list + '</div>' : '')
-  )
+  return title + details(i, node, nodes, locked) + (list ? '<div class="pathList">' + list + '</div>' : '')
 }
-
-const transform = () => 'translate(' + -x * scale + 'px,' + -y * scale + 'px) scale(' + scale + ')'
-export function web(i: Idle, badge: (n: number) => string, locked: boolean) {
-  const nodes = layout(i, badge),
-    node = nodes.find((v) => v.id === focus)!,
-    lit = trails(nodes, focus)
-  const edges = nodes
-    .flatMap((b) =>
-      b.parents.map((key) => {
-        const a = nodes.find((v) => v.id === key)!
-        // Snap the diagonal to the same chunky steps as the portrait frames.
-        const dx = b.x - a.x,
-          dy = b.y - a.y
-        const steps = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)
-        let path = 'M' + a.x + ' ' + a.y
-        for (let k = 1; k <= steps; k++) {
-          path +=
-            'H' +
-            Math.round((a.x + (dx * k) / steps) / 6) * 6 +
-            'V' +
-            Math.round((a.y + (dy * k) / steps) / 6) * 6
-        }
-        return `<path d="${path}" class="${lit.has(b.id) ? 'lit' : b.open ? 'known' : ''}"/>`
-      }),
-    )
-    .join('')
-  const active = currentNode(i)
-  const dots = nodes
-    .map(
-      (v) =>
-        '<button data-id="node-' +
-        v.id +
-        '" aria-pressed="' +
-        (focus === v.id) +
-        '" class="orb ' +
-        (lit.has(v.id) ? 'trail ' : '') +
-        (v.open ? '' : 'sealed ') +
-        (active === v.id || activeResonance(i)?.id === v.id ? 'equipped' : '') +
-        '" style="left:' +
-        v.x +
-        'px;top:' +
-        v.y +
-        'px;--hue:' +
-        v.color +
-        '"><span>' +
-        v.icon +
-        '</span><b>' +
-        v.name +
-        '</b><small>' +
-        v.status +
-        '</small></button>',
-    )
-    .join('')
-  const controls = ['Left', 'Up', 'Down', 'Right', 'Out', 'In'].map(
-    (label, n) =>
-      '<button data-pan="' +
-      label +
-      '" aria-label="' +
-      (n > 3 ? 'Zoom ' : 'Pan ') +
-      label +
-      '">' +
-      ['←', '↑', '↓', '→', '−', '+'][n] +
-      '</button>',
-  )
-  return (
-    '<div class="webTitle"><b>Goblindom</b>' +
-    link('current', '◎ ' + identity(i)) +
-    '</div>' +
-    '<div class="branches" aria-label="Branch shortcuts">' +
-    [
-      { name: 'Guild', key: 'adventure' },
-      ...branches.map((b) => ({ name: b.name, key: 'inspect' + b.ids[0] })),
-    ]
-      .map(
-        ({ key, name }) =>
-          '<button data-id="branch-' +
-          key +
-          '" aria-pressed="' +
-          trails(nodes, focus).has(key) +
-          '">' +
-          name +
-          '</button>',
-      )
-      .join('') +
-    '</div><div class="sky" tabindex="0" aria-label="Goblindom. Drag or use arrow keys to pan."><div class="cosmos" style="transform:' +
-    transform() +
-    '"><svg viewBox="-900 -900 1800 1800" aria-hidden="true">' +
-    edges +
-    '</svg>' +
-    dots +
-    '</div></div>' +
-    '<div class="webPad">' +
-    controls.slice(0, 4).join('') +
-    btn('jump-inspect0', 'Centre') +
-    controls.slice(4).join('') +
-    '</div>' +
-    details(i, node, nodes, locked)
-  )
-}
-export function bindWeb() {
-  const sky = document.querySelector<HTMLElement>('.sky')
-  if (!sky) return
-  const world = sky.querySelector<HTMLElement>('.cosmos')!
-  if (fitOrigin) {
-    scale = Math.min(0.84, sky.clientWidth / 491, sky.clientHeight / 406)
-    world.style.transform = transform()
-  }
-  const draw = () => {
-    fitOrigin = false
-    x = Math.max(-530, Math.min(705, x))
-    y = Math.max(-670, Math.min(590, y))
-    world.style.transform = transform()
-  }
-  const pan = (key: string) => {
-    const d = 110 / scale
-    if (key === 'Left') x -= d
-    if (key === 'Right') x += d
-    if (key === 'Up') y -= d
-    if (key === 'Down') y += d
-    if (key === 'In' || key === 'Out')
-      scale = Math.max(0.4, Math.min(1.3, scale + (key === 'In' ? 0.14 : -0.14)))
-    draw()
-  }
-  document
-    .querySelectorAll<HTMLButtonElement>('[data-pan]')
-    .forEach((b) => (b.onclick = () => pan(b.dataset.pan!)))
-  sky.onwheel = (e) => {
-    if (!e.deltaY || e.ctrlKey || e.metaKey) return
-    e.preventDefault()
-    pan(e.deltaY > 0 ? 'Out' : 'In')
-  }
-  sky.onkeydown = (e) => {
-    if (e.key === 'Home') {
-      e.preventDefault()
-      document.querySelector<HTMLButtonElement>('.webPad .pill')?.click()
-      return
-    }
-    if (e.key.startsWith('Arrow') || ['+', '-', '='].includes(e.key)) {
-      e.preventDefault()
-      pan(e.key.startsWith('Arrow') ? e.key.slice(5) : e.key === '-' ? 'Out' : 'In')
-    }
-  }
-  sky.addEventListener('focusin', (e) => {
-    const target = e.target as HTMLElement
-    if (target.classList.contains('orb') && target.matches(':focus-visible')) {
-      x = target.offsetLeft
-      y = target.offsetTop
-      draw()
-    }
-  })
-  let start: Point | null = null,
-    origin: Point = [0, 0],
-    drag = false
-  let pointer = -1
-  sky.onpointerdown = (e) => {
-    if (!e.isPrimary || e.button !== 0) return
-    pointer = e.pointerId
-    start = [e.clientX, e.clientY]
-    origin = [x, y]
-    drag = false
-  }
-  sky.onpointermove = (e) => {
-    if (e.pointerId !== pointer || !start) return
-    const touch = e.pointerType === 'touch'
-    if (!touch && !e.buttons) {
-      start = null
-      return
-    }
-    const dx = e.clientX - start[0],
-      dy = e.clientY - start[1]
-    // Leave vertical and diagonal page gestures to the browser.
-    if (!drag && (touch ? Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy) : Math.hypot(dx, dy) < 5)) return
-    drag = true
-    sky.setPointerCapture(e.pointerId)
-    sky.classList.add('dragging')
-    x = origin[0] - dx / scale
-    if (!touch) y = origin[1] - dy / scale
-    draw()
-  }
-  sky.onpointercancel = sky.onpointerup = (e) => {
-    if (pointer !== e.pointerId) return
-    pointer = -1
-    start = null
-    sky.classList.remove('dragging')
-  }
-  sky.addEventListener(
-    'click',
-    (e) => {
-      if (drag && e.detail) {
-        e.stopPropagation()
-        drag = false
-      }
-    },
-    true,
-  )
-}
-type Point = [number, number]

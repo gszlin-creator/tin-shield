@@ -39,9 +39,9 @@ Boss repeat rewards fall to 35%. Level gains taper above the local training rang
 
 The goblin at the centre can join the guild or follow four distinct traditions. The Kin share a watch, the Hobs grow into the gate crews, the Wild adapt to the Gardens and the Crown rally volunteers. An entire formation takes one slot, shares one health pool and resolves one combat beat.
 
-On screens up to 850 CSS pixels wide and devices with a coarse primary pointer, Hero opens Paths. Show Guild, Kin, Hobs, Wild and Crown as five illustrated rows with their progression and unlock status. A separate Resonances list pairs both required masteries. Each detail links to its related paths, the active build and All paths. Browsing never spends XP or changes the active build. Use the same progression data, actions and unlock checks on every screen.
+Hero opens Paths on every device. Show Guild, Kin, Hobs, Wild and Crown as five illustrated rows with their progression and unlock status. A separate Resonances list pairs both required masteries. Each detail links to its related paths, the active build and All paths. Browsing never spends XP or changes the active build. Use the same progression data, actions and unlock checks on every screen.
 
-On larger screens with a fine pointer, use the full play area for the web. Keep five branch shortcuts above the map and a named parent link in the inspector. Clicking a shortcut centres the branch at reading scale. Use stepped connectors, hard pixel corners and warm gold for the selected route. Preserve proper text and button labels at interface resolution. Centre returns to Goblin. The current identity button jumps to the equipped node. Pan by dragging, pressing an arrow button or using the keyboard. Inspecting a node never changes the active build. A dashed route is locked. Follow named links in the detail panel for an alternative to panning. The simulation continues while browsing. Place details below the web on phones and beside it on desktop.
+On wide screens, place Branches and Resonances side by side, with the selected details beside the next choices. On phones, stack them vertically. The identity shortcut jumps to the equipped path. All paths returns to the overview. Keep the same order, labels and actions when resizing. The simulation continues while browsing.
 
 ### Adventurer
 
@@ -70,7 +70,7 @@ Floor clears open the goblin branches. First entry seeds shared goblin XP from t
 
 ### Resonance
 
-Each resonance is a leaf of its primary branch. Selection lights both routes and offers jumps to the two requirements. Never draw a permanent cross-web connection. Only one resonance can be equipped. Switching away from its primary identity suspends the effect. Returning restores it unless the player equipped another.
+Each resonance links to both required paths and offers a return link from either one. Only one resonance can be equipped. Switching away from its primary identity suspends the effect. Returning restores it unless the player equipped another.
 
 | Resonance | Primary mastery Lv 5 | Second requirement | Effect |
 | --- | --- | --- | --- |

@@ -40,22 +40,10 @@ try {
   assert.deepEqual(built.bag.slice(0, 2), [4, 4])
   console.log('Fresh Den orders, construction and reload passed')
   await go('tab1')
-  assert.equal(await p.locator('.orb').count(), 32)
-  await go('node-inspect5')
+  assert.equal(await p.locator('[data-id=hero0]').innerText(), 'Paths')
+  assert.equal(await p.locator('.sky,[data-pan]').count(), 0)
+  await go('jump-inspect5')
   assert.match(await p.locator('.nodeInfo').innerText(), /Clear floor 2/)
-  const camera = () => p.locator('.cosmos').evaluate((n) => n.style.transform)
-  for (const key of ['Left', 'Right', 'Up', 'Down', 'Out', 'In']) {
-    const before = await camera()
-    await p.locator('[data-pan=' + key + ']').click()
-    assert.notEqual(await camera(), before)
-  }
-  const before = await camera()
-  const box = await p.locator('.sky').boundingBox()
-  await p.mouse.move(box.x + 50, box.y + 50)
-  await p.mouse.down()
-  await p.mouse.move(box.x + 95, box.y + 90, { steps: 6 })
-  await p.mouse.up()
-  assert.notEqual(await camera(), before)
   await go('jump-inspect0')
   Object.assign(save.idle, { front: 20, xp: [1800, 1800, 1800], bodyXP: Array(11).fill(400), kinXP: 1800 })
   await p.addInitScript(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)), { key, save })
@@ -70,13 +58,11 @@ try {
     await p.reload()
     await go('tab1')
     await p.setViewportSize({ width, height: 844 })
-    if (width > 850) await go('jump-inspect0')
+    assert.equal(await p.locator('.pathRow').count(), 10)
     await capture(width)
     for (const id of [3, 5]) {
-      const frame = await p.locator(width > 850 ? '.sky' : '.pathList').boundingBox()
-      const label = await p
-        .locator('[data-id=' + (width > 850 ? 'node-' : 'jump-') + 'inspect' + id + '] b')
-        .boundingBox()
+      const frame = await p.locator('.pathList').boundingBox()
+      const label = await p.locator('[data-id=jump-inspect' + id + '] b').boundingBox()
       assert.ok(
         label.x >= frame.x && label.x + label.width <= frame.x + frame.width,
         'Clipped root label at ' + width,
@@ -91,7 +77,6 @@ try {
       await p.waitForSelector('.worker[data-body="0"][data-job="' + j + '"] .actor canvas[data-crew]')
     }
     await go('tab1')
-    if (width > 850) await go('branch-inspect5')
     await capture(width + 'stack')
     await go('jump-tower')
     await go('res-tower')
@@ -129,7 +114,7 @@ try {
     await go('jump-adventure')
     await go('jump-class0')
     await go('become0')
-    console.log('Web navigation, resonance and skills passed at', width)
+    console.log('Paths navigation, resonance and skills passed at', width)
   }
   assert.deepEqual(errors, [])
 } finally {
