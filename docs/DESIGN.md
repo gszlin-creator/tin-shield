@@ -8,10 +8,10 @@ Kesh is the first city. Its dungeon connects the Drowned Cellars, Sunken Chapel 
 
 ## Make growth visible
 
-- Keep one landscape. The road, settlement, hearth, Hoard and record of the tribe belong on the same parchment. The five painted banners move between views. Warren plan opens a working cutaway with the ridge above it. Show the current delegation, permanent landmarks and their supporting rooms. Every named gallery is a destination. The chapter heading folds it back up.
+- Keep one landscape. The road, settlement, hearth, Hoard and record of the tribe belong on the same parchment. The five painted banners move between views. A labelled midnight lapis Warren plan button under the chapter title opens a working cutaway with the ridge above it. Show the current delegation, permanent landmarks and their supporting rooms. Every named gallery is a destination. The chapter heading folds it back up.
 - Let the player determine the shape of the hill. Append new galleries in excavation order. Keep existing sites in place when a worker leaves or a room improves. A sketch can suggest the next project. Leave distant possibilities off the page until relevant.
 - Treat the hearth as the anchor. Work down from it along one lift. The fishing pool reaches the underground water. Timber, stores and workers arrive by the shaft. Keep the expedition route outside the warren. A new region extends the road, a new room extends the shaft.
-- Each setting has five named states. Begin with improvised materials and room to grow. Add working equipment, permanent fixtures, then evidence of trade and civic life. Change the actual output alongside the silhouette. Keep the same floor line, light source and recognisable equipment. Layer painted fixtures on shared scenery so that new stages do not require repainting every neighbour.
+- Each setting has five named states. Begin with improvised materials and room to grow. Add working equipment, permanent fixtures, then evidence of trade and civic life. Change the actual output alongside the silhouette. Keep the same floor line, light source and recognisable equipment. Give each stage its own painting. A worker or movable prop alone cannot communicate a building upgrade. Keep the room banner, gallery, door and comparison in sync.
 - Write from the Chief’s point of view. Earn a leaf through a concrete decision or discovery. Include a detail that could only happen here. Let the narrator take a ridiculous logistical problem seriously. Bring small objects and named goblins back later. A dry sock can become a constitutional right. Keep instructions, costs and battle forecasts literal.
 
 ## Illustration and motion
@@ -39,7 +39,7 @@ The five destinations are Adventure, Tribe, Den, Hoard and Research. Research op
 
 Keep Industry, Military and Kin lab visible together. Each branch shows learned count, affordability, prerequisites and the two routes side by side even on a narrow phone. A Chronicle link must return to the right study. Tie new experiments to people, local finds or working rooms in Kesh. Keep the marching count, upcoming boss and active order together. A forecast must compare the same encounter, preserve the save and leave combat warnings available before research.
 
-In Build, separate capacity, new construction and room upgrades. Keep a completion link where the player tapped until they leave the page. Preview the same area of the present and proposed rooms with the live room renderer at a fixed time. Use stage names, benefit and material counts as well as pictures. A locked project should state its floor requirement. A preview never changes a save.
+In Build, separate capacity, new construction and room upgrades. Keep a completion link where the player tapped until they leave the page. Preview the entire present and proposed rooms with the live room renderer at a fixed time. Check that the architecture still reads at 96 × 32 pixels. Use stage names, benefit and material counts as well as pictures. A locked project should state its floor requirement. A preview never changes a save.
 
 ## Live decisions
 

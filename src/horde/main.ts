@@ -7,7 +7,7 @@ import '@fontsource-variable/alegreya'
 import './style.css'
 import { chronicle, entries } from './chronicle'
 import { icon } from './icons'
-import { scene, animate, galleries } from './scene'
+import { scene, animate, galleries, vaultStage } from './scene'
 import * as g from './tribe'
 
 const key = 'goblins-tribe-v1'
@@ -111,7 +111,7 @@ function stageTop() {
           : tab === 4
             ? ['The study', 'The Chief’s record', 'Settings'][page]
             : tab === 3
-              ? 'The tribe’s spoils'
+              ? ['The hiding place', 'Treasure room', 'The great vault'][vaultStage(s)]
               : tab === 1
                 ? page === 4
                   ? 'The Captain'
@@ -616,7 +616,7 @@ function materials(cost: number[]) {
   )
 }
 const siteName = (i: number) => (i === 4 ? 'Foundry' : g.sites[i])
-function upgrade(i: number, preview = false) {
+function upgrade(i: number) {
   const tier = s.upgrades[i],
     { ore, oak, gold, gate, ready } = g.plan(s, i)
   const benefit =
@@ -631,7 +631,7 @@ function upgrade(i: number, preview = false) {
             : 'One extra worker’s output while staffed'
   const next = g.stageNames[i][tier + 1]
   const portrait = (stage: number) =>
-    `<div>${preview ? `<canvas aria-hidden="true" width="384" height="176" data-gallery="${i}" data-level="${stage}"></canvas>` : ''}<small>${stage === tier ? 'Now' : 'Next'} · ${stage + 1}/5</small><b>${g.stageNames[i][stage]}</b></div>`
+    `<div><canvas aria-hidden="true" width="384" height="128" data-gallery="${i}" data-level="${stage}"></canvas><small>${stage === tier ? 'Now' : 'Next'} · ${stage + 1}/5</small><b>${g.stageNames[i][stage]}</b></div>`
   return (
     `<article class="project renovation" id="building${i > 3 ? i - 3 : '-site-' + i}"><b>${siteName(i)}</b><div class="compare">${portrait(tier)}${next ? '<span>→</span>' + portrait(tier + 1) : ''}</div>` +
     (next
@@ -657,12 +657,14 @@ function construction() {
       )
     const [ore, wood, gold, steel, gate] = g.price(s, k)
     const name = g.buildings[k]
+    const sketch = k ? 0 : [0, 1, 3, 4][Math.min(3, Math.floor(s.rooms[0] / 2))]
+    const tile = k ? k + 3 : 11
     const cap = k === 0 && s.rooms[0] === g.bunks.length - 1
     const available =
       s.front >= gate && s.stock[0] >= ore && s.stock[1] >= wood && s.gold >= gold && s.stock[3] >= steel
     const label = k ? 'Build ' + name : 'Expand to ' + g.bunks[s.rooms[0] + 1] + ' beds'
     return (
-      `<article class="project blueprint" id="building${k}"><div class="proposal"><i aria-hidden="true" class="sketch room${k}"></i><div><b>${name}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds · ' + s.waiting + ' waiting')}</div></div>` +
+      `<article class="project blueprint" id="building${k}"><div class="proposal"><i aria-hidden="true" class="sketch tier${sketch}" style="background-position:${(tile % 2) * 100}% ${Math.floor(tile / 2) * 20}%"></i><div><b>${name}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds · ' + s.waiting + ' waiting')}</div></div>` +
       (cap
         ? '<em>✓ All 600 beds built</em>'
         : materials([ore, wood, gold, steel]) +
@@ -685,19 +687,21 @@ function construction() {
     '<div id="existing">' +
     title('Room upgrades', 'Improve a room through five stages.') +
     '</div>' +
-    opened.map((i) => upgrade(i, true)).join('') +
+    opened.map((i) => upgrade(i)).join('') +
     action('workers', 'Assign workers', 'Mine Copper, cut Oak and forge Steel')
   )
 }
 function warren() {
   const cutaway = s.depths.map((i) => {
-    const name = g.sites[i]
-    return `<button class="gallery" data-id="${i === 10 ? 'command' : i < 8 ? 'job' + i + 'x' : 'site' + i}"><canvas data-gallery="${i}" width="768" height="256"></canvas><span>${name} · ${s.upgrades[i] + 1}/5</span><em>${i < 8 ? s.crew[i - 1] + ' assigned' : g.stageNames[i][s.upgrades[i]]} ›</em></button>`
+    const name = siteName(i)
+    return `<button class="gallery" data-id="${i === 10 ? 'command' : i < 8 ? 'job' + i + 'x' : 'site' + i}"><canvas data-gallery="${i}" width="768" height="256"></canvas><span>${name} · ${s.upgrades[i] + 1}/5</span><em>${g.stageNames[i][s.upgrades[i]]} ›</em>${i < 8 ? small(s.crew[i - 1] + ' assigned') : ''}</button>`
   })
   const next = g.sites.findIndex((_, i) => i > 0 && !s.depths.includes(i))
   return (
     `<div class="depths ${cutaway.length ? 'dug' : ''}">` +
-    (cutaway.length ? '<i class="lift" aria-hidden="true"></i>' : '') +
+    (cutaway.length
+      ? `<i class="lift" aria-hidden="true" style="--trip:${4 + cutaway.length * 2}s;--turn:${cutaway.length * 1.8}turn"><b></b><i></i></i>`
+      : '') +
     cutaway.join('') +
     (next < 0
       ? ''
@@ -750,7 +754,7 @@ function den() {
       .map((d, k) =>
         btn(
           'job' + k + 'x',
-          `<i class="door ${!g.available(s, k) ? 'unseen' : ''}" style="background-position:${(k % 2) * 100}% ${(Math.floor(k / 2) * 100) / 3}%"></i>${d}` +
+          `<i class="door tier${s.upgrades[k]} ${!g.available(s, k) ? 'unseen' : ''}" style="background-position:${(k % 2) * 100}% ${(Math.floor(k / 2) * 100) / (s.upgrades[k] === 2 ? 3 : 5)}%"></i>${d}` +
             small(k ? (!g.available(s, k) ? 'Plan' : s.crew[k - 1] + ' assigned') : 'Home'),
           job === k - 1,
         ),
@@ -928,10 +932,10 @@ function render(attack = false) {
     : ['The Road', 'The Tribe', 'The Den', 'The Hoard', ['Research', 'Chronicle', 'Settings'][page]][tab]
   const notes = entries(s)
   const chapter =
-    '<h1><button class="unroll" data-id="unroll">' +
+    `<h1><button class="unroll" data-id="unroll" aria-expanded="${unfolded}">` +
     destination +
     '<small>' +
-    (unfolded ? 'Close plan ↑' : 'Warren plan ↓') +
+    (unfolded ? 'Close plan ▴' : 'Warren plan ▾') +
     '</small></button></h1><button data-id="journal" aria-label="Read the chronicle" class="scribe">' +
     (notes.length === 1 ? '1 leaf' : notes.length + ' leaves') +
     '</button>'
@@ -973,6 +977,7 @@ function render(attack = false) {
     s.crafted,
     s.finds.map(Boolean),
     !!s.salvage,
+    vaultStage(s),
     job >= 0 && job < 7 && !!g.output(s, job),
   ].join(':')
   if (art !== artKey || (!unfolded && attack && !tab && s.patrol && !s.rest)) {

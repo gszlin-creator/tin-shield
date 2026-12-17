@@ -566,7 +566,7 @@ h2 {
 .door {
   display: block;
   width: 100%;
-  aspect-ratio: 2;
+  aspect-ratio: 3;
   mask-image: radial-gradient(ellipse, #000 58%, transparent 76%);
   background: url(./plates/den.webp) 0 0/200% 400%;
   margin-bottom: 3px;
@@ -576,24 +576,7 @@ h2 {
   padding-left: 14%;
   isolation: isolate;
 }
-.depths.dug:before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 14%;
-  background: linear-gradient(
-    to right,
-    transparent 24%,
-    #572a11 24% 26%,
-    #daa252 26% 29%,
-    #562911 29% 31%,
-    transparent 31% 69%,
-    #572a11 69% 71%,
-    #daa252 71% 74%,
-    #562911 74% 76%,
-    transparent 76%
-  );
-}
+/* The rope and its passengers travel together under the fixed pulley. */
 .lift {
   position: absolute;
   inset: 0 auto 0 0;
@@ -604,28 +587,98 @@ h2 {
 }
 .lift:before {
   content: '';
-  display: block;
-  height: 100%;
-  background: url(/codex/kit.webp) right bottom / 300% auto no-repeat;
-  clip-path: inset(calc(100% - 96cqw) 0 0);
-  transform: translateY(-28%);
-  animation: haul 22s ease-in-out infinite alternate;
-}
-@keyframes haul {
-  from {
-    transform: translateY(calc(-100% + 198cqw));
-  }
-  to {
-    transform: translateY(0);
-  }
+  position: absolute;
+  inset: 54cqw 0 0;
+  background: linear-gradient(
+    90deg,
+    transparent 14%,
+    #71401955 15%,
+    transparent 18% 82%,
+    #78482055 85%,
+    transparent 86%
+  );
+  mask-image: linear-gradient(black 88%, transparent);
 }
 .lift:after {
   content: '';
   position: absolute;
-  inset: 0;
-  height: 104cqw;
-  background: url(./plates/hoist.svg) top center/contain no-repeat;
-  mix-blend-mode: multiply;
+  inset: 0 0 auto;
+  height: 60cqw;
+  background: url(./plates/pulley.webp) top center/contain no-repeat;
+}
+.lift b {
+  position: absolute;
+  z-index: 1;
+  top: 17cqw;
+  left: 32cqw;
+  width: 36cqw;
+  height: 36cqw;
+  clip-path: circle(48%);
+  background: url(./plates/pulley.webp) center 83%/100cqw auto no-repeat;
+  animation: wind var(--trip) ease-in-out infinite alternate;
+}
+@keyframes wind {
+  0%,
+  9% {
+    transform: rotate(0turn);
+  }
+  46%,
+  54% {
+    transform: rotate(calc(var(--turn) / 2));
+  }
+  91%,
+  100% {
+    transform: rotate(var(--turn));
+  }
+}
+.lift i {
+  position: absolute;
+  inset: 54cqw 0 0;
+  transform: translateY(calc(-100% + 124cqw));
+  animation: haul var(--trip) ease-in-out infinite alternate;
+}
+.lift i:before {
+  content: '';
+  position: absolute;
+  left: 46%;
+  width: 8%;
+  top: -51cqw;
+  bottom: 108cqw;
+  background: repeating-linear-gradient(145deg, #492610 0 1px, #c8843b 1px 3px, #f8d690 3px 4px);
+  box-shadow: inset 0 0 0 1px #502710b0;
+}
+.lift i:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 5%;
+  width: 90%;
+  aspect-ratio: 690/880;
+  transform-origin: 50% 6%;
+  background: url(./plates/bucket.webp) center/contain no-repeat;
+  animation: sway 3.6s ease-in-out infinite alternate;
+}
+@keyframes haul {
+  0%,
+  9% {
+    transform: translateY(calc(-100% + 124cqw));
+  }
+  46%,
+  54% {
+    transform: translateY(calc(-50% + 62cqw));
+  }
+  91%,
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
 }
 .gallery {
   width: 100%;
@@ -637,6 +690,10 @@ h2 {
 }
 .gallery canvas {
   grid-column: 1/-1;
+}
+.gallery small {
+  grid-column: 1/-1;
+  text-align: left;
 }
 .gallery em {
   text-align: right;
@@ -792,12 +849,30 @@ h2 {
   line-height: 1;
 }
 .unroll small {
-  color: var(--red);
+  isolation: isolate;
+  position: relative;
+  width: fit-content;
+  color: var(--cream);
   font:
-    750 0.75rem 'Alegreya Variable',
+    850 clamp(14px, 3.8vw, 18px)/1.55 'Alegreya Variable',
     serif;
-  letter-spacing: 0.04em;
+  padding: 1px 16px;
+  text-shadow: var(--letter-shadow);
+  white-space: nowrap;
   margin: 0;
+}
+.unroll small:before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+  z-index: -1;
+  background: var(--ink-sheet) center 7.8%/105% 326% no-repeat;
+  filter: var(--pigment);
+  mask-image: var(--edges);
+}
+.unroll[aria-expanded='true'] small:before {
+  background-position-y: 60%;
+  filter: brightness(0.82);
 }
 .unfolded .stage > *:not(.chapter) {
   display: none;
@@ -1009,7 +1084,7 @@ html {
     font-size: 0.8rem;
   }
   .chapter {
-    height: 52px;
+    height: 59px;
   }
   .chapter h1:before {
     width: 46px;
@@ -1342,35 +1417,27 @@ section .project {
   display: block;
   width: 29%;
   flex: none;
-  aspect-ratio: 1.6;
-  background: url(./plates/den.webp) var(--x, 0%) var(--y, 0%) / 200% 400%;
-  mask-image: radial-gradient(ellipse, #000 45%, transparent 73%);
-  filter: sepia(0.53);
+  aspect-ratio: 3;
+  mask-image: radial-gradient(ellipse, #000 55%, transparent 77%);
 }
-.room1 {
-  --y: 66.67%;
+.tier0,
+.tier1,
+.tier3,
+.tier4 {
+  background-size: 200% 600%;
+  background-repeat: no-repeat;
 }
-.room2 {
-  --x: 100%;
-  --y: 66.67%;
+.tier0 {
+  background-image: url(./plates/outpost.webp);
 }
-.room3 {
-  --y: 100%;
+.tier1 {
+  background-image: url(./plates/camp.webp);
 }
-.room4 {
-  --x: 100%;
-  --y: 100%;
+.tier3 {
+  background-image: url(./plates/workshops.webp);
 }
-.room5,
-.room6,
-.room7 {
-  background-image: url(./plates/districts.webp);
-}
-.room6 {
-  --x: 100%;
-}
-.room7 {
-  --y: 33.33%;
+.tier4 {
+  background-image: url(./plates/citadel.webp);
 }
 .proposal b,
 .renovation > b {
@@ -1388,7 +1455,7 @@ section .project {
   color: #35511c;
 }
 .compare canvas {
-  mask-image: radial-gradient(ellipse, #000 59%, transparent 77%);
+  mask-image: linear-gradient(transparent, #000 7% 93%, transparent);
 }
 .compare small {
   font-variant-caps: small-caps;

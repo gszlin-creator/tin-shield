@@ -2,6 +2,11 @@ import * as g from './tribe'
 import { host, kin } from './works'
 import standards from './plates/standards.webp'
 import works from './plates/works.webp'
+import outpost from './plates/outpost.webp'
+import camp from './plates/camp.webp'
+import hallsOfTrade from './plates/workshops.webp'
+import citadel from './plates/citadel.webp'
+import vault from './plates/vault.webp'
 import halls from './plates/halls.webp'
 import tokens from './plates/tokens.webp'
 import districts from './plates/districts.webp'
@@ -15,7 +20,12 @@ import props from './plates/props.webp'
 const chief = import.meta.env.BASE_URL + 'folio/poses.webp'
 
 const sources = {
+  outpost,
+  camp,
+  hallsOfTrade,
+  citadel,
   standards,
+  vault,
   halls,
   works,
   tokens,
@@ -31,7 +41,12 @@ const sources = {
 }
 type Sheet = keyof typeof sources
 const grids: Record<Sheet, number[]> = {
+  outpost: [2, 6],
+  camp: [2, 6],
+  hallsOfTrade: [2, 6],
+  citadel: [2, 6],
   standards: [3, 1],
+  vault: [1, 3],
   halls: [1, 3],
   works: [3, 3],
   tokens: [4, 4],
@@ -65,6 +80,10 @@ function prepare(key: Sheet) {
   loading.set(key, loaded)
   return loaded
 }
+// The original paintings are the established third stage.
+function roomSheet(i: number, level: number): Sheet {
+  return (['outpost', 'camp', i >= 8 ? 'districts' : 'den', 'hallsOfTrade', 'citadel'] as const)[level]
+}
 function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
   if (tab === 0 && s.patrol && !s.rest)
     return [
@@ -77,13 +96,12 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
       ...(g.field(s) > 1 || s.studies[5] ? (['folk', 'action'] as const) : []),
     ]
   if (tab === 1) return ['standards', 'districts', 'props', 'march', 'folk', 'action']
-  if (tab === 3) return ['halls', 'works', 'folk', 'districts', 'props']
+  if (tab === 3) return ['vault', 'works', 'folk', 'tokens']
   if (tab === 2 && job === 10) return ['halls', 'folk', 'action']
   if (tab === 4) return [s.rooms[4] ? 'districts' : 'den', 'props', 'march']
   return [
-    'den',
+    roomSheet(job + 1, s.upgrades[job + 1]),
     'works',
-    'districts',
     'action',
     'props',
     'march',
@@ -105,7 +123,7 @@ function stamp(c: Brush, key: Sheet, i: number, x: number, y: number, w: number,
     c.drawImage(img, (i % 3) * 418 + 2, y0[row] + 2, 414, y0[row + 1] - y0[row] - 4, x - w / 2, y - h, w, h)
     return
   }
-  const pad = key === 'districts' ? 8 : key === 'march' ? 5 : key === 'action' ? 6 : 2
+  const pad = rows === 6 ? 6 : key === 'districts' ? 8 : key === 'march' ? 5 : key === 'action' ? 6 : 2
   if (mirror) {
     c.save()
     c.translate(2 * x, 0)
@@ -173,10 +191,54 @@ function hall(c: Brush, s: g.Tribe, t: number) {
       stamp(c, t % 4 > 3.4 ? 'action' : 'folk', p.role, 274 + i * 105, 229 - (i % 2) * 16, heights[p.role])
   })
 }
+// Trophy milestones persist even when the tribe spends its last coin.
+export const vaultStage = (s: g.Tribe) => (g.has(s, 13) ? 2 : g.has(s, 4) ? 1 : 0)
+function treasureRoom(c: Brush, s: g.Tribe, t: number) {
+  const stage = vaultStage(s)
+  stamp(c, 'vault', stage, 384, 256, 768, 256)
+  if (s.pop > 1) {
+    shadow(c, 264, 235, 119)
+    stamp(c, 'folk', 14, 264, 235 + wave(t * 0.25) * 2, 119)
+  }
+  if (s.salvage) stamp(c, 'tokens', 2, 351, 235, 58)
+  s.crafted.forEach((rank, i) => {
+    if (!rank && !s.finds[i]) return
+    const size = rank ? 72 + rank * 8 : 63
+    const x = 414 + i * 85
+    shadow(c, x, 239, size)
+    stamp(c, 'works', i + (rank ? 6 : 0), x, 239, size)
+  })
+  // A brief glint rolls across a pearl or a coin.
+  const points = stage
+    ? [
+        [114, 119],
+        [663, 121],
+        [80, 157],
+        [622, 148],
+      ]
+    : [
+        [96, 156],
+        [351, 93],
+      ]
+  c.save()
+  c.fillStyle = '#fff6c2'
+  points.forEach(([x, y], i) => {
+    const r = 11 * Math.max(0, wave(t * 0.26 + i * 0.37)) ** 9
+    if (r < 0.5) return
+    c.beginPath()
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4,
+        d = k % 2 ? r * 0.24 : r
+      c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d)
+    }
+    c.fill()
+  })
+  c.restore()
+}
 function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
   const level = s.upgrades[i]
   if (i === 11) return hall(c, s, t)
-  stamp(c, i >= 8 ? 'districts' : 'den', i >= 8 ? i - 8 : i, 384, 256, 768, 256)
+  stamp(c, roomSheet(i, level), level === 2 && i >= 8 ? i - 8 : i, 384, 256, 768, 256)
   if (i > 0 && !g.available(s, i)) {
     c.fillStyle = '#ead0a6cc'
     c.fillRect(0, 0, 768, 256)
@@ -191,16 +253,8 @@ function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
     c.fillText('Plan for the ' + g.sites[i], 384, 127)
     return
   }
-  const pair = [0, 2, 4, 6, 8, 10, 12, 14, 4, 12, 14][i]
-  if (level >= 1) stamp(c, 'props', pair, 124, 211, 116)
-  if (level >= 2) stamp(c, 'props', pair + 1, 627, 205, 158)
-  if (level >= 3 && i > 0) stamp(c, 'march', i === 9 ? 6 : 4, 199 + wave(t * 0.16) * 14, 225, 104)
-  if (level >= 3 && i === 0) stamp(c, 'march', 7, 270, 188, 165)
-  if (level >= 4) {
-    // Each masterwork keeps its own tools. The pool gets a drying rack, the ward gets beds.
-    const furnishing = [1, 3, 3, 7, 9, 11, 13, 15, 1, 6, 7][i]
-    stamp(c, i >= 9 ? 'march' : 'props', furnishing, 85, 155, 142)
-  }
+  if (level === 2 && i < 8) stamp(c, 'props', i * 2 + 1, 638, 211, 144)
+  if (!i && level >= 3) stamp(c, 'props', 0, 407, 211, 106)
   const district = host.indexOf(i)
   if (district >= 0 && s.works[district]) stamp(c, 'works', district + 3, 605, 198, 174)
   if (i === 0 && s.charter >= 0) {
@@ -221,7 +275,12 @@ function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
     [151, 60],
   ][i]
   if (i === 3) drop(c, 260, 177, 3, t * 0.6)
-  else fire(c, light[0], light[1], t, [0, 4, 5, 6, 10].includes(i))
+  else if (level === 2) fire(c, light[0], light[1], t, [0, 4, 5, 6, 10].includes(i))
+  else if (i === 4) fire(c, level === 1 ? 328 : 384, 155, t)
+  else if (!i && level > 0) fire(c, level === 1 ? 420 : 384, 161, t)
+  else if (i === 5 && !level) fire(c, 372, 171, t)
+  else if (i === 1 && level === 1) fire(c, 225, 68, t, false)
+
   if (!i) {
     if (s.rooms[0]) stamp(c, 'march', 6, level > 1 ? 542 : 648, 185, 116)
     if (s.pop >= 2) stamp(c, 'march', 5, 398, 209, 142)
@@ -440,17 +499,7 @@ function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: 
     if (s.pop >= 51) fire(c, 201, 54, t)
     if (s.pop >= 6 && s.pop < 51) fire(c, 140, 174, t)
   } else if (tab === 3) {
-    if (!s.rooms[1]) stamp(c, 'districts', 3, 384, 256, 768, 256)
-    else {
-      stamp(c, 'halls', 2, 384, 256, 768, 256)
-      fire(c, 102, 115, t, false)
-    }
-    if (s.salvage) stamp(c, 'props', 6, 170, 224, 99)
-    stamp(c, 'folk', s.rooms[1] ? 11 : 15, 310 + wave(t * 0.18) * 8, 226, 145)
-    s.crafted.forEach((rank, i) => {
-      if (rank || s.finds[i])
-        stamp(c, 'works', i + (rank ? 6 : 0), 434 + i * 98, 223, rank ? 72 + rank * 10 : 69)
-    })
+    treasureRoom(c, s, t)
   } else {
     if (s.rooms[4]) stamp(c, 'districts', 7, 384, 256, 768, 256)
     else {
@@ -530,21 +579,26 @@ const observer = new IntersectionObserver((records) => {
     else visible.delete(r.target as HTMLCanvasElement)
 })
 const visible = new Set<HTMLCanvasElement>()
-let galleryTimer = 0
+let galleryTimer = 0,
+  galleryVersion = 0
 export function galleries(s: g.Tribe) {
+  const version = ++galleryVersion
   observer.disconnect()
   visible.clear()
   clearTimeout(galleryTimer)
   const list = document.querySelectorAll<HTMLCanvasElement>('canvas[data-gallery]')
   if (!list.length) return
-  const needed = new Set<Sheet>(['works', 'halls', 'props', 'den', 'folk', 'action', 'districts', 'march'])
+  const needed = new Set<Sheet>(['works', 'props', 'folk', 'action', 'march'])
   for (const canvas of list) {
     const loc = Number(canvas.dataset.gallery)
     if (loc < 0 && loc !== -3) for (const key of sheets(s, -loc - 1, -1)) needed.add(key)
+    if (loc === -3) needed.add('halls')
     if (loc === -1) needed.add('lands')
+    if (loc >= 0) needed.add(roomSheet(loc, Number(canvas.dataset.level ?? s.upgrades[loc])))
   }
   void Promise.all(Array.from(needed, prepare))
     .then(() => {
+      if (version !== galleryVersion) return
       function paint(canvas: HTMLCanvasElement) {
         const c = canvas.getContext('2d')!
         c.clearRect(0, 0, 768, 256)
@@ -558,11 +612,7 @@ export function galleries(s: g.Tribe) {
           const upgrades = s.upgrades.slice()
           upgrades[location] = Number(canvas.dataset.level)
           c.save()
-          // Frame the same corner on both sides, centred on the fixture that changes.
-          const level = s.upgrades[location]
-          const start = [0, 300, 0, 0, 0][level]
-          c.scale(canvas.width / 468, canvas.width / 468)
-          c.translate(-start, -29)
+          c.scale(canvas.width / 768, canvas.height / 256)
           room(c, { ...s, upgrades }, location, 0, true)
           c.restore()
         } else room(c, s, location, t, true)

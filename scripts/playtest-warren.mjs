@@ -88,13 +88,33 @@ try {
   await tab(2)
   await painted('canvas[data-gallery="10"]')
   assert.equal(await p.locator('.depths canvas').count(), 10)
-  const getImage = (id) => p.locator(id).evaluate((el) => el.toDataURL())
+  // Compare at phone thumbnail size. A moving worker alone isn't a room upgrade.
+  const thumbnail = (id) =>
+    p.locator(id).evaluate((el) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 96
+      canvas.height = 32
+      const c = canvas.getContext('2d')
+      c.drawImage(el, 0, 0, 96, 32)
+      return Array.from(c.getImageData(0, 0, 96, 32).data)
+    })
+  const change = (a, b) => {
+    let changed = 0
+    for (let k = 0; k < a.length; k += 4) {
+      if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 72)
+        changed++
+    }
+    return changed / (a.length / 4)
+  }
+  let minimum = 1
   for (let i = 0; i < 11; i++) {
     const selector = i ? 'canvas[data-gallery="' + i + '"]' : '.world canvas:nth-child(3)'
-    const frames = new Set()
+    const frames = []
     for (let j = 0; j < 5; j++) {
       await painted(selector)
-      frames.add(await getImage(selector))
+      const stamp = await thumbnail(selector)
+      for (const previous of frames) minimum = Math.min(minimum, change(previous, stamp))
+      frames.push(stamp)
       if (j === 4) break
       if (i >= 4) await tap('page1')
       else if (i) await p.locator('.burrows button').nth(i).tap()
@@ -102,8 +122,9 @@ try {
       assert.equal((await read()).upgrades[i], j + 1)
       await tab(2)
     }
-    assert.equal(frames.size, 5, 'distinct stage art for room ' + i)
+    assert.ok(minimum > 0.25, 'Room ' + i + ' minimum visual difference ' + minimum)
   }
+  console.log('Least changed room pair at 96 × 32', Math.round(100 * minimum) + '%')
   await p.reload()
   assert.deepEqual((await read()).upgrades, Array(11).fill(4))
   await tap('unroll')

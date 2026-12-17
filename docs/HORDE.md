@@ -34,7 +34,7 @@ Each cleared floor gives a permanent Hoard bonus. Claw, Shell and Spark each hol
 
 ## The warren
 
-The hearth starts at Stolen tarp. First assignment, construction or improvement adds a gallery to the shaft. Moving the last worker elsewhere leaves the gallery in place. Each of eleven settings has five stages. The bunkhouse retains its separate nine population caps.
+The hearth starts at Stolen tarp. First assignment, construction or improvement adds a gallery to the shaft. Moving the last worker elsewhere leaves the gallery in place. Each of eleven settings has five painted stages. Compare the current room with its next stage in Build or at the room itself. The lift stops at the top, middle and foot of the cutaway. The bunkhouse retains its separate nine population caps.
 
 | Improvement | Floors cleared | Copper | Oak | Gold |
 | --- | ---: | ---: | ---: | ---: |
@@ -81,7 +81,7 @@ Clear floor 1 to choose one specialisation. Switching is free. Merchants increas
 
 Adventure offers Regroup when the marching count is below the recommendation before a boss or after a loss. It pins the last cleared floor and shows progress toward the suggested marching count. Stop farming to resume travel. With Command tent orders off, the player chooses when to retry.
 
-The Hoard opens at the forge. Hunt pins one accessible floor until the player stops, travels, takes a contract or falls back. Ordinary foes drop 1–3 salvage and bosses drop 5–7. A Tide shell comes from the Cellars, a Votive bell from the Chapel, and a Night orchid from the Gardens. Base odds are 3% on a region’s opening floor, 5% on later ordinary floors and 12% on bosses. Each region counts its own misses. The fortieth win guarantees a rare if none dropped earlier. Offline and online victories use the same saved random sequence.
+The Hoard opens on Craft. The hiding place becomes a treasure room with the floor 5 trophy and a great vault with the floor 14 trophy. Spending gold never reverses those milestones. The three foreground positions show regional finds and crafted relics. Hunt pins one accessible floor until the player stops, travels, takes a contract or falls back. Ordinary foes drop 1–3 salvage and bosses drop 5–7. A Tide shell comes from the Cellars, a Votive bell from the Chapel, and a Night orchid from the Gardens. Base odds are 3% on a region’s opening floor, 5% on later ordinary floors and 12% on bosses. Each region counts its own misses. The fortieth win guarantees a rare if none dropped earlier. Offline and online victories use the same saved random sequence.
 
 The Foundry can temper three Warren pieces through three ranks each. Display the Kettle claw for 5% power per rank, Carapace for 5% damage reduction per rank or Witchlight for two extra percentage points of rare chance per rank. Any two count as a matching family. Floor trophies keep their permanent bonuses even if replaced on the shrine.
 
