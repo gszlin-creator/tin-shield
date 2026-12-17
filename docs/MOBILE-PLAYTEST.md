@@ -1,5 +1,23 @@
 # Kesh mobile playtest
 
+## Forecast, Intake and dungeon hazards
+
+Two fresh 390 × 844 Chromium touch runs used the same 24-second decision interval and expanded staffing at 24 residents. They start without a shrine pair and do not take optional contracts. The timings below are game-clock checkpoints with time held still during menu decisions. The scripts visit some menus more often than necessary. Tap counts compare these scripts only.
+
+| Checkpoint | Manual staffing | Automatic staffing |
+| --- | ---: | ---: |
+| First observed Gardens patrol | 10:42 | 13:30 |
+| Campaign clear | 15:30 | 19:54 |
+| Population | 595 | 562 |
+| Defeats | 4 | 11 |
+| Scripted taps | 521 | 265 |
+
+The automatic route sets the Camp targets, switches to Warren and directs excess recruits to a marching role. It also avoids repeated formation and policy selections. The manual route adjusts fishers more often. The automated run reached the Chapel earlier with fewer fighters and suffered seven losses around the Abbess. Five fishers left over 6,000 food at the end. Reduce the fishing target when surplus grows, release extra fishers by hand and use Assign now. In the Chapel match Bilge fang and Sluice key to suppress the echoes.
+
+Run `npm run build`, then `PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` with and without `AUTO_JOBS=1`. The standard touch suite separately exercises the forecast, priority, reserve, seals and active contract reload with touch at 320 pixels and mouse at 1280. The combat tests compare future turns with real outcomes.
+
+## Earlier baseline before the balance pass
+
 Two clean saves on a 390 × 844 Chromium touch viewport cleared floor 20. The script advances game time, reads the save and uses on-screen buttons for every action. It neither seeds resources nor changes the save. It centres targets before tapping, so the separate touch suite covers actual swipes. After the opening, the script checks progress every 24 game seconds. These times are checkpoints, not estimates of a new player's session length.
 
 Run `npm run build` and `PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs`. Set `EARLY_INDUSTRY=1` to expand gathering at 12 residents instead of 24. Both strategies use automatic welcomes, automatic travel between bosses, batch assignments, research, hearth improvements and captain orders when available. Neither needs to equip a relic or improve a workshop.
@@ -23,7 +41,7 @@ Run `npm run build` and `PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest
 
 **Late campaign.** No deaths after the first boss in either complete run. The second had 581 marching at the last boss, 5,903 damage against 17,962 HP, 1,680 food and about 13,800 gold. The Den filled all 600 beds before the finale. There is little pressure to specialise or experiment with the shrine. Try optional Garden challenges that reward using existing systems before raising mandatory costs.
 
-## Expansion sequence
+## Original recommendations before this pass
 
 1. Give the Chief a three-turn forecast and show the marching count after a proposed job change. Offer saved staffing priorities after rescuing Fen.
 2. Add optional Garden contracts. Try a pollen surge countered by stockpiled Tonic or a timely Block. Spend excess gold on visible room commissions with a story and a distinct silhouette.

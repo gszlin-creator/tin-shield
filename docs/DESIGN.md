@@ -29,6 +29,12 @@ Use representative ranks behind the Chief and keep the foe in its own lane. Show
 3. Wire the room and return destination in src/horde/main.ts. Give the finished room a unique leaf in src/horde/chronicle.ts. Names identify saved leaves, so migrate renamed entries. For campaign additions check campaign.ts, creature art, Hoard art, route and the matching floor note together.
 4. Extend the simulation and browser assertions. Recheck the offline packer when introducing new asset paths.
 
+## Live decisions
+
+Use the same three forecast columns, order sequence and staffing controls on touch and desktop. The first forecast column is the next exchange. Distinguish threats, finishes and recovery with words as well as colour. Generate the forecast by advancing a copy through the real simulation, including the production step. Never spend supplies to render a preview.
+
+Keep the manual assignment screens usable independently. Automation belongs under Tribe → Intake. Show the resulting free and marching counts before filling jobs. Keep Auto jobs independent of the food-spending Auto welcome switch. A hazard should take the player directly to its counter. Put each rematch on the expedition map with the rule, one-time prize and unlock condition visible before acceptance.
+
 ## Touch and release checks
 
 Use one vertical document on phones, including wide touchscreens. Keep horizontal movement inside the painting. Preserve pinch zoom, safe areas, the fixed dock and space below the last control. Restrict split scrolling to wide fine-pointer layouts. Preserve live controls, focus and scroll anchors through game ticks. Wait for the final touch to lift and momentum scrolling to settle before refreshing. Native panning can cancel a pointer before the touch ends. Keep combat orders visible above the dock at 320 × 568. Preserve reading position on updates. Verify swipes beginning on controls, long lists, changing room, returning to a chapter, reduced motion and storage reloads.

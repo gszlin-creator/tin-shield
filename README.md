@@ -13,6 +13,8 @@ A single-player idle horde simulator in Kesh. You arrive in Kesh just as the tow
 
 Tap **Unroll the map** beneath any chapter title to explore Kesh. The first mine, yard or pool you staff becomes the first gallery beneath the hearth. Tap a room to return to work, or tap the leaf count to read the Chief’s running account.
 
+Read the next three exchanges above Block, Charge and Heal. The up arrow shows damage dealt and the down arrow shows damage taken. Set recruitment priorities under **Tribe → Intake**. For optional boss rematches, open **Adventure → Map → Boss contracts**.
+
 One browser tab per save. The horde uses goblins-tribe-v1 and starts fresh. Up to eight hours of progress settle on return.
 
 ## Development

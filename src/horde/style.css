@@ -127,7 +127,6 @@ nav,
 .spread,
 .facts,
 .choices,
-.warning,
 .vitalLabel,
 .action,
 .milestone,
@@ -471,8 +470,7 @@ section {
 .history,
 .project,
 .assignment,
-.milestone,
-.warning {
+.milestone {
   padding: 7px 3px;
   border-bottom: 1px solid #a16a2d80;
 }
@@ -497,19 +495,6 @@ h2 {
 }
 .rail i {
   background: var(--blue);
-}
-.warning {
-  color: #663117;
-  border-block: 1px solid #b47038;
-  min-height: 44px;
-}
-.hot {
-  background: #9c301d;
-  color: #fff3cd;
-  padding: 8px;
-}
-.hot small {
-  color: inherit;
 }
 .hint {
   font-style: italic;
@@ -989,14 +974,6 @@ html {
   align-items: center;
   font-weight: 750;
 }
-.orders .warning {
-  font-size: 0.91rem;
-  padding: 4px 6px;
-  font-variant-numeric: tabular-nums;
-}
-.orders .warning b:last-child {
-  text-align: right;
-}
 .orders button {
   min-height: 62px;
 }
@@ -1016,9 +993,6 @@ html {
 }
 
 @media (max-height: 620px) and (max-width: 480px) {
-  .orders .warning {
-    min-height: 36px;
-  }
   .orders button {
     min-height: 54px;
   }
@@ -1063,5 +1037,139 @@ html {
   }
   #app[data-tab='2'] .report .heading small {
     font-size: 0.85rem;
+  }
+}
+.forecast,
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.turn {
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.16;
+  padding: 5px 0;
+  border-block: 1px solid var(--gold);
+  background: #ffefcf70;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.turn:first-child {
+  box-shadow: inset 0 0 0 1px var(--blue);
+  background: #fff2cd;
+}
+.turn b {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--blue);
+}
+.turn strong {
+  color: var(--blue);
+}
+.turn em {
+  color: var(--red);
+  font-style: normal;
+}
+.turn.finish b {
+  color: #32521c;
+}
+.forecast .danger,
+.forecast .fatal {
+  background: #ffe09a;
+  box-shadow: inset 0 0 0 2px #9b371d;
+}
+.turn.danger b,
+.turn.fatal b {
+  color: #982313;
+}
+.hazard,
+.target,
+.contract {
+  border-bottom: 1px solid #a16a2d80;
+  padding: 7px 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hazard {
+  font-size: 0.88rem;
+  color: #713116;
+}
+.target div {
+  flex: 1;
+}
+.target button {
+  width: 44px;
+  font-size: 1.2rem;
+}
+.target > b {
+  width: 2em;
+  text-align: center;
+  color: var(--blue);
+}
+.contract {
+  display: grid;
+  gap: 7px;
+  padding: 10px 4px;
+  border-top: 3px double var(--gold);
+}
+.contract h2 {
+  margin: 0;
+}
+.contract button:enabled {
+  background: var(--blue);
+  color: var(--paper);
+}
+.destinations {
+  grid-template-columns: 1fr 1fr;
+}
+@media (max-width: 360px) {
+  .turn {
+    font-size: 0.8rem;
+  }
+  .turn b {
+    font-size: 0.82rem;
+  }
+  #app[data-tab='1'] section > .choices:first-child .pill {
+    font-size: 0.83rem;
+  }
+}
+
+.turn span:last-child {
+  font-size: 0.89rem;
+}
+.hazard {
+  text-align: left;
+}
+.hazard span {
+  flex: 1;
+}
+.hazard .token:last-child {
+  margin: 0;
+}
+.target button[aria-pressed='true'] {
+  color: #ffdf68;
+}
+@media (min-width: 480px) {
+  .turn {
+    font-size: 0.92rem;
+    padding-block: 7px;
+  }
+  .turn b {
+    font-size: 1.04rem;
+  }
+  .turn span:last-child {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 360px) {
+  .turn span:last-child {
+    font-size: 0.84rem;
+  }
+  .target {
+    gap: 3px;
+  }
+  .target small {
+    font-size: 0.8rem;
   }
 }

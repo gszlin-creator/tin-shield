@@ -122,6 +122,13 @@ export function found(now: number) {
     lastOrder: -1,
     cool: 0,
     policy: 0,
+    intake: false,
+    firstJob: 2,
+    staffing: zeros(work.length),
+    reserveFree: 0,
+    destination: -1,
+    contract: -1,
+    seals: zeros(3),
     welcome: false,
     auto: false,
     patrol: true,
@@ -156,6 +163,7 @@ export function boon(s: Tribe, stat: string) {
 }
 export const maxHP = (s: Tribe) =>
   38 +
+  12 * s.seals[0] +
   4 * s.upgrades[0] +
   4 * chief(s) +
   field(s) * 2 -
@@ -166,6 +174,7 @@ export const maxHP = (s: Tribe) =>
   boon(s, 'HP')
 export const guard = (s: Tribe) =>
   s.upgrades[10] +
+  8 * s.seals[1] +
   s.army[7] * 2 +
   s.army[1] * 2 +
   s.army[4] +
@@ -179,17 +188,75 @@ export const power = (s: Tribe) =>
       2 * s.upgrades[8] +
       boon(s, 'power') +
       s.army.reduce((v, n, j) => v + n * [3, 1, 5, 1, 6, 7, 12, 5][j], 0)) *
-      (1 + 0.25 * s.studies[3] + (active(s) === 2 ? 0.2 : 0) + (synergy(s) ? 0.1 : 0)) *
+      (1 + 0.08 * s.seals[2] + 0.25 * s.studies[3] + (active(s) === 2 ? 0.2 : 0) + (synergy(s) ? 0.1 : 0)) *
       (s.hungry ? 0.7 : 1),
   )
-export const targetHP = (n: number) =>
-  n === 0 ? 22 : (16 + suggested[n] * 12 + n * 4) * (routes[n].boss ? 3.5 : 1)
+export const contracts = [
+  {
+    zone: 7,
+    name: 'The night watch',
+    rule: 'Gate slam hits twice as hard unless you use Block.',
+    prize: '+12 max HP',
+  },
+  {
+    zone: 13,
+    name: 'A bell for the drowned',
+    rule: 'The Abbess halves your damage unless two shrine treasures share a family.',
+    prize: '+8 guard',
+  },
+  {
+    zone: 19,
+    name: 'The last cutting',
+    rule: 'Every third turn, pollen triples incoming damage without Tonic or Block.',
+    prize: '+8% power',
+  },
+]
+export function targetHP(n: number, trial = false) {
+  if (!n) return 22
+  const depth = Math.max(0, n - 5)
+  // The Abbess already amplifies heavy attacks with chapel echoes.
+  const bulk = 1 + depth * (n === 13 ? 0.03 : routes[n].boss ? 0.08 : 0.085)
+  return Math.ceil((16 + suggested[n] * 12 + n * 4) * (routes[n].boss ? 3.5 : 1) * bulk * (trial ? 1.5 : 1))
+}
 export const heavy = (s: Tribe) => s.turn % 3 === 2
 export function incoming(s: Tribe) {
+  const depth = Math.max(0, s.zone - 5)
   const hit = Math.round(
-    (2 + s.zone + suggested[s.zone] * 0.85) * (routes[s.zone].boss ? 1.35 : 1) * (heavy(s) ? 2 : 1),
+    (2 + s.zone + suggested[s.zone] * 0.85) *
+      (routes[s.zone].boss ? 1.35 : 1) *
+      (heavy(s) ? 2 : 1) *
+      (1 + depth * 0.035),
   )
   return hit - Math.min(Math.floor(hit * 0.65), guard(s))
+}
+export function hazard(s: Tribe) {
+  if (s.contract === 2) return 'Pollen · Brew Tonic or Block to avoid triple damage.'
+  if (s.zone < 5) return ''
+  if (s.zone < 8)
+    return active(s) === 1
+      ? 'Stack active · Heavy hits reduced by 25%.'
+      : 'Narrow tunnels · Stack cuts heavy damage by 25%.'
+  if (s.zone < 14)
+    return synergy(s)
+      ? 'Shrine pair active · Chapel echoes silenced.'
+      : 'Chapel echoes · Match a shrine pair to prevent 40% extra heavy damage.'
+  return 'Pollen · Heavy hits deal 50% extra without Tonic or Block. ' + s.stock[5] + ' Tonic stored.'
+}
+export function startContract(s: Tribe, k: number) {
+  const c = contracts[k]
+  if (!c || !has(s, c.zone) || s.seals[k] || s.contract >= 0 || s.rest) return
+  s.zone = c.zone
+  s.contract = k
+  s.patrol = true
+  s.streak = 0
+  reset(s)
+  s.last = c.name + ' · Contract started'
+}
+export function leaveContract(s: Tribe) {
+  if (s.contract < 0) return
+  s.contract = -1
+  reset(s)
+  s.last = 'Contract ended · Back on patrol'
 }
 export const feast = (s: Tribe) => Math.ceil(s.pop / 6)
 export function recruitable(s: Tribe) {
@@ -201,23 +268,37 @@ export function recruit(s: Tribe) {
   s.stock[2] -= n * 2
   s.pop += n
   s.waiting -= n
+  if (s.intake) applyStaffing(s, n)
 }
 export function required(j: number, combat: boolean) {
   return combat ? [0, 5, 5, 7, 5, 5, 5, 7][j] : [0, 0, 0, 1, 2, 3, 4][j]
 }
 export function assign(s: Tribe, combat: boolean, j: number, delta: number) {
-  const group = combat ? s.army : s.crew,
-    room = required(j, combat)
-  if (
-    !Number.isInteger(delta) ||
-    group[j] === undefined ||
-    (room && !s.rooms[room]) ||
-    (combat && drill[j] > s.front)
-  )
-    return
+  const group = combat ? s.army : s.crew
+  if (!Number.isInteger(delta) || group[j] === undefined || !unlocked(s, combat, j)) return
   group[j] += Math.max(-group[j], Math.min(delta, free(s)))
   if (!combat && group[j]) excavate(s, j + 1)
   s.hp = Math.min(maxHP(s), s.hp)
+}
+// Keep manual releases free. Automatic intake may place only the latest arrivals.
+export const priorities = [2, 0, 1, 3, 4, 5, 6]
+export function unlocked(s: Tribe, combat: boolean, k: number) {
+  const building = required(k, combat)
+  return (!building || !!s.rooms[building]) && (!combat || drill[k] <= s.front)
+}
+export function jobOrder(s: Tribe) {
+  return [s.firstJob, ...priorities.filter((k) => k !== s.firstJob)]
+}
+export function applyStaffing(s: Tribe, limit = free(s)) {
+  let left = Math.min(limit, Math.max(0, free(s) - s.reserveFree))
+  for (const k of jobOrder(s)) {
+    if (!left) break
+    if (!unlocked(s, false, k)) continue
+    const add = Math.min(left, Math.max(0, s.staffing[k] - s.crew[k]))
+    if (add) assign(s, false, k, add)
+    left -= add
+  }
+  if (left && s.destination >= 0) assign(s, true, s.destination, left)
 }
 export function price(s: Tribe, j: number) {
   if (j) return costs[j]
@@ -254,12 +335,13 @@ export function display(s: Tribe, n: number) {
   s.shrine[k] = s.shrine[k] === n ? -1 : n
 }
 function reset(s: Tribe) {
-  s.enemy = targetHP(s.zone)
+  s.enemy = targetHP(s.zone, s.contract >= 0)
   s.turn = 0
   s.order = -1
 }
 export function travel(s: Tribe, n: number) {
   if (!routes[n] || n > s.front) return
+  leaveContract(s)
   if (s.zone !== n) {
     s.zone = n
     reset(s)
@@ -321,11 +403,12 @@ function produce(s: Tribe) {
   }
   if (s.stock[2] >= feast(s)) s.hungry = false
   if (s.ticks % (s.rooms[6] ? 3 : 8) === 0) {
-    const k = s.wounds.findIndex((n) => n > 0)
-    if (k >= 0) {
-      const healed = Math.min(s.wounds[k], 1 + s.upgrades[9])
+    let bedsLeft = Math.ceil(s.pop / 18) + s.upgrades[9]
+    for (let k = 0; k < s.wounds.length && bedsLeft; k++) {
+      const healed = Math.min(bedsLeft, s.wounds[k])
       s.wounds[k] -= healed
       s.army[k] += healed
+      bedsLeft -= healed
     }
   }
 }
@@ -333,6 +416,13 @@ function heal(s: Tribe, n: number) {
   s.hp = Math.min(maxHP(s), s.hp + n)
 }
 function victory(s: Tribe) {
+  if (s.contract >= 0) {
+    const k = s.contract
+    s.seals[k] = 1
+    leaveContract(s)
+    s.last = contracts[k].name + ' · ' + contracts[k].prize
+    return
+  }
   const n = s.zone,
     r = routes[n],
     first = ++s.wins[n] === goals[n]
@@ -349,7 +439,14 @@ function victory(s: Tribe) {
   s.streak = 0
   const stew = s.stock[4] > 0
   if (stew) s.stock[4]--
-  heal(s, 10 + field(s) + (active(s) === 0 ? 5 : 0) + boon(s, 'HP per win') + (stew ? 12 : 0))
+  heal(
+    s,
+    10 +
+      Math.ceil(field(s) * (n >= 14 ? 0.55 : n >= 8 ? 0.75 : 1)) +
+      (active(s) === 0 ? 5 : 0) +
+      boon(s, 'HP per win') +
+      (stew ? 12 : 0),
+  )
   s.last = first
     ? r.name + ' cleared · ' + treasures[n].name
     : n === 0 && s.wins[0] === 1
@@ -365,11 +462,21 @@ function victory(s: Tribe) {
 export const healing = (s: Tribe) =>
   Math.min(maxHP(s) - s.hp, Math.ceil(maxHP(s) * (0.3 + 0.2 * s.studies[4])))
 export function forecast(s: Tribe, order = nextOrder(s)) {
-  const damage =
-    power(s) * (order === 1 ? 2 : 1) * (active(s) === 3 && heavy(s) ? 2 : 1) +
-    (heavy(s) ? boon(s, 'skill damage') : 0)
+  const damage = Math.floor(
+    (power(s) * (order === 1 ? 2 : 1) * (active(s) === 3 && heavy(s) ? 2 : 1) +
+      (heavy(s) ? boon(s, 'skill damage') : 0)) *
+      (s.contract === 1 && !synergy(s) ? 0.5 : 1),
+  )
   const tonic = heavy(s) && s.stock[5] > 0
-  const taken = damage >= s.enemy ? 0 : Math.ceil(incoming(s) * (order === 0 ? 0.2 : 1) * (tonic ? 0.5 : 1))
+  let multiplier = 1
+  if (heavy(s)) {
+    if (s.zone >= 5 && s.zone < 8 && active(s) === 1) multiplier *= 0.75
+    if (s.zone >= 8 && s.zone < 14 && !synergy(s)) multiplier *= 1.4
+    if (s.zone >= 14 && !tonic && order !== 0) multiplier *= s.contract === 2 ? 3 : 1.5
+    if (s.contract === 0 && order !== 0) multiplier *= 2
+  }
+  const taken =
+    damage >= s.enemy ? 0 : Math.ceil(incoming(s) * multiplier * (order === 0 ? 0.2 : 1) * (tonic ? 0.5 : 1))
   return { damage, taken, tonic }
 }
 function tick(s: Tribe) {
@@ -410,6 +517,13 @@ function tick(s: Tribe) {
     ' HP'
   if (s.hp) return
   s.losses++
+  if (s.contract >= 0) {
+    leaveContract(s)
+    s.rest = 4
+    s.cool = 0
+    s.last = 'Contract failed · Regrouping for 8s'
+    return
+  }
   s.streak++
   s.order = -1
   s.rest = 4
@@ -432,6 +546,28 @@ function tick(s: Tribe) {
     s.last = 'Fell back · Recruit or train more fighters'
   }
   reset(s)
+}
+// Preview complete ticks, including production, wounds and captain decisions.
+export function lookout(s: Tribe) {
+  const copy = structuredClone(s)
+  return Array.from({ length: 3 }, () => {
+    const zone = copy.zone,
+      heavyHit = heavy(copy),
+      resting = !!copy.rest,
+      locked = !!copy.cool
+    tick(copy)
+    return {
+      zone,
+      heavy: heavyHit && !!copy.taken,
+      locked,
+      resting,
+      order: resting ? -1 : copy.lastOrder,
+      dealt: copy.damage,
+      taken: copy.taken,
+      down: !resting && !copy.hp,
+      won: !resting && copy.taken === 0,
+    }
+  })
 }
 export function settle(s: Tribe, now: number) {
   const count = Math.floor(Math.min(offlineLimit, Math.max(0, now - s.time)) / beat)
@@ -476,6 +612,11 @@ function excavate(s: Tribe, i: number) {
 }
 export function restore(tribe: Tribe) {
   const s = { ...found(tribe.time), ...tribe }
+  // Preserve damage already earned on saves made before the deeper floors grew.
+  if (tribe.seals === undefined && s.zone > 5) {
+    const oldHP = (16 + suggested[s.zone] * 12 + s.zone * 4) * (routes[s.zone].boss ? 3.5 : 1)
+    s.enemy = Math.ceil(targetHP(s.zone) * Math.min(1, s.enemy / oldHP))
+  }
   for (let j = 0; j < 7; j++)
     if (s.crew[j] || (s.stock[j] && j < 2) || (j >= 3 && s.rooms[j - 2])) excavate(s, j + 1)
   for (let i = 8; i < sites.length; i++) if (available(s, i)) excavate(s, i)

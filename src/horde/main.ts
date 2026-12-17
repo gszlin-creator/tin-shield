@@ -93,7 +93,7 @@ function stageTop() {
       '<div class="battleHealth">' +
       meter(s.pop === 1 ? 'Founder' : 'Warband ×' + g.field(s), s.hp, g.maxHP(s)) +
       '<b class="hpMark">HP</b>' +
-      meter(r.enemy, s.enemy, g.targetHP(s.zone), true) +
+      meter(r.enemy, s.enemy, g.targetHP(s.zone, s.contract >= 0), true) +
       '</div>'
     )
   return (
@@ -167,9 +167,8 @@ function nextStep() {
   return ''
 }
 function ordersPanel() {
-  const order = g.nextOrder(s)
-  const hit = g.forecast(s, order)
-  const heavy = g.heavy(s) && hit.taken > 0
+  const turns = g.lookout(s)
+  const order = turns[0].order
   const selected = s.order >= 0 ? s.order : order
   const timing = s.cool ? 'in ' + (s.cool + 1) + ' turns' : 'next turn'
   const hint =
@@ -182,10 +181,20 @@ function ordersPanel() {
         (s.order < 0 ? '' : ' · tap to undo')
       : s.cool
         ? 'Queue now · Boost in ' + (s.cool + 1) + ' turns'
-        : 'Auto attack every 2s · Boost every 6s'
-  const foe = !hit.taken
-    ? 'Finishing blow'
-    : (heavy ? g.routes[s.zone].signature || 'Heavy hit' : 'Enemy') + ' deals ' + hit.taken
+        : '↑ Dealt · ↓ Taken · Boost every 6s'
+  const strip = turns
+    .map((t, i) => {
+      const move = t.resting
+        ? 'Recover'
+        : t.won
+          ? 'Finish'
+          : t.heavy
+            ? g.routes[t.zone].signature || 'Heavy'
+            : 'Strike'
+      const state = t.resting ? 'Rest' : t.order >= 0 ? g.orders[t.order] : t.locked ? 'Wait' : 'Ready'
+      return `<div class="turn ${t.down ? 'fatal' : t.heavy ? 'danger' : t.won ? 'finish' : ''}"><span>${['Next', 'Turn 2', 'Turn 3'][i]} · ${state}</span><b>${t.down ? 'Defeat' : move}</b><span>${t.resting ? 'At hearth' : '<strong>↑' + t.dealt + '</strong> <em>↓' + t.taken + '</em>'}</span></div>`
+    })
+    .join('')
   const effects = [
     'Stops 80%',
     '2× attack',
@@ -196,7 +205,7 @@ function ordersPanel() {
         : '+' + g.healing(s) + ' HP',
   ]
   return (
-    `<div class="orders"><div class="warning ${heavy ? 'hot' : ''}"><b>You deal ${hit.damage}</b><b>${foe}</b></div>
+    `<div class="orders"><div class="forecast" aria-label="Next three turns. Up is damage dealt, down is damage taken.">${strip}</div>
     <small role="status">${hint}</small>` +
     group(
       g.orders.map((o, k) =>
@@ -212,10 +221,12 @@ function ordersPanel() {
   )
 }
 function adventure() {
+  if (map && page === 3) return contractBoard()
   if (map)
     return (
       title('Kesh · Chapter I', 'A dungeon beneath the city. Choose a floor to patrol.') +
       btn('map', '← Back to patrol') +
+      contractLink() +
       btn(
         'auto',
         'March on after clearing · ' + (s.auto ? 'On' : 'Off') + small('Stops before bosses'),
@@ -275,7 +286,21 @@ function adventure() {
     `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div>${btn('map', 'Map')}</div>
  <div class="rail"><i style="width:${100 * Math.min(s.wins[s.zone] / g.goals[s.zone], 1)}%"></i></div>
  <div class="facts"><span>${g.has(s, s.zone) ? '✓ Cleared' : s.wins[s.zone] + ' / ' + g.goals[s.zone] + ' wins'}</span><span>${g.power(s)} power · ${g.guard(s)} guard</span></div>` +
-    (next
+    (s.contract >= 0
+      ? action('abandon', 'End contract · ' + g.contracts[s.contract].name, g.contracts[s.contract].rule)
+      : '') +
+    (g.hazard(s)
+      ? '<button class="hazard" data-id="' +
+        (s.zone < 8 ? 'formation' : s.zone < 14 ? 'tab3' : 'job5') +
+        '">' +
+        icon(s.zone < 8 ? 'crest' : s.zone < 14 ? 'star' : 'oil') +
+        '<span>' +
+        g.hazard(s) +
+        '</span>' +
+        icon('arrow') +
+        '</button>'
+      : '') +
+    (next && s.contract < 0
       ? action(
           'zone' + target,
           (g.routes[target].boss ? 'Challenge ' : 'Travel to ') + g.routes[target].name,
@@ -283,13 +308,14 @@ function adventure() {
           true,
         )
       : '') +
-    (s.front === g.routes.length && s.zone === g.routes.length - 1
+    (s.contract < 0 && s.front === g.routes.length && s.zone === g.routes.length - 1
       ? tip(
           s.studies[5]
             ? 'The Crown of Kesh is yours. At the docks, Pip is pricing passage across the sea.'
             : 'The Orchard is clear. Raise 500 goblins and forge the Crown in Legacy → Research.',
         )
       : '') +
+    (s.front >= 8 && s.contract < 0 ? contractLink() : '') +
     nextStep() +
     (g.field(s) < g.suggested[target]
       ? action(
@@ -331,6 +357,112 @@ function units(combat: boolean, indices: number[]) {
     '</div>'
   )
 }
+function contractLink() {
+  const count = s.seals.filter(Boolean).length
+  return action(
+    'contracts',
+    'Boss contracts · ' + count + '/3',
+    s.front < 8
+      ? 'Clear the Old Gate to open the first contract'
+      : 'Optional rematches · permanent tribe rewards',
+  )
+}
+function contractBoard() {
+  return (
+    btn('backMap', '← Expeditions') +
+    title('Boss contracts', s.seals.filter(Boolean).length + ' of 3 seals') +
+    tip(
+      'One rematch at 150% HP. Earn a permanent seal or rest for 8s without wounds. Patrol continues on that floor.',
+    ) +
+    g.contracts
+      .map((c, k) => {
+        const locked = !g.has(s, c.zone)
+        return (
+          `<article class="contract"><div class="eyebrow">Floor ${c.zone + 1} · ${g.routes[c.zone].enemy}</div><h2>${c.name}</h2>${small(c.rule)}<b>${icon('star')}${c.prize}</b>` +
+          (s.seals[k]
+            ? '<strong class="done">✓ Earned</strong>'
+            : btn(
+                'trial' + k,
+                locked
+                  ? 'Clear floor ' + (c.zone + 1)
+                  : s.rest
+                    ? 'Recovering'
+                    : s.contract >= 0
+                      ? 'Contract active'
+                      : 'Accept · ' + num(g.targetHP(c.zone, true)) + ' HP',
+                false,
+                locked || !!s.rest || s.contract >= 0,
+              )) +
+          '</article>'
+        )
+      })
+      .join('')
+  )
+}
+function intake() {
+  const preview = structuredClone(s)
+  g.applyStaffing(preview)
+  const count = g.free(s) - g.free(preview)
+  const counter = (i: number, label: string, value: number, note: string) =>
+    '<div class="target">' +
+    (i === 7
+      ? ''
+      : btn('firstJob' + i, s.firstJob === i ? '★' : '☆', s.firstJob === i, false, 'Prioritise ' + label)) +
+    '<div><b>' +
+    label +
+    '</b>' +
+    small(note) +
+    '</div>' +
+    btn('lower' + i, '−', false, !value, 'Lower ' + label) +
+    '<b>' +
+    value +
+    '</b>' +
+    btn('raise' + i, '+', false, value >= 600, 'Raise ' + label) +
+    '</div>'
+  return (
+    title('New arrivals', g.free(s) + ' free · ' + g.field(s) + ' marching') +
+    group([
+      btn('intake', 'Auto jobs · ' + (s.intake ? 'On' : 'Off'), s.intake),
+      btn('welcome', 'Auto welcome · ' + (s.welcome ? 'On' : 'Off'), s.welcome),
+    ]) +
+    tip(
+      'Welcome spends 2 food per recruit after setting supper aside. Auto jobs fills targets from the top. Nobody changes jobs.',
+    ) +
+    counter(7, 'Keep free', s.reserveFree, 'Set aside before filling jobs') +
+    (count
+      ? action(
+          'fill',
+          'Assign ' + count + ' now',
+          g.field(preview) + ' will march · ' + g.free(preview) + ' left free',
+          true,
+        )
+      : title('No assignments pending', 'Set targets below or choose a marching role.')) +
+    title(
+      'Worker targets',
+      'Star a job to fill it first. Presets replace targets, including jobs in future rooms.',
+    ) +
+    group([btn('camp', 'Camp'), btn('warren', 'Warren'), btn('copyCrew', 'Copy crew')]) +
+    g
+      .jobOrder(s)
+      .map((k) =>
+        g.unlocked(s, false, k)
+          ? counter(
+              k,
+              g.work[k],
+              s.staffing[k],
+              s.crew[k] + ' working' + (preview.crew[k] > s.crew[k] ? ' → ' + preview.crew[k] : ''),
+            )
+          : '',
+      )
+      .join('') +
+    title('Remaining recruits', 'Choose a marching role or keep them free') +
+    '<div class="destinations">' +
+    btn('keep', 'Stay free', s.destination < 0) +
+    g.troops.map((x, k) => (g.unlocked(s, true, k) ? btn('dest' + k, x, k === s.destination) : '')).join('') +
+    '</div>' +
+    btn('fill', count ? 'Assign ' + count + ' now' : 'No open assignments', false, !count)
+  )
+}
 function steps() {
   return (
     '<div class="steps"><b>' +
@@ -341,7 +473,8 @@ function steps() {
   )
 }
 function tribe() {
-  const sub = menuTabs(['Warband', 'Workers', 'Formation'])
+  const sub = menuTabs(['Warband', 'Workers', 'Formation', 'Intake'])
+  if (page === 3) return sub + intake()
   if (page === 2)
     return (
       sub +
@@ -569,6 +702,9 @@ function hoard() {
         ' treasures · ' +
         (g.synergy(s) ? 'Matched · +10% power' : 'Pair a family for +10% power'),
     ) +
+    (g.has(s, 7) && !g.synergy(s)
+      ? tip('Try the Guild pair · Bilge fang on Claw (F1) and Sluice key on Shell (F8).')
+      : '') +
     '<div class="altar">' +
     ['Claw', 'Shell', 'Spark']
       .map(
@@ -814,6 +950,53 @@ app.addEventListener('click', (e) => {
       map = open
       break
     }
+    case 'contracts':
+      go(0, 3)
+      map = true
+      break
+    case 'backMap':
+      go(0)
+      map = true
+      break
+    case 'trial':
+      g.startContract(s, n)
+      go(0)
+      break
+    case 'abandon':
+      g.leaveContract(s)
+      break
+    case 'firstJob':
+      s.firstJob = n
+      break
+    case 'camp':
+      s.staffing = [1, 1, 2, 1, 0, 0, 0]
+      break
+    case 'warren':
+      s.staffing = [4, 4, 5, 1, 1, 1, 1]
+      break
+    case 'copyCrew':
+      s.staffing = s.crew.slice()
+      break
+    case 'intake':
+      s.intake = !s.intake
+      break
+    case 'fill':
+      g.applyStaffing(s)
+      break
+    case 'dest':
+      if (g.unlocked(s, true, n)) s.destination = n
+      break
+    case 'keep':
+      s.destination = -1
+      break
+    case 'raise':
+    case 'lower': {
+      const delta = id.startsWith('raise') ? 1 : -1
+      const value = Math.max(0, Math.min(600, (n === 7 ? s.reserveFree : s.staffing[n]) + delta))
+      if (n === 7) s.reserveFree = value
+      else s.staffing[n] = value
+      break
+    }
     case 'welcome':
       s.welcome = !s.welcome
       break
@@ -828,6 +1011,7 @@ app.addEventListener('click', (e) => {
       g.command(s, n)
       break
     case 'rest':
+      g.leaveContract(s)
       s.patrol = !s.patrol
       s.order = -1
       break

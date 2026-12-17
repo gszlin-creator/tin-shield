@@ -61,6 +61,8 @@ try {
   await tap('map')
   await tap('auto')
   await tap('map')
+  const automation = !!process.env.AUTO_JOBS
+  let expanded = false
   const threshold = process.env.EARLY_INDUSTRY ? 12 : 24
   let front = 0
   for (let t = 0; t < 65; t++) {
@@ -96,28 +98,55 @@ try {
       await tap('page1')
       for (let i = 0; i < 5; i++) await tap('study' + i, true)
     }
-    await tap('tab1')
-    await tap('page1')
-    await tap('amount1')
-    s = await read()
-    for (const k of [0, 1, 2, 3, 6, 4, 5]) {
-      const desired = [
-        s.pop >= threshold ? 4 : 1,
-        s.pop >= threshold ? 4 : 1,
-        Math.ceil(s.pop / 100) + 1,
-        1,
-        1,
-        1,
-        1,
-      ][k]
-      for (let i = s.crew[k]; i < desired; i++) if (!(await tap('plus' + k, true))) break
+    if (automation) {
+      s = await read()
+      const marching = s.army.reduce((sum, n) => sum + n, 1)
+      const formation = marching >= 40 ? 3 : marching >= 12 ? 2 : marching >= 3 ? 1 : 0
+      const role = s.front >= 17 ? 6 : s.front >= 5 ? 4 : s.rooms[5] ? 2 : 0
+      if (!s.intake || (!expanded && s.pop >= threshold) || role !== s.destination) {
+        await tap('tab1')
+        await tap('page3')
+        if (!s.intake) {
+          await tap('camp')
+          await tap('intake')
+        }
+        if (!expanded && s.pop >= threshold) {
+          await tap('warren')
+          expanded = true
+        }
+        if (role !== s.destination) await tap('dest' + role)
+        await tap('fill', true)
+      }
+      if (formation !== s.formation || (s.rooms[7] && !s.policy)) {
+        await tap('tab1')
+        await tap('page2')
+        if (formation !== s.formation) await tap('line' + formation, true)
+        if (!s.policy) await tap('policy2', true)
+      }
+    } else {
+      await tap('tab1')
+      await tap('page1')
+      await tap('amount1')
+      s = await read()
+      for (const k of [0, 1, 2, 3, 6, 4, 5]) {
+        const desired = [
+          s.pop >= threshold ? 4 : 1,
+          s.pop >= threshold ? 4 : 1,
+          Math.ceil(s.pop / 100) + 1,
+          1,
+          1,
+          1,
+          1,
+        ][k]
+        for (let i = s.crew[k]; i < desired; i++) if (!(await tap('plus' + k, true))) break
+      }
+      await tap('page0')
+      await tap('amount600')
+      for (const i of [6, 4, 2, 0]) if (await tap('plus' + i, true)) break
+      await tap('page2')
+      for (const i of [3, 2, 1]) if (await tap('line' + i, true)) break
+      await tap('policy2', true)
     }
-    await tap('page0')
-    await tap('amount600')
-    for (const i of [6, 4, 2, 0]) if (await tap('plus' + i, true)) break
-    await tap('page2')
-    for (const i of [3, 2, 1]) if (await tap('line' + i, true)) break
-    await tap('policy2', true)
     await tap('tab0')
     s = await read()
     if (s.front > s.zone && !s.rest) await tap('zone' + s.front, true)
