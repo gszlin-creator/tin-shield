@@ -1,3 +1,6 @@
+import * as w from './works'
+import { num, small, face, btn, action, group, title, tip } from './markup'
+import { captain, workArt, planning, workshop, hunting, hall, craftedCard } from './workbench'
 import '@fontsource-variable/alegreya'
 import './style.css'
 import { chronicle, entries } from './chronicle'
@@ -16,6 +19,9 @@ let s = g.found(Date.now()),
   amount = 1,
   job = -1,
   gem = 0,
+  plot = 0,
+  recipe = 0,
+  details = false,
   map = false,
   unfolded = false,
   notice = '',
@@ -43,6 +49,7 @@ function catchUp() {
   const gold = s.gold,
     waiting = s.waiting,
     pop = s.pop
+  const salvage = s.salvage
   const n = g.settle(s, Date.now())
   if (n >= 15)
     notice =
@@ -51,6 +58,8 @@ function catchUp() {
       ' min · +' +
       (s.gold - gold) +
       ' gold · +' +
+      (s.salvage - salvage) +
+      ' salvage · +' +
       (s.waiting - waiting + s.pop - pop) +
       ' arrivals · ' +
       g.free(s) +
@@ -58,26 +67,15 @@ function catchUp() {
   if (n) save()
   return n
 }
-const num = (n: number) => n.toLocaleString('en-US')
-const small = (x: string) => '<small>' + x + '</small>'
-const face = (id: number) => {
-  const k = Math.max(0, g.faces.indexOf(id))
-  return `<i class="folk" style="background-position:${((k % 4) * 100) / 3}% ${(Math.floor(k / 4) * 100) / 3}%"></i>`
-}
-const btn = (id: string, label: string, on = false, off = false, accessible = '') =>
-  `<button class="pill" ${accessible ? 'aria-label="' + accessible + '"' : ''} data-id="${id}" ${on ? 'aria-pressed="true"' : ''} ${off ? 'disabled' : ''}>${label}</button>`
-const action = (id: string, label: string, hint: string, gold = false) =>
-  `<button class="action ${gold ? 'gold' : ''}" data-id="${id}"><span>${label}${small(hint)}</span>${icon('arrow')}</button>`
-const group = (items: string[]) => '<div class="choices">' + items.join('') + '</div>'
-const title = (name: string, desc: string) =>
-  `<div class="heading"><b>${name}</b><small>${desc}</small></div>`
-const tip = (text: string) => '<div class="hint">' + text + '</div>'
-const menuTabs = (list: string[]) => group(list.map((t, k) => btn('page' + k, t, k === page)))
+const menuTabs = (list: string[]) =>
+  '<div class="choices chapters">' + list.map((t, k) => btn('page' + k, t, k === page)).join('') + '</div>'
 const tally = () => g.ranks[g.rank(s)] + ' · ' + s.pop + ' / ' + g.beds(s) + ' beds'
 const art = (n: number) =>
-  n < 0
-    ? '<i class="vacant">+</i>'
-    : `<i class="relic" style="background-position:${(n % 5) * 25}% ${(Math.floor(n / 5) * 100) / 3}%"></i>`
+  n >= 20
+    ? workArt(n - 14)
+    : n < 0
+      ? '<i class="vacant">+</i>'
+      : `<i class="relic" style="background-position:${(n % 5) * 25}% ${(Math.floor(n / 5) * 100) / 3}%"></i>`
 function header() {
   const stat = (name: string, value: string, id: string, desc: string) =>
     `<button data-id="${id}" aria-label="${desc} ${value}">${icon(name)}${value}</button>`
@@ -98,23 +96,30 @@ function stageTop() {
     )
   return (
     '<div class="denTitle"><b>' +
-    (job >= 0
-      ? g.sites[job + 1]
-      : tab === 2
-        ? g.stageNames[0][s.upgrades[0]]
-        : tab === 4
-          ? 'The Chief’s record'
-          : tab === 3
-            ? 'The tribe’s spoils'
-            : tab === 1
-              ? 'Under the Kettle'
-              : 'At the hearth') +
+    (job === 10
+      ? 'Kin Hall'
+      : job >= 0
+        ? g.sites[job + 1]
+        : tab === 2
+          ? g.stageNames[0][s.upgrades[0]]
+          : tab === 4
+            ? 'The Chief’s record'
+            : tab === 3
+              ? 'The tribe’s spoils'
+              : tab === 1
+                ? page === 4
+                  ? 'The Captain'
+                  : 'Under the Kettle'
+                : 'At the hearth') +
     '</b>' +
     small(tally()) +
     '</div>'
   )
 }
 function status() {
+  if (job === 10)
+    return title('Kin Hall · ' + (1 + s.kin.filter(Boolean).length) + '/5', 'Each alliance expands the hall')
+  if (tab === 3) return title(num(s.salvage) + ' salvage', s.lastFind || 'Defeat enemies to gather materials')
   if (tab === 2 && page === 1)
     return title(
       'Works under the hill',
@@ -166,59 +171,87 @@ function nextStep() {
     return action('tab1', g.free(s) + ' goblins looking for work', 'Assign to the warband or the Den')
   return ''
 }
+const policies = ['', 'Guard', 'Balanced', 'Bold']
+const plans = [
+  '',
+  'Reduce heavy damage by 80%.',
+  'Heal below 45% HP, otherwise block 80%.',
+  'Double your attack on heavy turns.',
+]
 function ordersPanel() {
   const turns = g.lookout(s)
-  const order = turns[0].order
-  const selected = s.order >= 0 ? s.order : order
-  const timing = s.cool ? 'in ' + (s.cool + 1) + ' turns' : 'next turn'
-  const hint =
-    selected >= 0
-      ? (s.order < 0 ? 'Captain' : 'Queued') +
-        ' · ' +
-        g.orders[selected] +
-        ' ' +
-        timing +
-        (s.order < 0 ? '' : ' · tap to undo')
-      : s.cool
-        ? 'Queue now · Boost in ' + (s.cool + 1) + ' turns'
-        : '↑ Dealt · ↓ Taken · Boost every 6s'
-  const strip = turns
-    .map((t, i) => {
-      const move = t.resting
-        ? 'Recover'
-        : t.won
-          ? 'Finish'
-          : t.heavy
-            ? g.routes[t.zone].signature || 'Heavy'
-            : 'Strike'
-      const state = t.resting ? 'Rest' : t.order >= 0 ? g.orders[t.order] : t.locked ? 'Wait' : 'Ready'
-      return `<div class="turn ${t.down ? 'fatal' : t.heavy ? 'danger' : t.won ? 'finish' : ''}"><span>${['Next', 'Turn 2', 'Turn 3'][i]} · ${state}</span><b>${t.down ? 'Defeat' : move}</b><span>${t.resting ? 'At hearth' : '<strong>↑' + t.dealt + '</strong> <em>↓' + t.taken + '</em>'}</span></div>`
-    })
-    .join('')
-  const effects = [
-    'Stops 80%',
-    '2× attack',
-    !g.healing(s)
-      ? 'Full HP'
-      : s.cool
-        ? (s.studies[4] ? '50%' : '30%') + ' max HP'
-        : '+' + g.healing(s) + ' HP',
-  ]
+  const index = 2 - (s.turn % 3)
+  const due = g.impact(s)
+  const brace = g.lookout({ ...s, order: 0 })[index]
+  const show = !brace.won && !turns.slice(0, index).some((t) => t.won || t.down || t.resting)
+  const first = turns[0]
+  const line = first.won
+    ? 'Finishing blow · no retaliation'
+    : first.down
+      ? 'Lethal hit incoming'
+      : 'Next · Deal ' + first.dealt + ' · Take ' + first.taken
+  let choice = ''
+  if (show) {
+    const outcome = (k: number) => {
+      const hit = k ? g.lookout({ ...s, order: k })[index] : brace
+      const label = k ? 'Counter' : 'Brace'
+      const result = hit.won
+        ? 'Finish · no hit'
+        : hit.down
+          ? 'Defeat · −' + hit.taken + ' HP'
+          : 'Deal ' + hit.dealt + ' · Take ' + hit.taken
+      return btn((k ? 'counter' : 'brace') + due, label + small(result), s.order === k)
+    }
+    const move = g.routes[s.zone].signature || 'Heavy hit'
+    choice =
+      `<div class="windup"><div><b>${move} in</b><strong data-clock="${due}"></strong></div>` +
+      group([outcome(0), outcome(1)]) +
+      small(
+        s.order >= 0
+          ? (s.order ? 'Counter' : 'Brace') + ' set · Tap again for auto'
+          : 'Choose now or auto-' +
+              g.orders[turns[index].order].toLowerCase() +
+              ' · ' +
+              (turns[index].won ? 'Finish' : 'Take ' + turns[index].taken),
+      ) +
+      '</div>'
+  }
+  const more = details
+    ? '<div class="forecast">' +
+      turns
+        .map(
+          (t, i) =>
+            `<div class="turn ${t.down ? 'fatal' : t.heavy ? 'danger' : t.won ? 'finish' : ''}"><span>${['Next', 'Turn 2', 'Turn 3'][i]}</span><b>${t.resting ? 'Rest' : t.won ? 'Finish' : t.down ? 'Defeat' : t.heavy ? (s.order === 0 ? 'Brace' : s.order === 1 ? 'Counter' : g.orders[t.order]) : 'Attack'}</b><span>Deal ${t.dealt}<br>Take ${t.taken}</span></div>`,
+        )
+        .join('') +
+      '</div>'
+    : ''
   return (
-    `<div class="orders"><div class="forecast" aria-label="Next three turns. Up is damage dealt, down is damage taken.">${strip}</div>
-    <small role="status">${hint}</small>` +
-    group(
-      g.orders.map((o, k) =>
-        btn(
-          'order' + k,
-          icon(['crest', 'trail', 'heart'][k]) + o + small(effects[k]),
-          selected === k,
-          k === 2 && !g.healing(s) && s.order !== 2,
-        ),
-      ),
-    ) +
+    '<div class="orders">' +
+    choice +
+    '<button class="peek" data-id="details" aria-expanded="' +
+    details +
+    '">' +
+    line +
+    '<span>' +
+    (details ? 'Hide ↑' : 'Tactics ↓') +
+    '</span></button>' +
+    more +
+    (details
+      ? title('Standing tactic', 'For heavy hits you leave to the warband') +
+        group([1, 2, 3].map((k) => btn('policy' + k, policies[k], s.policy === k))) +
+        small(plans[s.policy])
+      : small('Auto · ' + policies[s.policy] + (show ? '' : ' · Watch for a heavy hit to intervene.'))) +
     '</div>'
   )
+}
+function clock() {
+  const timer = app.querySelector<HTMLElement>('[data-clock]')
+  if (timer)
+    timer.textContent =
+      (Math.max(0, (Number(timer.dataset.clock) - s.ticks) * g.beat - (Date.now() - s.time)) / 1000).toFixed(
+        1,
+      ) + 's'
 }
 function adventure() {
   if (map && page === 3) return contractBoard()
@@ -291,7 +324,7 @@ function adventure() {
       : '') +
     (g.hazard(s)
       ? '<button class="hazard" data-id="' +
-        (s.zone < 8 ? 'formation' : s.zone < 14 ? 'tab3' : 'job5') +
+        (s.zone < 8 ? 'formation' : s.zone < 14 ? 'shrine' : 'job5') +
         '">' +
         icon(s.zone < 8 ? 'crest' : s.zone < 14 ? 'star' : 'oil') +
         '<span>' +
@@ -300,7 +333,14 @@ function adventure() {
         icon('arrow') +
         '</button>'
       : '') +
-    (next && s.contract < 0
+    (s.farm >= 0
+      ? action(
+          'stopFarm',
+          'Stop farming · ' + w.rare[w.region(s.zone)],
+          s.lastFind || 'Repeating this floor',
+        ) + btn('relic' + w.region(s.zone), 'Craft with finds · ' + s.finds[w.region(s.zone)] + ' stored')
+      : '') +
+    (next && s.contract < 0 && s.farm < 0
       ? action(
           'zone' + target,
           (g.routes[target].boss ? 'Challenge ' : 'Travel to ') + g.routes[target].name,
@@ -325,19 +365,9 @@ function adventure() {
         )
       : '') +
     action('formation', 'Formation · ' + g.tactics[g.active(s)], g.tacticsText[g.active(s)]) +
-    (g.captain(s)
-      ? action('formation', 'Captain · ' + policies[s.policy], 'Change automatic commands')
-      : s.front >= 5
-        ? action('buildings', 'Put Fen in command', 'Build the Command tent for automatic orders')
-        : '')
+    (s.front >= 5 ? action('kinhall', 'Kin Hall', 'Meet Fen’s companions and study new lineages') : '')
   )
 }
-const policies = [
-  'Manual',
-  'Block heavy hits',
-  'Heal below 45% · else Block heavy hits',
-  'Charge at the start of each cycle',
-]
 function units(combat: boolean, indices: number[]) {
   return (
     '<div class="assignments">' +
@@ -345,13 +375,15 @@ function units(combat: boolean, indices: number[]) {
       .map((k) => {
         const room = g.required(k, combat),
           lock =
-            room && !s.rooms[room]
-              ? g.buildings[room]
-              : combat && s.front < g.drill[k]
-                ? 'Floor ' + g.drill[k]
-                : ''
+            combat && k >= 4 && !s.kin[w.kin.findIndex((x) => x.role === k)]
+              ? 'Kin Hall'
+              : room && !s.rooms[room]
+                ? g.buildings[room]
+                : combat && s.front < g.drill[k]
+                  ? 'Floor ' + g.drill[k]
+                  : ''
         const count = (combat ? s.army : s.crew)[k]
-        return `<div class="assignment"><span class="portrait">${combat ? face(g.faces[k]) : icon(jobIcons[k])}</span><div><b>${(combat ? g.troops : g.work)[k]} · ${count}</b>${small(combat ? g.roles[k] : '+' + g.output(s, k) + ' ' + g.supplies[k] + ' / beat')}</div>${lock ? btn(room && !s.rooms[room] ? 'buildings' : 'map', lock + ' →') : btn('minus' + k, '−', false, !count, 'Release ' + (combat ? g.troops : g.work)[k]) + btn('plus' + k, '+', false, !g.free(s), 'Assign ' + (combat ? g.troops : g.work)[k])}</div>`
+        return `<div class="assignment"><span class="portrait">${combat ? face(k) : icon(jobIcons[k])}</span><div><b>${(combat ? g.troops : g.work)[k]} · ${count}</b>${small(combat ? g.roles[k] : '+' + g.output(s, k) + ' ' + g.supplies[k] + ' / beat')}</div>${lock ? btn(lock === 'Kin Hall' ? 'kinhall' : room && !s.rooms[room] ? 'buildings' : 'map', lock + ' →') : btn('minus' + k, '−', false, !count, 'Release ' + (combat ? g.troops : g.work)[k]) + btn('plus' + k, '+', false, !g.free(s), 'Assign ' + (combat ? g.troops : g.work)[k])}</div>`
       })
       .join('') +
     '</div>'
@@ -474,6 +506,7 @@ function steps() {
 }
 function tribe() {
   const sub = menuTabs(['Warband', 'Workers', 'Formation', 'Intake'])
+  if (page === 4) return sub + captain(s) + btn('page0', 'Back to warband')
   if (page === 3) return sub + intake()
   if (page === 2)
     return (
@@ -489,10 +522,8 @@ function tribe() {
           ),
         )
         .join('') +
-      title('Captain’s orders', 'One order every 6s · manual orders take priority') +
-      (g.captain(s)
-        ? policies.map((x, n) => btn('policy' + n, x, s.policy === n)).join('')
-        : action('buildings', 'Command tent', 'Free Fen at the Cellar King, then build the tent'))
+      title('Standing tactic', 'Used on heavy hits unless you intervene.') +
+      [1, 2, 3].map((k) => btn('policy' + k, policies[k] + small(plans[k]), s.policy === k)).join('')
     )
   return (
     sub +
@@ -504,6 +535,13 @@ function tribe() {
         : s.waiting && s.stock[2] < 2
           ? action('food', 'Need food', 'Assign fishers at the Den')
           : '') +
+    (!page
+      ? action(
+          'captain',
+          'Captain · ' + (s.captain ? w.standards[s.captain - 1].name : 'No standard'),
+          s.captain === 3 ? 'Review upgrades' : 'Next · ' + w.standards[s.captain].name,
+        )
+      : '') +
     steps() +
     units(
       page === 0,
@@ -591,22 +629,19 @@ function warren() {
   )
 }
 function tapestry() {
-  const place = (i: number, name: string, info: string) =>
-    `<button class="gallery" data-id="tab${i}"><canvas width="768" height="256" data-gallery="-${i + 1}"></canvas><span>${name}</span><em>${info} ›</em></button>`
   return (
     '<div class="atlas">' +
-    place(1, 'The Copper Kettle', g.ranks[g.rank(s)] + ' · ' + s.pop) +
-    place(2, 'Under the hill', s.depths.length + (s.depths.length === 1 ? ' gallery' : ' galleries')) +
+    planning(s, plot) +
+    '<div class="cutaway">' +
+    title('Under the hill', s.depths.length + ' galleries') +
     warren() +
-    place(3, 'The Hoard', s.front + ' of ' + g.routes.length) +
-    place(4, 'Legacy', s.leaves.length + ' written') +
-    place(0, 'The road out', g.routes[s.zone].name) +
-    action('map', 'Expeditions', 'Trace the route through Kesh') +
-    '</div>'
+    action('kinhall', 'Kin Hall', 'New allies and experiments') +
+    '</div></div>'
   )
 }
 function den() {
-  const sub = menuTabs(['Rooms', 'Build', 'Stores'])
+  const sub = menuTabs(['Rooms', 'Build', 'Stores', 'Kin Hall'])
+  if (page === 3) return sub + hall(s)
   if (page === 1)
     return (
       sub +
@@ -647,7 +682,7 @@ function den() {
   const doors = ['Hearth', 'Mine', 'Yard', 'Pool', 'Forge', 'Kitchen', 'Still', 'Runes']
   return (
     sub +
-    (job < 0 ? warren() : '') +
+    (job < 0 ? action('unroll', 'Plan the warren', 'Specialisation and landmarks') + warren() : '') +
     '<div class="doors burrows">' +
     doors
       .map((d, k) =>
@@ -690,6 +725,12 @@ function den() {
   )
 }
 function hoard() {
+  return (
+    menuTabs(['Craft', 'Hunt', 'Shrine']) +
+    (page === 0 ? workshop(s, recipe) : page === 1 ? hunting(s, recipe) : shrine())
+  )
+}
+function shrine() {
   const t = g.treasures[gem],
     placed = s.shrine.includes(gem),
     owned = g.has(s, gem)
@@ -698,7 +739,7 @@ function hoard() {
       'Tribe shrine',
       s.front +
         '/' +
-        g.treasures.length +
+        g.routes.length +
         ' treasures · ' +
         (g.synergy(s) ? 'Matched · +10% power' : 'Pair a family for +10% power'),
     ) +
@@ -713,9 +754,13 @@ function hoard() {
       )
       .join('') +
     '</div>' +
-    `<div class="project"><b>${t.name} · ${g.family[t.clan]}</b>${small('All goblins · +' + t.value + ' ' + t.stat + ' / Display · +' + t.bonus + ' ' + t.perk)}${owned ? btn('display' + gem, placed ? 'Remove from shrine' : 'Display on ' + ['Claw', 'Shell', 'Spark'][t.slot] + (s.shrine[t.slot] >= 0 ? ' · replace ' + g.treasures[s.shrine[t.slot]].name : ''), placed) : btn('zone' + gem, 'Clear floor ' + (gem + 1) + ' · ' + g.routes[gem].name, false, gem > s.front)}</div>` +
+    (gem >= 20
+      ? craftedCard(s, gem - 20)
+      : `<div class="project"><b>${t.name} · ${g.family[t.clan]}</b>${small('All goblins · +' + t.value + ' ' + t.stat + ' / Display · +' + t.bonus + ' ' + t.perk)}${owned ? btn('display' + gem, placed ? 'Remove from shrine' : 'Display on ' + ['Claw', 'Shell', 'Spark'][t.slot] + (s.shrine[t.slot] >= 0 ? ' · replace ' + g.treasures[s.shrine[t.slot]].name : ''), placed) : btn('zone' + gem, 'Clear floor ' + (gem + 1) + ' · ' + g.routes[gem].name, false, gem > s.front)}</div>`) +
+    group(w.crafts.map((name, k) => btn('gem' + (20 + k), name, gem === 20 + k, !s.crafted[k]))) +
     '<div class="relics">' +
     g.treasures
+      .slice(0, 20)
       .map(
         (t, k) =>
           `<button class="${g.has(s, k) ? 'owned' : ''}" data-id="gem${k}" aria-pressed="${k === gem}" aria-label="${t.name}">${art(k)}<small>${s.shrine.includes(k) ? '★ ' : ''}F${k + 1}</small></button>`,
@@ -737,13 +782,13 @@ function legacy() {
         g.ranks
           .map(
             (r, k) =>
-              `<div class="milestone ${s.pop >= g.thresholds[k] ? 'done' : ''}">${face([0, 5, 1, 2, 6, 7, 4][k])}<b>${r}</b><span>${s.pop >= g.thresholds[k] ? '✓ ' : ''}${g.thresholds[k]}</span></div>`,
+              `<div class="milestone ${s.pop >= g.thresholds[k] ? 'done' : ''}">${face([15, 0, 1, 4, 5, 6, 7][k])}<b>${r}</b><span>${s.pop >= g.thresholds[k] ? '✓ ' : ''}${g.thresholds[k]}</span></div>`,
           )
           .join('') +
         title('Friends of the tribe', s.front >= 5 ? 'Fen · captain rescued' : 'Free Fen on floor 5') +
         tip(
           s.front >= 14
-            ? 'Saff has joined the hearth. The title of Goblin Lord comes with a chair.'
+            ? 'Saff brought a charter home. Visit the Kin Hall to read it.'
             : 'Find Saff beyond the Drowned Abbess on floor 14.',
         )
       : page === 1
@@ -821,13 +866,15 @@ function reconcile(parent: Element, source: ParentNode) {
   }
 }
 function render(attack = false) {
-  const destination = unfolded ? 'Kesh' : ['The Road', 'The Tribe', 'The Den', 'The Hoard', 'Legacy'][tab]
+  const destination = unfolded
+    ? 'The Warren'
+    : ['The Road', 'The Tribe', 'The Den', 'The Hoard', 'Legacy'][tab]
   const notes = entries(s)
   const chapter =
     '<h1><button class="unroll" data-id="unroll">' +
     destination +
     '<small>' +
-    (unfolded ? 'Fold the map ↑' : 'Unroll the map ↓') +
+    (unfolded ? 'Close plan ↑' : 'Warren plan ↓') +
     '</small></button></h1><button data-id="tab4" aria-label="Read the chronicle" class="scribe">' +
     (notes.length === 1 ? '1 leaf' : notes.length + ' leaves') +
     '</button>'
@@ -862,7 +909,14 @@ function render(attack = false) {
     s.crew,
     s.studies,
     s.front,
-    job >= 0 && !!g.output(s, job),
+    s.captain,
+    s.kin,
+    s.works,
+    s.charter,
+    s.crafted,
+    s.finds.map(Boolean),
+    !!s.salvage,
+    job >= 0 && job < 7 && !!g.output(s, job),
   ].join(':')
   if (art !== artKey || (!unfolded && attack && !tab && s.patrol && !s.rest)) {
     lane.innerHTML = scene(s, tab, job, attack)
@@ -875,6 +929,7 @@ function render(attack = false) {
     previous = menu
     galleries(s)
   }
+  clock()
   app
     .querySelectorAll('nav button')
     .forEach((b, i) =>
@@ -900,7 +955,7 @@ function go(t: number, p = 0) {
   page = p
   map = false
   unfolded = false
-  job = -1
+  job = t === 1 && p === 4 ? -2 : t === 2 && p === 3 ? 10 : -1
   window.scrollTo(0, 0)
   section.scrollTop = 0
 }
@@ -910,7 +965,62 @@ app.addEventListener('click', (e) => {
   const n = Number(id.match(/\d+/)?.[0])
   catchUp()
   switch (id.replace(/\d+x?$/, '')) {
+    case 'captain':
+      go(1, 4)
+      break
+    case 'standard':
+      w.purchase(s, 'standard', n)
+      break
+    case 'kinhall':
+      go(2, 3)
+      break
+    case 'relic':
+      recipe = n
+      go(3)
+      break
+    case 'design':
+      plot = n
+      unfolded = true
+      window.scrollTo(0, 0)
+      break
+    case 'recipe':
+      recipe = n
+      break
+    case 'source':
+      recipe = n
+      go(3, 1)
+      break
+    case 'plot':
+      plot = n
+      break
+    case 'charter':
+      if (s.front >= 1 && w.creeds[n]) s.charter = n
+      break
+    case 'construct':
+      w.purchase(s, 'build', n)
+      break
+    case 'forge':
+      w.purchase(s, 'craft', n)
+      break
+    case 'meet':
+      w.purchase(s, 'kin', n)
+      break
+    case 'farm':
+      g.farm(s, n)
+      go(0)
+      break
+    case 'stopFarm':
+      s.farm = -1
+      break
+    case 'shrine':
+      go(3, 2)
+      break
+    case 'host':
+      go(2, 1)
+      break
     case 'unroll':
+      if (!unfolded && s.charter >= 0) plot = s.charter
+      section.scrollTop = 0
       unfolded = !unfolded
       window.scrollTo(0, 0)
       break
@@ -931,7 +1041,8 @@ app.addEventListener('click', (e) => {
       if (confirm('Start again with one goblin? All progress in this tribe will be lost.')) {
         s = g.found(Date.now())
         amount = 1
-        gem = 0
+        gem = plot = recipe = 0
+        details = false
         notice = ''
         canSave = true
         go(0)
@@ -1007,8 +1118,12 @@ app.addEventListener('click', (e) => {
       g.travel(s, n)
       go(0)
       break
-    case 'order':
-      g.command(s, n)
+    case 'brace':
+    case 'counter':
+      g.respond(s, id.startsWith('brace') ? 0 : 1, n)
+      break
+    case 'details':
+      details = !details
       break
     case 'rest':
       g.leaveContract(s)
@@ -1041,14 +1156,14 @@ app.addEventListener('click', (e) => {
       if (g.field(s) >= g.sizes[n]) s.formation = n
       break
     case 'policy':
-      if (g.captain(s)) s.policy = n
+      if (policies[n]) s.policy = n
       break
     case 'site':
       go(2, 1)
       break
     case 'find':
       gem = n
-      go(3)
+      go(3, 2)
       break
     case 'improve':
       g.improve(s, n)
@@ -1076,6 +1191,8 @@ app.addEventListener('click', (e) => {
   save()
   pending = false
   render()
+  if (id.startsWith('host'))
+    document.getElementById('building' + (w.host[n] - 3))?.scrollIntoView({ block: 'start' })
   if (id.startsWith('site')) document.getElementById('building' + (n - 3))?.scrollIntoView({ block: 'start' })
   chime()
 })
@@ -1125,6 +1242,7 @@ function update() {
     render(true)
     pending = false
   }
+  clock()
   const progress = app.querySelector('progress')
   if (progress) progress.value = Date.now() - s.time
 }

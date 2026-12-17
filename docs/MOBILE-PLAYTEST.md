@@ -1,6 +1,16 @@
 # Kesh mobile playtest
 
-## Forecast, Intake and dungeon hazards
+## Warren plan and standing tactics
+
+The fresh 390 × 844 Chromium touch run used Balanced, automatic intake and a 24-second decision interval after the opening. It used the Kin Hall as projects became affordable. The test entered Poison Gardens at 12m 42s with 235 residents and nine defeats. It cleared the Orchard at 18m 42s with 569 residents and ten defeats. These are simulated checkpoints with the clock held during menu use. Run with `AUTO_JOBS=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` after building.
+
+This baseline leaves the discretionary bonuses out. The Gate and the middle of the Chapel caused most of the setbacks. The last six floors added one defeat. Compare against a run buying standards and landmarks before increasing late-game rewards. The surplus at the final checkpoint included 9,335 gold, 1,830 Copper, 1,306 Oak and 5,141 Food.
+
+Separate tests use late-game supplies at 320 and 1280 CSS pixels to cover Brace and Counter, contracts, specialisations, construction, the four Kin Hall decisions, standards, crafting, shrine display, farming and reload. Inspect the moving crowd separately with reduced motion off. Browser emulation cannot measure physical device touch latency or battery cost.
+
+## Historical playtests before standing tactics
+
+### Forecast, Intake and dungeon hazards
 
 Two fresh 390 × 844 Chromium touch runs used the same 24-second decision interval and expanded staffing at 24 residents. They start without a shrine pair and do not take optional contracts. The timings below are game-clock checkpoints with time held still during menu decisions. The scripts visit some menus more often than necessary. Tap counts compare these scripts only.
 

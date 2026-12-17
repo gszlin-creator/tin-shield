@@ -59,5 +59,11 @@ Treat the Den painting as a composition reference. Draw or source each object in
 
 - Use Alegreya Variable for controls and copy, with lining tabular numerals for changing values. Use Codex for the chapter title alone.
 - Keep the painted scribe beside the title, the books and quill on the Chronicle control, and a thin gilded stop between them. The number of leaves stays live text. Keep the brightness change on the ink silhouette.
-- The briar is one continuous ink line with small lapis flowers and intermittent gold leaves. Preserve the quiet gaps and offset the facing margin. Use the same parchment behind the dock pennants. Draw their rims around whole transparent icons.
+- The briar is one continuous ink line with small lapis flowers and intermittent gold leaves. Preserve the quiet gaps and offset the facing margin. Carry the same parchment through the dock. Separate whole icons with fine vertical ink lines. Use one lapis wash for the current destination and red pigment for the active local tab.
 - Match the planned room to its tool. Keep one winding mechanism aligned with the ropes. Check the lift at both ends of travel. Inspect the Chronicle snail, selected Hoard relic, map, doors and all five tabs at 320 and 390 CSS pixels and again at desktop width.
+
+## Crowd and civic plates
+
+The 768 × 256 road has a narrow ground plane. Place back feet around 201–211 and front feet around 232–241. Use a contact shadow, a small staggered hop and a wave of forward motion on attack. Stack rests the smallest rider on a carrier. Swarm and Goblintide let a small front runner tumble on the surge. Keep poses intact and freeze on the resting silhouette for reduced motion. At party scale the Captain uses 137 units, a Raider 96, a Hobgoblin 131, a Bugbear 150 and a Fomirelin 171. The largest crowd uses nine representatives plus the leader.
+
+Use standards.webp for the three successive pennants. Their unequal silhouettes need the individual clipping boundaries in scene.ts. The three strips in halls.webp depict the Kin Hall, ridge and forge. The rows of works.webp hold local finds, civic landmarks and crafted pieces. Reflect construction in the host room and ridge. Keep an uncovered patch of hillside for future building sites. Use the same pigment texture from wash.svg over paper for health and selected controls.

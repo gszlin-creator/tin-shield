@@ -8,6 +8,8 @@
   --blue: #1c387e;
   --red: #8d311b;
   --gold: #ae7322;
+  --lapis: #25448a;
+  --wash: url(./plates/wash.svg), url(./plates/paper.webp);
   --bar: clamp(72px, 18vw, 94px);
   --safe: env(safe-area-inset-bottom, 0px);
   font:
@@ -263,26 +265,32 @@ nav button {
   gap: 2px;
   isolation: isolate;
 }
-nav button:before,
-nav button:after {
-  position: absolute;
-  z-index: -1;
-  content: '';
-  inset: 0;
-  background: #925512;
-  clip-path: polygon(1% 0, 99% 0, 95% 85%, 75% 87%, 50% 99%, 25% 87%, 5% 85%);
+
+nav button {
+  padding: 0 0 3px;
 }
-nav button:after {
-  background: var(--paper) url(./plates/paper.webp);
-  box-shadow: inset 0 2px #cf8b28;
-  inset: 2px;
+nav button + button:before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  height: 72%;
+  width: 1px;
+  background: linear-gradient(transparent, #94652a, transparent);
 }
 nav button[aria-current] {
-  color: #fff6d1;
-  text-shadow: 0 1px 1px #211609;
+  color: #fff8d3;
+  text-shadow: 0 1px 2px #100f35;
 }
 nav button[aria-current]:after {
-  background: linear-gradient(90deg, #c38118, #183b8e 10%, #123780 90%, #f6c03d);
+  content: '';
+  position: absolute;
+  inset: 0 0 1px;
+  z-index: -1;
+  background: var(--wash), var(--lapis);
+  background-blend-mode: soft-light, multiply;
+  border-block: 2px solid #d39628;
+  border-radius: 38% 16% 29% 18%/13% 10% 10% 12%;
+  box-shadow: inset 0 0 5px #112853;
 }
 nav button .token {
   display: block;
@@ -371,11 +379,13 @@ canvas {
 .rail i {
   display: block;
   height: 100%;
-  background: #396649;
+  background: var(--wash), #356637;
+  background-blend-mode: soft-light, multiply;
+  border-radius: 40% 25% 30% 18%/28% 46% 31% 42%;
 }
 .vital-foe i,
 .critical i {
-  background: #ad351e;
+  background-color: #af2d18;
 }
 .hpMark {
   font-size: 11px;
@@ -415,7 +425,8 @@ progress::-webkit-progress-bar {
   background: #c89353;
 }
 progress::-webkit-progress-value {
-  background: var(--blue);
+  background: var(--wash), var(--lapis);
+  background-blend-mode: soft-light, multiply;
 }
 section {
   display: grid;
@@ -438,9 +449,12 @@ section {
 .upgrade button:enabled,
 .project button:enabled,
 .relics button[aria-pressed='true'] {
-  background: linear-gradient(#254d9c, #142b6c);
+  background: var(--wash), var(--lapis);
+  background-blend-mode: soft-light, multiply;
   color: #fff1bd;
-  box-shadow: inset 0 0 0 2px #fbc058;
+  box-shadow:
+    inset 0 0 0 1px #eab052,
+    inset 0 0 8px #10153188;
   border-color: #714112;
 }
 .pill[aria-pressed='true'] small,
@@ -494,7 +508,8 @@ h2 {
   font-weight: 820;
 }
 .rail i {
-  background: var(--blue);
+  background: var(--wash), var(--lapis);
+  background-blend-mode: soft-light, multiply;
 }
 .hint {
   font-style: italic;
@@ -937,7 +952,7 @@ header .token {
 .training .pill {
   border-radius: 30px;
   border: 3px double #8d5518;
-  background: linear-gradient(175deg, #3667b5 0%, #1e438d 30%, #112760);
+  background-color: #294b87;
   padding: 8px 14px;
 }
 @media (max-width: 360px) {
@@ -1015,7 +1030,8 @@ html {
   border-color: var(--blue);
 }
 .relics button[aria-pressed='true'] small {
-  background: var(--blue);
+  background: var(--wash), var(--lapis);
+  background-blend-mode: soft-light, multiply;
   border-radius: 12px;
 }
 .chapter h1::after {
@@ -1117,7 +1133,8 @@ html {
   margin: 0;
 }
 .contract button:enabled {
-  background: var(--blue);
+  background: var(--wash), var(--lapis);
+  background-blend-mode: soft-light, multiply;
   color: var(--paper);
 }
 .destinations {
@@ -1172,4 +1189,185 @@ html {
   .target small {
     font-size: 0.8rem;
   }
+}
+.commission,
+.lineages,
+.atlas,
+.cutaway,
+.council,
+.orders,
+.windup {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.commission {
+  padding: 10px 0;
+  border-top: 3px double var(--gold);
+}
+.workArt {
+  display: block;
+  aspect-ratio: 1;
+  width: min(100%, 72px);
+  margin: auto;
+  background: url(./plates/works.webp) no-repeat;
+  background-size: 300% 314%;
+}
+.workArt.row1 {
+  background-size: 300% 302%;
+  background-position-y: 47.5%;
+}
+.workArt.row2 {
+  background-size: 300% 285%;
+  background-position-y: 100%;
+}
+.picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.picks .pill {
+  padding: 5px 1px;
+  font-size: clamp(0.82rem, 3.9vw, 1rem);
+}
+.council canvas {
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(transparent, #000 8% 90%, transparent);
+}
+.bill {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.short {
+  color: #922e14;
+}
+.done {
+  color: #315614;
+}
+.heir {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.commission .pill:enabled,
+.windup .pill[aria-pressed='true'] {
+  color: #fff1bd;
+  background: var(--wash), var(--lapis);
+  background-blend-mode: soft-light, multiply;
+  box-shadow: inset 0 0 0 2px #eeba56;
+}
+.orders {
+  gap: 4px;
+}
+.orders .pill,
+.orders .peek {
+  min-height: 44px;
+}
+.windup {
+  border: 1px solid #ad6736;
+  border-radius: 8px;
+  padding: 6px;
+  background: #efbd795c;
+  gap: 5px;
+}
+.windup > div:first-child,
+.peek {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #7c2110;
+  gap: 4px;
+}
+.windup strong {
+  font-variant-numeric: tabular-nums;
+}
+.windup .pill {
+  min-height: 57px;
+  padding: 4px 2px;
+}
+.windup > small {
+  text-align: center;
+  font-weight: 700;
+}
+.peek {
+  color: var(--blue);
+  font-size: 0.92rem;
+  font-weight: 750;
+  text-align: left;
+  width: 100%;
+}
+.peek span {
+  white-space: nowrap;
+}
+@media (min-width: 810px) {
+  .unfolded {
+    max-width: 1080px;
+  }
+  .atlas {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+}
+
+/* Chapter bookmarks, red rubrics and gold-edged commissions */
+.chapters {
+  gap: 1px;
+  padding: 3px 0;
+  border-block: 3px double #986027;
+  background: linear-gradient(90deg, transparent, #bf842c30 12% 88%, transparent);
+}
+.chapters .pill {
+  border: 0;
+  color: #643018;
+  background: transparent;
+  border-radius: 14% 6% 12% 7%/10% 13% 8% 10%;
+  font-weight: 860;
+}
+.chapters .pill[aria-pressed='true'] {
+  color: #fff4d8;
+  background: var(--wash), #982f23;
+  background-blend-mode: soft-light, multiply;
+  box-shadow: inset 0 0 6px #50190e;
+  text-shadow: 0 1px #641220;
+}
+section .heading,
+section .spread {
+  margin-top: 5px;
+  padding: 8px 8px 8px 12px;
+  border-left: 3px double #a83920;
+  border-bottom: 1px solid #bb8a4f88;
+  background: linear-gradient(90deg, #bd521924, transparent);
+}
+section .heading b,
+.spread h1 {
+  color: #812b18;
+}
+section .action:not(.gold) {
+  border: 0;
+  border-block: 1px solid #a16a2d8c;
+  border-radius: 0;
+  background: linear-gradient(90deg, #3159981f, #4161a108);
+  color: var(--blue);
+}
+section .project,
+section .upgrade {
+  padding-block: 12px;
+}
+.pill[aria-pressed='true'],
+.gold,
+.training .pill,
+.upgrade button:enabled,
+.project button:enabled,
+.commission .pill:enabled {
+  text-shadow: 0 1px 2px #1b172f;
+}
+.earned {
+  padding: 9px 4px;
+  color: #33572a;
+  border-bottom: 1px solid #a16a2d80;
 }

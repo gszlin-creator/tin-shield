@@ -22,9 +22,13 @@ Pip joins on the first win. Later arrivals wait for beds and cost two food each.
 
 The Den works during fights, retreat and recovery. Gatherers supply Copper, Oak and Food. Smiths, Cooks, Brewers and Runesmiths convert supplies into Steel, Stew, Tonic and Sigils. Crafting protects the next building budget and meals. The room view shows the reserve and pauses the work animation on shortages.
 
-Adventure resolves one attack per beat. Block cuts incoming damage by 80% before rounding, Charge doubles base attack damage, and Heal restores up to 30% of maximum HP before the enemy hits (50% with research). All three leave the automatic attack running. They share a six-second interval. During the two intervening turns, tap to queue the next boost, pick another to replace it or repeat the tap to cancel. A buffered boost survives a win on the same floor. Defeat, retreat or changing floors clears it. Heal is unavailable at full health. Every third enemy swing is heavy. The three-turn forecast advances a copy of the tribe through the same simulation. It includes the captain, queued orders, crafting, Tonic, wounds, finishing blows and the following encounter. It assumes no further input. Each column shows damage dealt (↑) and taken (↓) before any healing is counted against the HP change. Killing the enemy cancels its swing. Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
+Adventure resolves one attack every two seconds. Every third swing of a surviving enemy is heavy. If it threatens the warband, the warning names the attack, shows seconds to impact and compares the outcomes. Choose at any point during the warning. Brace deals normal damage and negates the heavy hit without using Tonic. Counter triples the base attack at the risk of taking the full hit. Finishing blows prevent retaliation. A second tap cancels the choice, and choosing the other response replaces it. The response expires on impact, victory, defeat, retreat or changing floors.
 
-Defeat costs eight seconds. Every sixteen seconds the tribe treats one patient per eighteen residents, rounded up. An Infirmary cuts this to six seconds and each improvement treats one more goblin per visit. Spare capacity carries across roles. Three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five and build the Command tent for automatic orders. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
+The standing tactic handles unattended heavy attacks. Guard blocks 80% of incoming damage before rounding. Balanced, the default, does the same unless below 45% HP, when it heals 30% of maximum HP before the hit (50% with research). Bold doubles base attack damage. Tactics opens the three-turn forecast. Each projection advances a copy of the actual save, including production, wounds, healing and the loot seed. Deal and Take show damage for that exchange alone.
+
+Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
+
+Defeat costs eight seconds. Every sixteen seconds the tribe treats one patient per eighteen residents, rounded up. An Infirmary cuts this to six seconds and each improvement treats one more goblin per visit. Spare capacity carries across roles. Three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five to begin negotiations in the Kin Hall. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
 
 Each cleared floor gives a permanent Hoard bonus. Claw, Shell and Spark each hold one extra effect. A pair from one family adds ten percent power. Research uses gold and Sigils.
 
@@ -53,8 +57,32 @@ Normal fights retain the opening five floors. Deeper floors scale enemy health a
 
 | Dungeon | Normal hazard | Contract after clearing | Permanent reward |
 | --- | --- | --- | --- |
-| Understreet, floors 6–8 | Stack reduces heavy damage by 25% | The night watch doubles unblocked Gate slam damage | +12 max HP |
+| Drowned Cellars, floors 6–8 | Stack reduces heavy damage by 25% | The night watch doubles unblocked Gate slam damage | +12 max HP |
 | Sunken Chapel, floors 9–14 | Heavy attacks gain 40% unless the shrine has a matched pair | A bell for the drowned halves outgoing damage without a pair | +8 guard |
 | Poison Gardens, floors 15–20 | Pollen increases heavy damage by 50% unless blocked or treated with Tonic | The last cutting triples untreated, unblocked heavy damage | +8 percentage points to the power bonus |
 
-Tap the hazard to reach Formation, Hoard or the Still. The Map lists all three contracts. Each is a single rematch at 150% enemy HP on its original floor. The seal is the only victory reward. Failure gives eight seconds of recovery with no new wounds. The tribe resumes normal patrol there. Leaving or travelling cancels the contract. Changing tabs keeps combat running. Earned seals persist and cannot be farmed.
+Tap the hazard to reach Formation, Hoard or the Still. The Map lists all three contracts. Each is a single rematch at 150% enemy HP on its original floor. Victory grants the seal and a salvage roll. Failure gives eight seconds of recovery with no new wounds. The tribe resumes normal patrol there. Leaving or travelling cancels the contract. Changing tabs keeps combat running. Earned seals persist and cannot be farmed.
+
+## The Captain
+
+The Chief carries the tribe’s standards. Fen is the captain of the rescued guard. Buy upgrades in sequence under Tribe → Warband → Captain. The Supper pennant opens after floor 2 and grants 12 maximum HP. The Kettle guard opens after floor 8 and adds 5% maximum HP recovery on ordinary victories. The Standard of Kesh opens after floor 14 and adds 10% to base power on heavy turns. Earlier benefits stay active. Each standard appears in camp and on the road and earns a leaf.
+
+## Warren plan
+
+Clear floor 1 to choose one specialisation. Switching is free. Merchants increase victory gold by 30% rounded down, Sentinels reduce incoming damage by 15%, and Seekers double base rare odds. The ridge shows the active delegation. Permanent works consume gold, provisions, crafted supplies, salvage and one local rare. Check the bill before deciding whether to forge or build.
+
+| Work | Supporting room at stage III | Lasting benefit |
+| --- | --- | --- |
+| Moon market | Kitchen | Two more salvage per win |
+| Watchtower | Drill yard | Ten percentage points of power |
+| Star house | Scriptorium | A local rare by the twentieth win |
+
+## Hunt and Craft
+
+The Hoard opens at the forge. Hunt pins one accessible floor until the player stops, travels, takes a contract or falls back. Ordinary foes drop 1–3 salvage and bosses drop 5–7. A Tide shell comes from the Cellars, a Votive bell from the Chapel, and a Night orchid from the Gardens. Base odds are 3% on a region’s opening floor, 5% on later ordinary floors and 12% on bosses. Each region counts its own misses. The fortieth win guarantees a rare if none dropped earlier. Offline and online victories use the same saved random sequence.
+
+The Foundry can temper three Warren pieces through three ranks each. Display the Kettle claw for 5% power per rank, Carapace for 5% damage reduction per rank or Witchlight for two extra percentage points of rare chance per rank. Any two count as a matching family. Floor trophies keep their permanent bonuses even if replaced on the shrine.
+
+## Kin Hall
+
+The study gains a resident after each decision. Sign Fen’s pact after floor 5 with a Drill yard, host the bugbears after floor 8 with a Kitchen and Drill yard, and translate Saff’s writ after floor 14 with a Command tent and Scriptorium. After floor 17, use the Still to transform one marching hobgoblin into a Fomirelin. This preserves headcount. Each decision opens that role to assignment and future intake. Older saves retain previously reached roles. New resources, standards and landmarks begin at zero.

@@ -45,13 +45,8 @@ try {
   }
   assert.equal((await read()).pop, 1)
   await saveShot('arrival')
-  await tap('order1')
-  await wait(2)
-  assert.equal((await read()).damage, 16)
-  await tap('order0')
-  await wait(6)
-  await tap('order2')
-  await wait(10)
+  assert.equal((await read()).policy, 2)
+  await wait(18)
   await tap('tab1')
   await tap('recruit')
   await tap('welcome')
@@ -89,6 +84,10 @@ try {
     await tap('page1')
     for (const i of [0, 1, 5, 7, 4, 6, 3, 2]) await tap('build' + i, true)
     await tap('improve0', true)
+    if (s.front >= 5) {
+      await tap('page3')
+      for (let i = 0; i < 4; i++) await tap('meet' + i, true)
+    }
     if (t === 4) {
       await tap('page0')
       await saveShot('warren')
@@ -102,7 +101,7 @@ try {
       s = await read()
       const marching = s.army.reduce((sum, n) => sum + n, 1)
       const formation = marching >= 40 ? 3 : marching >= 12 ? 2 : marching >= 3 ? 1 : 0
-      const role = s.front >= 17 ? 6 : s.front >= 5 ? 4 : s.rooms[5] ? 2 : 0
+      const role = s.kin[3] ? 6 : s.kin[0] ? 4 : s.rooms[5] ? 2 : 0
       if (!s.intake || (!expanded && s.pop >= threshold) || role !== s.destination) {
         await tap('tab1')
         await tap('page3')
@@ -117,11 +116,10 @@ try {
         if (role !== s.destination) await tap('dest' + role)
         await tap('fill', true)
       }
-      if (formation !== s.formation || (s.rooms[7] && !s.policy)) {
+      if (formation !== s.formation) {
         await tap('tab1')
         await tap('page2')
         if (formation !== s.formation) await tap('line' + formation, true)
-        if (!s.policy) await tap('policy2', true)
       }
     } else {
       await tap('tab1')

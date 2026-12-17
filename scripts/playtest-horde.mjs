@@ -51,6 +51,7 @@ try {
     await tap('zone1')
     assert.equal((await read()).zone, 1)
     await tap('tab3')
+    await tap('page2')
     await tap('display0')
     assert.equal((await read()).shrine[0], 0)
     await p.reload()

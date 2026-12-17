@@ -8,7 +8,7 @@ Kesh is the first city. Its dungeon connects the Drowned Cellars, Sunken Chapel 
 
 ## Make growth visible
 
-- Keep one landscape. The road, settlement, hearth, Hoard and record of the tribe belong on the same parchment. The five painted banners move between views. Unroll the map opens the cutaway. Every named gallery is a destination. The chapter heading folds it back up.
+- Keep one landscape. The road, settlement, hearth, Hoard and record of the tribe belong on the same parchment. The five painted banners move between views. Warren plan opens a working cutaway with the ridge above it. Show the current delegation, permanent landmarks and their supporting rooms. Every named gallery is a destination. The chapter heading folds it back up.
 - Let the player determine the shape of the hill. Append new galleries in excavation order. Keep existing sites in place when a worker leaves or a room improves. A sketch can suggest the next project. Leave distant possibilities off the page until relevant.
 - Treat the hearth as the anchor. Work down from it along one lift. The fishing pool reaches the underground water. Timber, stores and workers arrive by the shaft. Keep the expedition route outside the warren. A new region extends the road, a new room extends the shaft.
 - Each setting has five named states. Begin with improvised materials and room to grow. Add working equipment, permanent fixtures, then evidence of trade and civic life. Change the actual output alongside the silhouette. Keep the same floor line, light source and recognisable equipment. Layer painted fixtures on shared scenery so that new stages do not require repainting every neighbour.
@@ -29,9 +29,15 @@ Use representative ranks behind the Chief and keep the foe in its own lane. Show
 3. Wire the room and return destination in src/horde/main.ts. Give the finished room a unique leaf in src/horde/chronicle.ts. Names identify saved leaves, so migrate renamed entries. For campaign additions check campaign.ts, creature art, Hoard art, route and the matching floor note together.
 4. Extend the simulation and browser assertions. Recheck the offline packer when introducing new asset paths.
 
+## Reading the page
+
+Keep the mobile dock on a single strip of parchment with fine ink dividers. A lapis wash marks the current destination. A red bookmark marks the active local tab. Use red headings with a narrow ruled margin for new sections, blue text and an arrow for links, and gilt edging for primary actions. Leave passive rows on paper. Blend pigment grain into health tracks and selected controls. Retain text, numbers, focus and selected states independently of colour.
+
+Place the Captain at the head of a grounded crowd. Share role indices between portraits, the Kin Hall and both pose sheets. Allow big bodies to rise above the back rank. Reduce the number of representatives before shrinking a bugbear to raider size. Check idle, contact and recovery with mixed roles and with a single recruit.
+
 ## Live decisions
 
-Use the same three forecast columns, order sequence and staffing controls on touch and desktop. The first forecast column is the next exchange. Distinguish threats, finishes and recovery with words as well as colour. Generate the forecast by advancing a copy through the real simulation, including the production step. Never spend supplies to render a preview.
+Show Brace and Counter only when a heavy attack threatens the party. Keep the countdown and both predicted outcomes together. Accept an early choice, replacement or cancellation throughout that warning. Leave routine attacks and fallback healing automatic. Keep the three-turn forecast and standing tactic behind Tactics on touch and desktop. The first forecast column is the next exchange. Distinguish threats, finishes and recovery with words as well as colour. Generate the forecast by advancing a copy through the real simulation, including the production step. Never spend supplies to render a preview.
 
 Keep the manual assignment screens usable independently. Automation belongs under Tribe → Intake. Show the resulting free and marching counts before filling jobs. Keep Auto jobs independent of the food-spending Auto welcome switch. A hazard should take the player directly to its counter. Put each rematch on the expedition map with the rule, one-time prize and unlock condition visible before acceptance.
 
@@ -39,6 +45,6 @@ Keep the manual assignment screens usable independently. Automation belongs unde
 
 Use one vertical document on phones, including wide touchscreens. Keep horizontal movement inside the painting. Preserve pinch zoom, safe areas, the fixed dock and space below the last control. Restrict split scrolling to wide fine-pointer layouts. Preserve live controls, focus and scroll anchors through game ticks. Wait for the final touch to lift and momentum scrolling to settle before refreshing. Native panning can cancel a pointer before the touch ends. Keep combat orders visible above the dock at 320 × 568. Preserve reading position on updates. Verify swipes beginning on controls, long lists, changing room, returning to a chapter, reduced motion and storage reloads.
 
-Follow [the release routine](../README.md). The fresh campaign test makes decisions every ten seconds and measures reachability. The browser warren test seeds late resources to inspect all 55 setting states, links and 52 leaves. Repeat with a small phone, wide touch viewport and desktop. Measure callback timing separately from the painted cadence. Emulation cannot establish battery drain, real touch feel or sustained performance on a physical phone.
+Follow [the release routine](../README.md). The fresh campaign test makes decisions every ten seconds and measures reachability. The browser warren test seeds late resources to inspect all 55 existing setting states, links and 52 original leaves. Also exercise the Kin Hall, standards, all three landmark purchases, crafting, display and a pinned patrol on a small phone and desktop. Repeat with a small phone, wide touch viewport and desktop. Measure callback timing separately from the painted cadence. Emulation cannot establish battery drain, real touch feel or sustained performance on a physical phone.
 
 The [earlier project archive](https://github.com/gszlin-creator/tin-shield/tree/1235e86/docs) preserves the prototype lore, art and balance sheets for reference.

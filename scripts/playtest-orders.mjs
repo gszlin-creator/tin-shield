@@ -31,9 +31,9 @@ try {
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
     }
     await p.evaluate(() => document.fonts.ready)
+    await use('details')
     assert.equal(await p.locator('.turn').count(), 3)
-    await use('order1')
-    assert.match(await p.locator('.turn').first().innerText(), /Charge/)
+    await use('policy1')
     await use('map')
     await use('contracts')
     assert.equal(await p.locator('.contract button:disabled').count(), 3)
@@ -45,6 +45,11 @@ try {
       pop: 600,
       rooms: [8, 1, 1, 1, 1, 1, 1, 1],
       army: [0, 0, 0, 0, 0, 0, 550, 0],
+      stock: Array(7).fill(5000),
+      gold: 100000,
+      finds: [9, 9, 9],
+      salvage: 5000,
+      upgrades: Array(11).fill(2),
       hp: 5100,
       enemy: 33000,
       formation: 3,
@@ -61,6 +66,12 @@ try {
       [key, s],
     )
     await p.reload()
+    await use('details')
+    await use('brace2')
+    assert.equal((await read()).order, 0)
+    await use('counter2')
+    assert.equal((await read()).order, 1)
+    await use('brace2')
     assert.equal(await p.locator('.turn.danger').count(), 1)
     await use('tab1')
     await use('page3')
@@ -86,8 +97,48 @@ try {
     await use('trial2')
     await p.reload()
     assert.equal((await read()).contract, 2)
+    await use('abandon')
+    await use('unroll')
+    for (let k = 0; k < 3; k++) {
+      await use('plot' + k)
+      await use('charter' + k)
+      await use('construct' + k)
+    }
+    assert.deepEqual((await read()).works, [1, 1, 1])
+    await use('tab2')
+    await use('page3')
+    for (let i = 0; i < 3; i++) await use('meet' + i)
+    await use('tab1')
+    await use('captain')
+    for (let i = 0; i < 3; i++) await use('standard' + i)
+    await use('page0')
+    await use('minus0')
+    await use('plus4')
+    await use('tab2')
+    await use('page3')
+    await use('meet3')
+    await use('tab3')
+    for (let k = 0; k < 3; k++) {
+      await use('recipe' + k)
+      await use('forge' + k)
+      await use('display' + (20 + k))
+    }
+    await use('source2')
+    await use('farm15')
+    await p.reload()
+    const saved = await read()
+    assert.equal(saved.captain, 3)
+    assert.equal(saved.farm, 15)
+    assert.equal(saved.charter, 2)
+    assert.deepEqual(saved.shrine, [20, 21, 22])
+    assert.deepEqual(saved.kin, [1, 1, 1, 1])
+    await use('stopFarm')
+    assert.equal((await read()).farm, -1)
     assert.deepEqual(errors, [])
-    console.log(width, 'forecast, intake, seals and reload passed')
+    console.log(
+      width,
+      'tactics, intake, seals, standards, specialisation, construction, kin, crafting, farming and reload passed',
+    )
     await p.close()
   }
 } finally {

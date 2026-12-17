@@ -1,3 +1,4 @@
+import * as w from './works'
 import * as g from './tribe'
 
 const ranks = [
@@ -74,6 +75,28 @@ function unlocked(s: g.Tribe) {
     ...masterworks.flatMap((story, i) =>
       s.upgrades[i] === 4
         ? [{ name: g.stageNames[i][4], story, id: i < 8 ? 'job' + i + 'x' : 'site' + i }]
+        : [],
+    ),
+    ...w.standards.slice(0, s.captain).map((p) => ({ name: p.name, story: p.story, id: 'captain' })),
+    ...w.kin.flatMap((p, i) =>
+      s.kin[i] ? [{ name: g.troops[p.role], story: p.result, id: 'kinhall' }] : [],
+    ),
+    ...w.landmarks.flatMap((name, i) =>
+      s.works[i] ? [{ name, story: w.origins[i], id: 'design' + i }] : [],
+    ),
+    ...w.crafts.flatMap((name, i) =>
+      s.crafted[i]
+        ? [
+            {
+              name,
+              story: [
+                'We fitted the claw to the shrine. Pip has been using it to open tins at a respectful distance.',
+                'The shield still rings faintly at evensong. Nobody has told it the chapel sank.',
+                'A lamp that shows what you most desire. So far it has found six suppers and the missing sock.',
+              ][i],
+              id: 'relic' + i,
+            },
+          ]
         : [],
     ),
     ...studies.flatMap((story, i) => (s.studies[i] ? [{ name: g.research[i], story, id: 'page1' }] : [])),

@@ -1,4 +1,8 @@
 import * as g from './tribe'
+import { host, kin } from './works'
+import standards from './plates/standards.webp'
+import works from './plates/works.webp'
+import halls from './plates/halls.webp'
 import tokens from './plates/tokens.webp'
 import districts from './plates/districts.webp'
 import action from './plates/action.webp'
@@ -10,9 +14,26 @@ import march from './plates/march.webp'
 import props from './plates/props.webp'
 const chief = import.meta.env.BASE_URL + 'folio/poses.webp'
 
-const sources = { tokens, districts, action, folk, den, lands, beasts, march, props, chief }
+const sources = {
+  standards,
+  halls,
+  works,
+  tokens,
+  districts,
+  action,
+  folk,
+  den,
+  lands,
+  beasts,
+  march,
+  props,
+  chief,
+}
 type Sheet = keyof typeof sources
 const grids: Record<Sheet, number[]> = {
+  standards: [3, 1],
+  halls: [1, 3],
+  works: [3, 3],
   tokens: [4, 4],
   districts: [2, 4],
   action: [4, 4],
@@ -47,6 +68,7 @@ function prepare(key: Sheet) {
 function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
   if (tab === 0 && s.patrol && !s.rest)
     return [
+      ...(s.captain ? ['standards' as const] : []),
       'lands',
       'chief',
       'march',
@@ -54,10 +76,20 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
       'tokens',
       ...(g.field(s) > 1 || s.studies[5] ? (['folk', 'action'] as const) : []),
     ]
-  if (tab === 1) return ['districts', 'props', 'march', 'folk', 'action']
-  if (tab === 3) return ['districts', 'props', 'march', 'lands']
+  if (tab === 1) return ['standards', 'districts', 'props', 'march', 'folk', 'action']
+  if (tab === 3) return ['halls', 'works', 'folk', 'districts', 'props']
+  if (tab === 2 && job === 10) return ['halls', 'folk', 'action']
   if (tab === 4) return [s.rooms[4] ? 'districts' : 'den', 'props', 'march']
-  return ['den', 'props', 'march', 'folk', ...(job < 0 ? (['chief'] as const) : (['action'] as const))]
+  return [
+    'den',
+    'works',
+    'districts',
+    'action',
+    'props',
+    'march',
+    'folk',
+    ...(job < 0 ? (['chief'] as const) : []),
+  ]
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 type Brush = CanvasRenderingContext2D
@@ -67,6 +99,12 @@ function stamp(c: Brush, key: Sheet, i: number, x: number, y: number, w: number,
   const [cols, rows] = grids[key],
     sw = img.width / cols,
     sh = img.height / rows
+  if (key === 'works') {
+    const y0 = [0, 399, 814, 1254]
+    const row = Math.floor(i / 3)
+    c.drawImage(img, (i % 3) * 418 + 2, y0[row] + 2, 414, y0[row + 1] - y0[row] - 4, x - w / 2, y - h, w, h)
+    return
+  }
   const pad = key === 'districts' ? 8 : key === 'march' ? 5 : key === 'action' ? 6 : 2
   if (mirror) {
     c.save()
@@ -115,8 +153,29 @@ function drop(c: Brush, x: number, y: number, n: number, t: number) {
   }
 }
 // A plate is 768 × 256. All figures are whole drawings anchored at their soles.
+function hill(c: Brush, s: g.Tribe, t: number) {
+  stamp(c, 'halls', 1, 384, 256, 768, 256)
+  for (let k = 0; k < 3; k++) {
+    const x = 150 + k * 233
+    if (s.works[k]) stamp(c, 'works', 3 + k, x, 219, k === 0 ? 200 : 206)
+    else if (s.charter === k) stamp(c, 'props', [1, 4, 14][k], x, 213, 135)
+    else if (s.front >= 4) stamp(c, 'props', 4, x, 199, 84)
+    if (s.charter === k) stamp(c, 'folk', [12, 1, 14][k], x + 54 + wave(t * 0.2) * 8, 234, 111)
+  }
+  if (s.charter < 0) stamp(c, 'folk', 0, 380 + wave(t * 0.14) * 14, 212, 126)
+}
+function hall(c: Brush, s: g.Tribe, t: number) {
+  stamp(c, 'halls', 0, 384, 256, 768, 256)
+  fire(c, 269, 51, t, false)
+  stamp(c, 'folk', 14, 176, 222, 130)
+  kin.forEach((p, i) => {
+    if (s.kin[i])
+      stamp(c, t % 4 > 3.4 ? 'action' : 'folk', p.role, 274 + i * 105, 229 - (i % 2) * 16, heights[p.role])
+  })
+}
 function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
   const level = s.upgrades[i]
+  if (i === 11) return hall(c, s, t)
   stamp(c, i >= 8 ? 'districts' : 'den', i >= 8 ? i - 8 : i, 384, 256, 768, 256)
   if (i > 0 && !g.available(s, i)) {
     c.fillStyle = '#ead0a6cc'
@@ -142,6 +201,12 @@ function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
     const furnishing = [1, 3, 3, 7, 9, 11, 13, 15, 1, 6, 7][i]
     stamp(c, i >= 9 ? 'march' : 'props', furnishing, 85, 155, 142)
   }
+  const district = host.indexOf(i)
+  if (district >= 0 && s.works[district]) stamp(c, 'works', district + 3, 605, 198, 174)
+  if (i === 0 && s.charter >= 0) {
+    if (s.works[s.charter]) stamp(c, 'works', 3 + s.charter, 118, 194, 174)
+    else stamp(c, 'props', [10, 9, 13][s.charter], 110, 210, 97)
+  }
   const light = [
     [400, 166],
     [327, 69],
@@ -162,7 +227,7 @@ function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
     if (s.pop >= 2) stamp(c, 'march', 5, 398, 209, 142)
     if (s.pop >= 6) stamp(c, 'march', 3, 540, 229, 120)
     if (s.pop >= 21) stamp(c, 'folk', 15, 243, 218, 96)
-    if (s.pop >= 51 && level < 4) stamp(c, 'march', 7, 92, 165, 150)
+    if (s.pop >= 51 && level < 4 && s.charter < 0) stamp(c, 'march', 7, 92, 165, 150)
     if (s.pop >= 151) stamp(c, 'folk', 0, 169, 214, 110)
     if (s.pop >= 500) stamp(c, 'action', 15, 662, 230, 121)
     if (!small && (!s.patrol || s.rest)) stamp(c, 'chief', t % 4 > 3.65 ? 1 : 0, 282, 219, 207)
@@ -201,58 +266,131 @@ function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
       fire(c, x + 66 * (j % 2 ? -1 : 1), y - 47, u, false)
   }
 }
+
+// Clip the three uneven, overlapping pennant bounds in sheet space.
+function standard(c: Brush, level: number, x: number, y: number, h: number) {
+  const img = images.get('standards')
+  if (!img || !level) return
+  const scale = h / 1024
+  c.save()
+  c.translate(x, y)
+  c.scale(scale, scale)
+  c.translate(-[0, 280, 798, 1430][level], -1024)
+  c.beginPath()
+  if (level === 1) c.rect(0, 0, 374, 1024)
+  else if (level === 2) {
+    c.moveTo(374, 0)
+    c.lineTo(968, 0)
+    c.lineTo(968, 311)
+    c.lineTo(875, 410)
+    c.lineTo(875, 1024)
+    c.lineTo(374, 1024)
+  } else {
+    c.moveTo(977, 0)
+    c.lineTo(1536, 0)
+    c.lineTo(1536, 1024)
+    c.lineTo(880, 1024)
+    c.lineTo(880, 420)
+    c.lineTo(977, 316)
+  }
+  c.clip()
+  c.drawImage(img, 0, 0)
+  c.restore()
+}
+const heights = [96, 101, 98, 106, 131, 150, 171, 127]
+function shadow(c: Brush, x: number, y: number, h: number) {
+  c.fillStyle = '#471e1052'
+  c.beginPath()
+  c.ellipse(x, y - 0.07 * h, h * 0.31, h * 0.036, 0, 0, 7)
+  c.fill()
+}
+// Show at least one representative per role when space permits, then fill by population.
+function crowd(s: g.Tribe, limit: number) {
+  const shown = s.army.map(() => 0),
+    roles: number[] = []
+  while (roles.length < limit) {
+    let best = -1,
+      score = 0
+    s.army.forEach((n, i) => {
+      if (n <= shown[i]) return
+      const weight = shown[i] ? n / (shown[i] + 1) : 1000 + n
+      if (weight > score) {
+        best = i
+        score = weight
+      }
+    })
+    if (best < 0) break
+    shown[best]++
+    roles.push(best)
+  }
+  return roles.sort((a, b) => heights[b] - heights[a])
+}
+function pack(c: Brush, s: g.Tribe, t: number, elapsed: number) {
+  const line = g.active(s)
+  const roles = crowd(s, [6, 6, 8, 9][line])
+  const pile = line === 1 && roles.length >= 2
+  const top = pile ? roles.pop() : undefined
+  const n = roles.length
+  const shove = line === 3 ? 89 : line === 2 ? 66 : 38
+  for (let j = 0; j < n; j++) {
+    const role = roles[j]
+    const back = n > 4 && j < n - 4
+    const lane = back ? j : Math.max(0, j - (n - 4))
+    const x0 = back ? 80 + j * (n === 9 ? 49 : 61) : 63 + lane * 68
+    const y0 = back ? 201 + (j % 2) * 10 : 232 + (j % 2) * 9
+    const h = heights[role] * (back ? 0.91 : 1)
+    const u = Math.max(0, Math.min(1, (elapsed - (j % 4) * 0.06) / 0.84))
+    const push = Math.sin(u * Math.PI)
+    const skip = Math.max(0, wave(t * 1.13 + j * 0.31))
+    const x = x0 + push * shove + wave(t * 0.42 + j * 0.6) * 4
+    const y = y0 - skip * 4 - push * 8
+    shadow(c, x, y0, h)
+    const tumble = line >= 2 && j === n - 1 && role < 4 && u > 0 && u < 1
+    c.save()
+    c.translate(x, y - h * 0.5)
+    c.rotate(tumble ? u * Math.PI * 2 : push * 0.13 + wave(t * 0.74 + j) * 0.034)
+    stamp(c, push > 0.45 ? 'action' : 'folk', role, 0, h * 0.5, h)
+    c.restore()
+    if (j === 0 && top !== undefined) {
+      const rider = Math.min(heights[top], Math.max(75, y - 0.69 * h))
+      const lean = wave(t * 0.52) * 0.1 + 0.3 * push
+      c.save()
+      c.translate(x + 7, y - h * 0.69)
+      c.rotate(lean)
+      stamp(c, push > 0.45 ? 'action' : 'folk', top, 0, 0, rider)
+      c.restore()
+    }
+  }
+}
 function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
   const region = g.routes[s.zone].region
   stamp(c, 'lands', region, 384, 256, 768, 256)
   if (region < 2) drop(c, 468, 208, 2, t * 0.55)
   const k = elapsed,
     hit = k > 0.22 && k < 0.56
-  const troops = s.army.flatMap((count, i) => Array(Math.min(count, 20)).fill(i) as number[])
-  const formation = g.active(s),
-    n = Math.min([6, 3, 9, 12][formation], troops.length)
-  for (let j = n - 1; j >= 0; j--) {
-    const row = Math.floor(j / 4),
-      col = j % 4
-    const stack = formation === 1 && j < 2
-    const x = stack ? 176 : 68 + col * 62 + row * 21
-    const y = stack ? 220 - j * 66 : 219 - row * 47
-    const h = stack ? 96 : Math.max(58, 125 - n * 4 - row * 12)
-    const run = hit ? (formation === 3 ? 97 : 40) : 0
-    stamp(
-      c,
-      hit ? 'action' : 'folk',
-      troops[Math.floor((j * troops.length) / n)],
-      x + run,
-      y - Math.max(0, wave(t + j * 0.39)) * 7,
-      h,
-    )
-  }
-  const x = (n ? 364 : 275) + (hit ? 54 : 0)
-  if (s.studies[5]) stamp(c, hit ? 'action' : 'folk', 7, x, 221, 210)
+
+  const group = g.field(s) > 1
+  const base = group ? 353 : 270
+  const x = base + (k < 0 ? 85 * k : k < 0.84 ? Math.sin((k * Math.PI) / 0.84) * 67 : 0)
+  const h = group ? 137 : 155
+  standard(c, s.captain, base - 42, 226, 216)
+  if (group) pack(c, s, t, k)
+  shadow(c, x, 232, h)
+  if (s.studies[5]) stamp(c, hit ? 'action' : 'folk', 7, x, 232, h)
   else if (k < 0) {
     const step = Math.floor((k + 1) * 8)
-    stamp(c, 'chief', [6, 5, 8, 7][step % 4], x + 134 * k, 224 - 5 * (step % 2), 215)
+    stamp(c, 'chief', [6, 5, 8, 7][step % 4], x, 232 - 4 * (step % 2), h)
   } else if (k < 0.85) {
     stamp(
       c,
       'march',
       s.lastOrder === 2 ? 2 : s.lastOrder === 0 ? 0 : k < 0.22 ? 0 : k < 0.57 ? 1 : 2,
       x,
-      222,
-      221,
+      232,
+      h,
     )
-    if (s.lastOrder === 0 || s.lastOrder === 2) stamp(c, 'tokens', s.lastOrder === 0 ? 4 : 6, x + 65, 193, 91)
-  } else {
-    const phase = t % 4
-    stamp(c, 'chief', phase > 3.5 ? 1 : 0, x, 222, 216)
-    if (phase > 1 && phase < 1.6) {
-      c.fillStyle = '#402610'
-      c.beginPath()
-      c.ellipse(x + 27, 49, 1.8, 2.2, -0.2, 0, Math.PI * 2)
-      c.fill()
-    }
-  }
-
+    if (s.lastOrder === 0 || s.lastOrder === 2) stamp(c, 'tokens', s.lastOrder === 0 ? 4 : 6, x + 44, 211, 61)
+  } else stamp(c, 'chief', t % 4 > 3.5 ? 1 : 0, x, 232, h)
   const boss = g.routes[s.zone].boss,
     size = boss ? 223 : 177
   const recoil = hit ? 21 : s.taken && k > 0.65 && k < 0.94 ? -47 : 0
@@ -265,7 +403,7 @@ function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
       const a = (j - 2) * 0.55,
         r = (k - 0.22) * 234
       c.beginPath()
-      c.ellipse(487 + Math.cos(a) * r, 127 + Math.sin(a) * r, 13, 4, a, 0, 7)
+      c.ellipse(487 + Math.cos(a) * r, 163 + Math.sin(a) * r, 13, 4, a, 0, 7)
       c.fill()
       c.stroke()
     }
@@ -276,29 +414,43 @@ function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: 
   if (tab === 0 || tab === 2) return room(c, s, job + 1, t)
   if (tab === 1) {
     stamp(c, 'districts', s.pop >= 51 ? 5 : s.pop >= 6 ? 4 : 6, 384, 256, 768, 256)
+    if (job === -2) {
+      standard(c, s.captain, 332, 235, 226)
+      shadow(c, 406, 233, 170)
+      stamp(c, 'march', t % 6 > 5 ? 2 : 0, 406, 233, 170)
+      if (s.pop > 1) stamp(c, 'folk', 0, 540, 228, heights[0])
+      return
+    }
     if (s.rooms[5]) stamp(c, 'march', 7, 606, 182, 174)
-    const crowd = s.army.flatMap((v, i) => (v ? [i] : []))
-    for (let j = Math.min(8, s.pop - 2); j >= 0; j--) {
-      const size = j < 5 ? 147 : 89
-      stamp(
-        c,
-        t % 3 > 2.5 && j === 1 ? 'action' : 'folk',
-        crowd[j % crowd.length] ?? 15,
-        126 + (j % 5) * 127 + wave(t * 0.12 + j) * 9 + (j >= 5 ? 55 : 0),
-        222 - Math.floor(j / 5) * 67 - 4 * wave(t + j * 0.2),
-        size,
-      )
+
+    standard(c, s.captain, 390, 220, 210)
+    const band = crowd(s, 9)
+    const count = Math.min(9, s.pop - 1)
+    for (let j = 0; j < count; j++) {
+      const role = band[j] ?? 15
+      const back = count > 5 && j < count - 5
+      const h = (heights[role] ?? 93) * (back ? 0.96 : 1.14)
+      const x = back ? 176 + j * 136 : 110 + (j - Math.max(0, count - 5)) * 133
+      const y = back ? 198 : 235
+      shadow(c, x, y, h)
+      stamp(c, t % 3 > 2.5 && j === 1 ? 'action' : 'folk', role, x + wave(t * 0.25 + j) * 5, y, h)
     }
     if (s.pop === 1) stamp(c, 'props', 1, 166, 214, 121)
     if (s.pop < 6) fire(c, 554, 56, t)
     if (s.pop >= 51) fire(c, 201, 54, t)
     if (s.pop >= 6 && s.pop < 51) fire(c, 140, 174, t)
   } else if (tab === 3) {
-    stamp(c, s.front >= 12 ? 'lands' : 'districts', s.front >= 12 ? 7 : 3, 384, 256, 768, 256)
-    for (let j = 0; j < Math.min(Math.floor(s.front / 3), 4); j++)
-      stamp(c, 'props', [14, 2, 6, 12][j], 388 + 79 * j, 201 + (j % 2) * 12, 92)
-    if (s.pop > 1) stamp(c, 'march', 4, 320 + wave(t * 0.09) * 111, 221, 182)
-    if (s.front) fire(c, 503, 157, t, false)
+    if (!s.rooms[1]) stamp(c, 'districts', 3, 384, 256, 768, 256)
+    else {
+      stamp(c, 'halls', 2, 384, 256, 768, 256)
+      fire(c, 102, 115, t, false)
+    }
+    if (s.salvage) stamp(c, 'props', 6, 170, 224, 99)
+    stamp(c, 'folk', s.rooms[1] ? 11 : 15, 310 + wave(t * 0.18) * 8, 226, 145)
+    s.crafted.forEach((rank, i) => {
+      if (rank || s.finds[i])
+        stamp(c, 'works', i + (rank ? 6 : 0), 434 + i * 98, 223, rank ? 72 + rank * 10 : 69)
+    })
   } else {
     if (s.rooms[4]) stamp(c, 'districts', 7, 384, 256, 768, 256)
     else {
@@ -315,7 +467,7 @@ function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: 
 export function scene(s: g.Tribe, tab: number, job: number, attack: boolean) {
   const battle = tab === 0 && s.patrol && !s.rest
   const body = battle && g.active(s) ? 4 + g.active(s) : 0
-  return `<div class="window articulated" data-body="${body}" ${job >= 0 && g.output(s, job) ? 'data-working' : ''}><div class="world" style="--place:${tab}">${Array.from({ length: 5 }, (_, i) => `<canvas width="768" height="256" data-crew="${i === 2 ? job : -1}"></canvas>`).join('')}</div>${battle && attack && s.damage ? `<b class="hit">${s.damage}</b>${s.taken ? `<b class="hurt">−${s.taken}</b>` : ''}` : ''}</div>`
+  return `<div class="window articulated" data-body="${body}" ${job >= 0 && job < 7 && g.output(s, job) ? 'data-working' : ''}><div class="world" style="--place:${tab}">${Array.from({ length: 5 }, (_, i) => `<canvas width="768" height="256" data-crew="${i === tab ? job : -1}"></canvas>`).join('')}</div>${battle && attack && s.damage ? `<b class="hit">${s.damage}</b>${s.taken ? `<b class="hurt">−${s.taken}</b>` : ''}` : ''}</div>`
 }
 let previous = 0
 let visited = 0
@@ -339,7 +491,7 @@ export function animate(panel: HTMLElement, s: g.Tribe, tab: number, job: number
   const needs = new Set(sheets(s, tab, job))
   if (slide)
     for (let i = Math.min(tab, origin); i <= Math.max(tab, origin); i++)
-      for (const key of sheets(s, i, i === 2 ? job : -1)) needs.add(key)
+      for (const key of sheets(s, i, i === tab ? job : -1)) needs.add(key)
   void Promise.all(Array.from(needs, prepare))
     .then(() => {
       if (!panel.isConnected) return
@@ -361,7 +513,7 @@ export function animate(panel: HTMLElement, s: g.Tribe, tab: number, job: number
                 : attack && !arrival && s.damage
                   ? elapsed
                   : 2
-            district(c, s, i, t, phase, i === 2 ? job : -1)
+            district(c, s, i, t, phase, i === tab ? job : -1)
           })
         }
         if (!reduced.matches) timer = window.setTimeout(frame, 83)
@@ -385,10 +537,10 @@ export function galleries(s: g.Tribe) {
   clearTimeout(galleryTimer)
   const list = document.querySelectorAll<HTMLCanvasElement>('canvas[data-gallery]')
   if (!list.length) return
-  const needed = new Set<Sheet>(['props', 'den', 'folk', 'action', 'districts', 'march'])
+  const needed = new Set<Sheet>(['works', 'halls', 'props', 'den', 'folk', 'action', 'districts', 'march'])
   for (const canvas of list) {
     const loc = Number(canvas.dataset.gallery)
-    if (loc < 0) for (const key of sheets(s, -loc - 1, -1)) needed.add(key)
+    if (loc < 0 && loc !== -3) for (const key of sheets(s, -loc - 1, -1)) needed.add(key)
     if (loc === -1) needed.add('lands')
   }
   void Promise.all(Array.from(needed, prepare))
@@ -398,7 +550,8 @@ export function galleries(s: g.Tribe) {
         c.clearRect(0, 0, 768, 256)
         const location = Number(canvas.dataset.gallery),
           t = reduced.matches ? 0 : performance.now() / 1000
-        if (location === -1 && (!s.patrol || s.rest))
+        if (location === -3) hill(c, s, t)
+        else if (location === -1 && (!s.patrol || s.rest))
           stamp(c, 'lands', g.routes[s.zone].region, 384, 256, 768, 256)
         else if (location < 0) district(c, s, -location - 1, t, 2, -1)
         else room(c, s, location, t, true)

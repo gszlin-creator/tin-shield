@@ -1,3 +1,4 @@
+import * as w from './works'
 import { describe, it, expect } from 'vitest'
 import * as g from './tribe'
 
@@ -28,23 +29,19 @@ describe('The warren', () => {
     expect(s.stock[3]).toBeGreaterThan(1000)
     expect(g.settle(s, s.time)).toBe(0)
   })
-  it('buffers a boost during cooldown and previews a killing hit without retaliation', () => {
+  it('can change a response until impact, never on the next heavy', () => {
     const s = g.found(0)
-    g.command(s, 2)
-    expect(s.order).toBe(-1)
-    g.command(s, 0)
-    g.settle(s, 2000)
-    g.command(s, 1)
-    expect(g.nextOrder(s)).toBe(-1)
+    s.enemy = 500
+    const deadline = g.impact(s)
+    g.respond(s, 0, deadline)
     g.settle(s, 4000)
     expect(g.forecast(s).taken).toBe(0)
-    g.settle(s, 6000)
-    expect(s.taken).toBe(0)
-    expect(g.nextOrder(s)).toBe(1)
+    g.respond(s, 1, deadline)
     const hit = g.forecast(s)
-    g.settle(s, 8000)
+    expect(hit.taken).toBeGreaterThan(0)
+    g.settle(s, 6000)
     expect(s.damage).toBe(hit.damage)
-    expect(s.taken).toBe(hit.taken)
+    g.respond(s, 0, deadline)
     expect(s.order).toBe(-1)
   })
   it('applies one order, then heals and restores wounded goblins after defeat', () => {
@@ -53,11 +50,11 @@ describe('The warren', () => {
     g.assign(s, true, 0, 3)
     s.turn = 2
     s.enemy = 500
-    const dmg = g.incoming(s)
-    g.command(s, 0)
+    s.policy = 3
+    g.respond(s, 0, g.impact(s))
     g.settle(s, 2000)
-    expect(s.taken).toBe(Math.ceil(dmg * 0.2))
-    g.command(s, 1)
+    expect(s.taken).toBe(0)
+    g.respond(s, 1, g.impact(s))
     expect(s.order).toBe(1)
     s.hp = 1
     g.settle(s, 4000)
@@ -81,6 +78,7 @@ describe('The warren', () => {
       expect(Math.min(...s.stock)).toBeGreaterThanOrEqual(0)
       g.recruit(s)
       for (const k of [0, 1, 5, 7, 4, 6, 3, 2]) g.build(s, k)
+      for (let k = 0; k < 4; k++) w.purchase(s, 'kin', k)
       for (let i = 0; i < 6; i++) g.study(s, i)
       const desired = [
         s.pop > 12 ? 4 : 1,
@@ -97,7 +95,6 @@ describe('The warren', () => {
       g.assign(s, true, 4, 999)
       g.assign(s, true, 2, 999)
       g.assign(s, true, 0, 999)
-      if (g.captain(s)) s.policy = 2
       if (g.field(s) >= 3) s.formation = g.field(s) >= 40 ? 3 : g.field(s) >= 12 ? 2 : 1
       if (s.front < 20 && s.hp >= g.maxHP(s) * 0.7) g.travel(s, s.front)
       if (s.studies[5]) break

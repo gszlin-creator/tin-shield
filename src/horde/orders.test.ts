@@ -3,6 +3,7 @@ import * as g from './tribe'
 
 function army() {
   const s = g.found(0)
+  s.policy = 3
   s.front = 20
   s.wins = [...g.goals]
   s.pop = 600
@@ -13,17 +14,16 @@ function army() {
   return s
 }
 describe('Three turns', () => {
-  it('matches combat through a killing blow and a queued order without spending real resources', () => {
+  it('matches combat through a counter without spending real resources', () => {
     const s = g.found(0)
-    g.command(s, 1)
-    g.settle(s, 2000)
-    g.command(s, 0)
+    s.enemy = 500
+    g.respond(s, 1, 3)
     const snapshot = structuredClone(s)
     const turns = g.lookout(s)
     expect(s).toEqual(snapshot)
     expect(turns).toHaveLength(3)
-    expect(turns[0].won).toBe(true)
-    expect(turns[2].order).toBe(0)
+    expect(turns[0].won).toBe(false)
+    expect(turns[2].order).toBe(1)
     for (const t of turns) {
       g.settle(s, s.time + g.beat)
       expect([s.damage, s.taken, s.lastOrder]).toEqual([t.dealt, t.taken, t.order])
