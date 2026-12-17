@@ -104,7 +104,7 @@ export function scavenge(s: Tribe, n: number) {
     s.seed = (Math.imul(1664525, s.seed) + 1013904223) >>> 0
     return s.seed / 4294967296
   }
-  const scrap = 1 + Math.floor(roll() * 3) + (routes[n].boss ? 4 : 0) + 2 * s.works[0]
+  const scrap = 1 + Math.floor(roll() * 3) + (routes[n].boss ? 4 : 0) + 2 * s.works[0] + s.studies[11]
   s.salvage += scrap
   const found = roll() * 100 < odds(s, n) || s.misses[k] + 1 >= limit(s)
   if (found) {

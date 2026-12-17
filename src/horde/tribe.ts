@@ -1,3 +1,5 @@
+import { discoveries } from './discoveries'
+export { study } from './discoveries'
 import { routes, treasures as trophies } from './campaign'
 import * as w from './works'
 export const treasures = [
@@ -71,25 +73,8 @@ export const benefits = [
   'Runesmiths turn 1 Steel into a Sigil for research',
   'Train Shields, Archers and advanced troops',
   'Wounded recover every 6s instead of 16s',
-  'Train Shamans and convene Saff’s council',
+  'Set boss orders, train Shamans and convene Saff’s council',
 ]
-export const research = [
-  'Deep baskets',
-  'Shield drills',
-  'Signal fires',
-  'Long march',
-  'War songs',
-  'Crown of Kesh',
-]
-export const discoveries = [
-  'Double Copper, Oak and fish yields',
-  '+4 guard for the warband',
-  'Double arrivals after each victory',
-  '+25% warband power',
-  'Heal restores an extra 20% HP',
-  'Double gold and lead as Goblin King',
-]
-export const studyFloor = [2, 4, 5, 8, 12, 20]
 export const costs = [
   [0, 0, 0, 0, 0],
   [8, 10, 20, 0, 1],
@@ -120,7 +105,8 @@ export function found(now: number) {
     upgrades: zeros(sites.length),
     depths: [] as number[],
     leaves: [] as string[],
-    studies: zeros(6),
+    studies: zeros(discoveries.length),
+    rally: { mode: 0, margin: 0, retries: 0, failures: 0, paused: false },
     xp: 0,
     zone: 0,
     front: 0,
@@ -184,7 +170,7 @@ export const maxHP = (s: Tribe) =>
   field(s) * 2 -
   2 +
   s.army[1] * 4 +
-  s.army[5] * 6 +
+  s.army[5] * (6 + 4 * s.studies[10]) +
   s.army[6] * 10 +
   boon(s, 'HP')
 export const guard = (s: Tribe) =>
@@ -202,6 +188,7 @@ export const power = (s: Tribe) =>
       chief(s) * 2 +
       2 * s.upgrades[8] +
       boon(s, 'power') +
+      s.army[4] * s.studies[9] +
       s.army.reduce((v, n, j) => v + n * [3, 1, 5, 1, 6, 7, 12, 5][j], 0)) *
       (1 +
         0.08 * s.seals[2] +
@@ -339,19 +326,6 @@ export function build(s: Tribe, j: number) {
   s.rooms[j]++
   if (j > 0) excavate(s, j + 3)
 }
-export function study(s: Tribe, j: number) {
-  if (
-    (j === 5 && s.pop < 500) ||
-    s.studies[j] !== 0 ||
-    s.front < studyFloor[j] ||
-    s.gold < 50 * (j + 1) ||
-    s.stock[6] < j * 3
-  )
-    return
-  s.gold -= 50 * (j + 1)
-  s.stock[6] -= j * 3
-  s.studies[j] = 1
-}
 export function display(s: Tribe, n: number) {
   if (!treasures[n] || !(n >= 20 ? s.crafted[n - 20] : has(s, n))) return
   const k = treasures[n].slot
@@ -361,6 +335,23 @@ function reset(s: Tribe) {
   s.enemy = targetHP(s.zone, s.contract >= 0)
   s.turn = 0
   s.order = -1
+}
+// Orders cover only the undefeated campaign boss and the floor directly below it.
+export const nextBoss = (s: Tribe) => routes.findIndex((r, i) => i >= s.front && r.boss)
+export const rallyTarget = (s: Tribe, n = nextBoss(s)) => Math.min(600, (suggested[n] ?? 0) + s.rally.margin)
+export function rallyReady(s: Tribe) {
+  return field(s) >= rallyTarget(s) && s.hp >= Math.ceil(maxHP(s) * 0.8) && !s.hungry
+}
+export function setRally(s: Tribe, mode: number) {
+  if (!s.rooms[7] || ![0, 1, 2].includes(mode)) return
+  s.rally.mode = mode
+  s.rally.failures = 0
+  s.rally.paused = false
+}
+function commandAt(s: Tribe, n: number) {
+  return (
+    !!s.rooms[7] && s.rally.mode !== 0 && s.contract < 0 && s.farm < 0 && s.front === n && routes[n]?.boss
+  )
 }
 export function travel(s: Tribe, n: number) {
   if (!routes[n] || n > s.front) return
@@ -406,7 +397,7 @@ export function reserve(s: Tribe, k: number) {
   return k === 3 ? Math.max(8, next[3]) : Math.max(30, next[k])
 }
 export function output(s: Tribe, j: number) {
-  const capacity = s.crew[j] ? s.crew[j] + s.upgrades[j + 1] : 0
+  const capacity = s.crew[j] ? s.crew[j] + s.upgrades[j + 1] + (j === 3 ? s.studies[6] : 0) : 0
   if (j < 3) return capacity * (1 + s.studies[0]) * (j === 2 ? 2 : 1)
   return Math.min(
     capacity,
@@ -431,7 +422,7 @@ function produce(s: Tribe) {
   }
   if (s.stock[2] >= feast(s)) s.hungry = false
   if (s.ticks % (s.rooms[6] ? 3 : 8) === 0) {
-    let bedsLeft = Math.ceil(s.pop / 18) + s.upgrades[9]
+    let bedsLeft = Math.ceil(s.pop / 18) + s.upgrades[9] + (s.rooms[6] ? 2 * s.studies[8] : 0)
     for (let k = 0; k < s.wounds.length && bedsLeft; k++) {
       const healed = Math.min(bedsLeft, s.wounds[k])
       s.wounds[k] -= healed
@@ -468,6 +459,10 @@ function victory(s: Tribe) {
     s.waiting--
   }
   if (s.welcome && s.stock[2] >= feast(s) + recruitable(s) * 2) recruit(s)
+  if (first && r.boss) {
+    s.rally.failures = 0
+    s.rally.paused = false
+  }
   if (first) s.front = Math.max(s.front, n + 1)
   s.streak = 0
   const stew = s.stock[4] > 0
@@ -479,7 +474,7 @@ function victory(s: Tribe) {
       (active(s) === 0 ? 5 : 0) +
       boon(s, 'HP per win') +
       (s.captain >= 2 ? Math.ceil(maxHP(s) * 0.05) : 0) +
-      (stew ? 12 : 0),
+      (stew ? 12 + 12 * s.studies[7] : 0),
   )
   s.last = first
     ? r.name + ' cleared · ' + treasures[n].name
@@ -488,7 +483,10 @@ function victory(s: Tribe) {
       : r.enemy + ' · +' + paid + ' gold'
   if (foundRare && !first && s.wins.reduce((a, b) => a + b, 0) > 1)
     s.last = 'Rare find · ' + w.rare[w.region(n)]
-  if (first && s.farm < 0 && s.auto && routes[n + 1] && !routes[n + 1].boss) s.zone++
+  if (commandAt(s, n + 1) && s.rally.mode === 2 && !s.rally.paused && rallyReady(s)) {
+    s.zone = n + 1
+    s.last = 'Fen marches on ' + routes[s.zone].enemy
+  } else if (first && s.farm < 0 && s.auto && routes[n + 1] && !routes[n + 1].boss) s.zone++
   reset(s)
 }
 
@@ -515,7 +513,12 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
   const taken =
     damage >= s.enemy
       ? 0
-      : Math.ceil(incoming(s) * multiplier * (order === 0 ? (manual ? 0 : 0.2) : 1) * (tonic ? 0.5 : 1))
+      : Math.ceil(
+          incoming(s) *
+            multiplier *
+            (order === 0 ? (manual ? 0 : 0.2) : 1) *
+            (tonic ? (s.studies[12] ? 0.35 : 0.5) : 1),
+        )
   return { damage, taken, tonic }
 }
 function tick(s: Tribe) {
@@ -581,7 +584,16 @@ function tick(s: Tribe) {
     s.wounds[k]++
   }
   s.last = 'Driven back · Regrouping for 8s'
-  if (s.streak >= 3 && s.zone) {
+  if (commandAt(s, s.zone)) {
+    const r = s.rally
+    r.failures++
+    r.paused = r.mode === 2 && r.failures > r.retries
+    s.zone--
+    s.streak = 0
+    s.last = r.paused
+      ? 'Retry limit reached · Holding the previous floor'
+      : 'Fen called a retreat · Reinforcing'
+  } else if (s.streak >= 3 && s.zone) {
     s.farm = -1
     s.zone--
     s.streak = 0
@@ -654,6 +666,7 @@ function excavate(s: Tribe, i: number) {
 }
 export function restore(tribe: Tribe) {
   const s = { ...found(tribe.time), ...tribe }
+  s.studies = discoveries.map((_, k) => tribe.studies?.[k] ?? 0)
   // Keep access to every folk already encountered on older campaigns.
   if (!tribe.policy) s.policy = 2
   if (!tribe.kin) s.order = -1

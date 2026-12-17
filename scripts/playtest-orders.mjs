@@ -87,7 +87,7 @@ try {
     await use('trial0')
     assert.equal((await read()).contract, 0)
     await p.clock.setFixedTime(new Date(102000))
-    await p.waitForTimeout(450)
+    await p.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).tribe.seals[0] === 1, key)
     assert.equal((await read()).seals[0], 1)
     await use('contracts')
     await use('trial1')
@@ -134,6 +134,50 @@ try {
     assert.deepEqual(saved.kin, [1, 1, 1, 1])
     await use('stopFarm')
     assert.equal((await read()).farm, -1)
+    const late = {
+      ...(await read()),
+      front: 16,
+      zone: 15,
+      wins: [...Array(16).fill(40), 0, 0, 0, 0],
+      studies: Array(14).fill(0),
+    }
+    await p.addInitScript(
+      ([k, tribe]) => {
+        if (sessionStorage.late) return
+        sessionStorage.late = 'true'
+        localStorage.setItem(k, JSON.stringify({ tribe, muted: true }))
+      },
+      [key, late],
+    )
+    await p.reload()
+    await use('tab2')
+    await use('command')
+    await use('rally2')
+    await use('more25')
+    await use('less5')
+    await use('attempts1')
+    await use('tab4')
+    for (const [i, root, choice, end] of [
+      [0, 0, 6, 11],
+      [1, 1, 8, 4],
+      [2, 2, 9, 12],
+    ]) {
+      await use('branch' + i)
+      await use('study' + root)
+      assert.ok(await p.locator('[data-id=study' + end + ']').isDisabled())
+      await use('study' + choice)
+      await use('study' + end)
+    }
+    await use('branch1')
+    await use('study13')
+    await use('command')
+    assert.ok((await p.locator('.choir tbody tr').count()) >= 4)
+    await p.reload()
+    assert.deepEqual((await read()).rally, { mode: 2, margin: 20, retries: 1, failures: 0, paused: false })
+    assert.equal(
+      (await read()).studies.reduce((a, b) => a + b),
+      10,
+    )
     assert.deepEqual(errors, [])
     console.log(
       width,

@@ -1,3 +1,4 @@
+import { discoveries } from './discoveries'
 import * as w from './works'
 import * as g from './tribe'
 
@@ -49,6 +50,14 @@ const studies = [
   'We learned to change feet before either of them complained.',
   'The new chorus is short enough to sing in one breath. We get the rest of the breath back afterwards.',
   'The crown pinches. I have lined it with the dry sock. It fits.',
+  'Pip gave the bellows a twin. Each now blames the other for the smoke.',
+  'The cook cut the stew into slices. The third slice has made it all the way to the Chapel.',
+  'Fen timed the stretcher team. The patient overtook them on the second corner.',
+  'The hobgoblins can reach the second rank. We have moved our second rank behind them.',
+  'A bugbear lent us a winter coat. She was still in it. We slept very well.',
+  'The guild pays us to take the scrap away. It buys the good bits back on Thursdays.',
+  'Saff asked for a control group. The group voted against being controlled.',
+  'Fen lit three candles and asked us to sing the first bar. By the third note we knew exactly when to duck.',
 ]
 const masterworks = [
   'At the first fire we dried a sock. At this one we dry half the washing in Kesh. The other half is waiting for a peg.',
@@ -99,7 +108,9 @@ function unlocked(s: g.Tribe) {
           ]
         : [],
     ),
-    ...studies.flatMap((story, i) => (s.studies[i] ? [{ name: g.research[i], story, id: 'page0' }] : [])),
+    ...studies.flatMap((story, i) =>
+      s.studies[i] ? [{ name: discoveries[i].name, story, id: 'discovery' + i }] : [],
+    ),
   ]
 }
 // New leaves and galleries are append-only, even when a worker moves away.

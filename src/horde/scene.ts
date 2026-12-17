@@ -458,7 +458,7 @@ function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: 
       fire(c, 416, 164, t)
     }
     for (let j = 0; j < s.studies.filter(Boolean).length; j++)
-      stamp(c, 'props', 14, 135 + j * 97, 215 - (j % 2) * 30, 97)
+      stamp(c, 'props', 14, 94 + (j % 7) * 97, 224 - (j % 2) * 20 - Math.floor(j / 7) * 58, 78)
     if (s.pop > 1) stamp(c, 'march', 8, s.rooms[4] ? 372 : 268, 222, 201)
     else stamp(c, 'props', 14, 433, 214, 134)
     if (s.rooms[4]) fire(c, 269, 125, t)

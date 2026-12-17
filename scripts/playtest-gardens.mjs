@@ -109,7 +109,14 @@ try {
     }
     if (t % 3 === 1) {
       await tap('tab4')
-      for (let i = 0; i < 5; i++) await tap('study' + i, true)
+      for (const [i, branch] of (process.env.COMMAND_TENT
+        ? [0, 1, 2, 1, 1, null, 0, 0, 1, 2, 2, 0, 2, 1]
+        : [0, 1, 2, 1, 1]
+      ).entries()) {
+        if (branch === null || (await read()).studies[i]) continue
+        await tap('branch' + branch)
+        await tap('study' + i, true)
+      }
     }
     if (investment) {
       s = await read()
@@ -199,15 +206,29 @@ try {
     await tap('tab0')
     s = await read()
     // On the defensive route, give the previous patrol time to recruit before retrying the Porter.
-    const training = process.env.HOLD_GUARD && s.front === 16 && s.army.reduce((sum, n) => sum + n, 1) < 250
+    const delegate = process.env.COMMAND_TENT && s.front === 16 && s.rooms[7] && !s.rally.paused
+    if (delegate && !s.rally.mode) {
+      await tap('tab2')
+      await tap('command')
+      await tap('rally2')
+      for (let j = 0; j < 3; j++) await tap('more5')
+      await tap('attempts1')
+      await tap('tab0')
+    }
+    const training =
+      !delegate && process.env.HOLD_GUARD && s.front === 16 && s.army.reduce((sum, n) => sum + n, 1) < 250
     if (training && s.farm < 0) await tap('farm15')
     if (!training && s.farm === 15) await tap('stopFarm')
-    if (s.front > s.zone && !s.rest && !training) await tap('zone' + s.front, true)
+    if (s.front > s.zone && !s.rest && !training && !delegate) await tap('zone' + s.front, true)
     if (s.front === 19) await saveShot('orchard')
   }
   assert.equal((await read()).front, 20)
   if (investment) {
     const end = await read()
+    if (process.env.COMMAND_TENT) {
+      assert.equal(end.rally.mode, 2)
+      console.log('Final studies and orders', end.studies, end.rally)
+    }
     assert.equal(end.captain, 3)
     assert.deepEqual(end.shrine, [20, 21, 22])
   }

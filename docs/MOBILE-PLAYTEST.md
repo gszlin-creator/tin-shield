@@ -16,11 +16,15 @@ The Candle Choir accounted for seven defeats on the mixed route. It reached the 
 
 Reproduce with `AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` after building. Add `HOLD_GUARD=1` for the defensive route. Omit both investment flags for the baseline.
 
-### Expansion priorities
+### Command tent and research follow-up
 
-1. Offer optional regroup orders with a chosen marching target at the Command tent. Ask the player whether to pause or retry a boss when ready. Show actual marching strength and how to resolve missing beds or food.
-2. Add a Candle Choir research project that reveals the next boss’s projected opening damage and compares changing formation with matching shrine pieces. Keep basic warnings free.
-3. Use Rue’s shipping chart for a dock expedition. Let players commission a vessel with spare timber, gold and salvage, then choose an escort or survey voyage. Give both routes a first discovery for the Kin Hall and a local rare for the forge.
+Run the defensive route with `COMMAND_TENT=1 HOLD_GUARD=1 AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs`. Buy the available studies and set Challenge before the Wicker porter, with a margin of 15 and one retry. While the orders are active, leave the decision to cross from floor 16 to Fen. The driver still makes other campaign decisions.
+
+On the same seed the Gate fell at 5m 06s and the Gardens opened at 11m 54s. Fen kept patrolling until the target of 250 marching was met. The porter fell at 17m 06s without another defeat. The Orchard cleared at 19m 54s with 490 residents, 7 defeats, 7,283 gold, all three standards and all 13 non-Crown studies. That is one checkpoint earlier than the defensive route. The combined changes preserved the broad pace on this seed. The Crown now needs ten further residents after the final fight on this route.
+
+### Future expedition
+
+Use Rue’s shipping chart for a dock expedition. Let players commission a vessel with spare timber, gold and salvage, then choose an escort or survey voyage. Give both routes a first discovery for the Kin Hall and a local rare for the forge.
 
 ## Warren plan and standing tactics
 

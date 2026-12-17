@@ -125,6 +125,12 @@ try {
     await tap('journal')
     assert.ok(await p.locator('.history button').count())
     await tap('page0')
+    for (const i of [1, 2, 0]) {
+      await tap('branch' + i)
+      assert.equal(await p.locator('.schools [aria-pressed=true]').getAttribute('data-id'), 'branch' + i)
+      await locked()
+    }
+    await swipe(width / 2, height * 0.67, 0, -205)
     await locked()
     for (const tab of [3, 4, 1, 2, 0]) {
       await tap('tab' + tab)

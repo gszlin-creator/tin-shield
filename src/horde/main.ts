@@ -1,3 +1,5 @@
+import { library, commandLink, tent } from './council'
+import { branchOf } from './discoveries'
 import * as w from './works'
 import { num, small, face, btn, action, group, title, tip } from './markup'
 import { captain, workArt, planning, workshop, hunting, hall, craftedCard } from './workbench'
@@ -22,6 +24,7 @@ let s = g.found(Date.now()),
   gem = 0,
   plot = 0,
   recipe = 0,
+  branch = 0,
   details = false,
   map = false,
   unfolded = false,
@@ -69,7 +72,9 @@ function catchUp() {
   return n
 }
 const menuTabs = (list: string[]) =>
-  '<div class="choices chapters">' + list.map((t, k) => btn('page' + k, t, k === page)).join('') + '</div>'
+  '<div class="choices chapters">' +
+  list.map((t, k) => btn('page' + k, t, k === (tab === 2 && page === 4 ? 0 : page))).join('') +
+  '</div>'
 const tally = () => g.ranks[g.rank(s)] + ' · ' + s.pop + ' / ' + g.beds(s) + ' beds'
 const art = (n: number) =>
   n >= 20
@@ -118,6 +123,7 @@ function stageTop() {
   )
 }
 function status() {
+  if (job === 9) return title('Boss orders', s.rooms[7] ? 'Fen’s map table' : 'Build the Command tent')
   if (job === 10)
     return title('Kin Hall · ' + (1 + s.kin.filter(Boolean).length) + '/5', 'Each alliance expands the hall')
   if (tab === 4 && page === 0)
@@ -262,10 +268,13 @@ function adventure() {
     return (
       title('Kesh · Chapter I', 'A dungeon beneath the city. Choose a floor to patrol.') +
       btn('map', '← Back to patrol') +
+      commandLink(s) +
       contractLink() +
       btn(
         'auto',
-        'March on after clearing · ' + (s.auto ? 'On' : 'Off') + small('Stops before bosses'),
+        'March on after clearing · ' +
+          (s.auto ? 'On' : 'Off') +
+          small(s.rally.mode === 2 ? 'Command tent handles bosses' : 'Stops before bosses'),
         s.auto,
       ) +
       g.routes
@@ -344,6 +353,9 @@ function adventure() {
             ? g.field(s) + ' / ' + g.suggested[s.front] + ' marching for floor ' + (s.front + 1) + ' · '
             : '') + (s.lastFind || 'Repeating this floor'),
         ) + btn('relic' + w.region(s.zone), 'Craft with finds · ' + s.finds[w.region(s.zone)] + ' stored')
+      : '') +
+    (s.rooms[7] && s.contract < 0 && s.farm < 0 && g.routes[target].boss && !g.has(s, target)
+      ? commandLink(s)
       : '') +
     (target > 0 &&
     s.contract < 0 &&
@@ -473,6 +485,7 @@ function intake() {
     btn('raise' + i, '+', false, value >= 600, 'Raise ' + label) +
     '</div>'
   return (
+    (s.rooms[7] ? commandLink(s) : '') +
     title('New arrivals', g.free(s) + ' free · ' + g.field(s) + ' marching') +
     group([
       btn('intake', 'Auto jobs · ' + (s.intake ? 'On' : 'Off'), s.intake),
@@ -626,6 +639,7 @@ function upgrade(i: number, preview = false) {
         materials([ore, oak, gold]) +
         btn('improve' + i, s.front < gate ? 'Clear floor ' + gate : 'Upgrade ' + siteName(i), false, !ready)
       : '<em>✓ Fully upgraded</em>') +
+    (i === 10 ? btn('command', 'Set boss orders →') : '') +
     '</article>'
   )
 }
@@ -678,7 +692,7 @@ function construction() {
 function warren() {
   const cutaway = s.depths.map((i) => {
     const name = g.sites[i]
-    return `<button class="gallery" data-id="${i < 8 ? 'job' + i + 'x' : 'site' + i}"><canvas data-gallery="${i}" width="768" height="256"></canvas><span>${name} · ${s.upgrades[i] + 1}/5</span><em>${i < 8 ? s.crew[i - 1] + ' assigned' : g.stageNames[i][s.upgrades[i]]} ›</em></button>`
+    return `<button class="gallery" data-id="${i === 10 ? 'command' : i < 8 ? 'job' + i + 'x' : 'site' + i}"><canvas data-gallery="${i}" width="768" height="256"></canvas><span>${name} · ${s.upgrades[i] + 1}/5</span><em>${i < 8 ? s.crew[i - 1] + ' assigned' : g.stageNames[i][s.upgrades[i]]} ›</em></button>`
   })
   const next = g.sites.findIndex((_, i) => i > 0 && !s.depths.includes(i))
   return (
@@ -704,6 +718,7 @@ function tapestry() {
 }
 function den() {
   const sub = menuTabs(['Rooms', 'Build', 'Stores', 'Kin Hall'])
+  if (page === 4) return sub + tent(s)
   if (page === 3) return sub + hall(s)
   if (page === 1) return sub + construction()
   if (page === 2)
@@ -727,7 +742,9 @@ function den() {
   const doors = ['Hearth', 'Mine', 'Yard', 'Pool', 'Forge', 'Kitchen', 'Still', 'Runes']
   return (
     sub +
-    (job < 0 ? action('unroll', 'Plan the warren', 'Specialisation and landmarks') + warren() : '') +
+    (job < 0
+      ? action('unroll', 'Plan the warren', 'Specialisation and landmarks') + commandLink(s) + warren()
+      : '') +
     '<div class="doors burrows">' +
     doors
       .map((d, k) =>
@@ -837,18 +854,7 @@ function research() {
             : 'Find Saff beyond the Drowned Abbess on floor 14.',
         )
       : page === 0
-        ? title('Tribal knowledge', s.studies.filter(Boolean).length + '/6 learned') +
-          g.research
-            .map(
-              (x, k) =>
-                `<div class="project"><b>${x}</b>${small(g.discoveries[k])}${s.studies[k] ? '<em>✓ Learned</em>' : btn('study' + k, k === 5 && s.pop < 500 ? 'Reach 500 goblins' : s.front < g.studyFloor[k] ? 'Clear floor ' + g.studyFloor[k] : 'Learn · ' + 50 * (k + 1) + ' gold' + (k ? ' · ' + k * 3 + ' Sigils' : ''), false, (k === 5 && s.pop < 500) || s.front < g.studyFloor[k] || s.gold < 50 * (k + 1) || s.stock[6] < k * 3)}</div>`,
-            )
-            .join('') +
-          action(
-            s.rooms[4] ? 'job6' : 'site7',
-            s.rooms[4] ? 'Staff the Scriptorium' : 'Build the Scriptorium',
-            'Runesmiths turn Steel into Sigils',
-          )
+        ? library(s, branch)
         : title('Your tribe', s.losses + ' defeats · ' + s.xp + ' Chief XP') +
           tip(
             'Saved on this device. The tribe works for up to eight hours away. Defeat costs eight seconds, never a life. Three defeats send the warband back a floor.',
@@ -1007,7 +1013,7 @@ function go(t: number, p = 0) {
   page = p
   map = false
   unfolded = false
-  job = t === 1 && p === 4 ? -2 : t === 2 && p === 3 ? 10 : -1
+  job = t === 2 && p === 4 ? 9 : t === 1 && p === 4 ? -2 : t === 2 && p === 3 ? 10 : -1
   window.scrollTo(0, 0)
   section.scrollTop = 0
 }
@@ -1017,6 +1023,36 @@ app.addEventListener('click', (e) => {
   const n = Number(id.match(/\d+/)?.[0])
   catchUp()
   switch (id.replace(/\d+x?$/, '')) {
+    case 'discovery':
+      branch = Math.max(0, branchOf(n))
+      go(4)
+      break
+    case 'branch':
+      branch = n
+      break
+    case 'command':
+      go(2, 4)
+      break
+    case 'staff':
+      go(1, 3)
+      break
+    case 'rally':
+      if (s.rally.mode !== n) g.setRally(s, n)
+      break
+    case 'rearm':
+      g.setRally(s, 2)
+      break
+    case 'more':
+    case 'less':
+      s.rally.margin = Math.max(
+        0,
+        Math.min(600 - g.suggested[g.nextBoss(s)], s.rally.margin + (id.startsWith('more') ? n : -n)),
+      )
+      break
+    case 'attempts':
+      s.rally.retries = n
+      if (s.rally.failures > n) s.rally.paused = true
+      break
     case 'captain':
       go(1, 4)
       break
@@ -1096,7 +1132,7 @@ app.addEventListener('click', (e) => {
       if (confirm('Start again with one goblin? All progress in this tribe will be lost.')) {
         s = g.found(Date.now())
         amount = 1
-        gem = plot = recipe = 0
+        gem = plot = recipe = branch = 0
         details = false
         notice = ''
         canSave = true
@@ -1251,6 +1287,7 @@ app.addEventListener('click', (e) => {
   save()
   pending = false
   render()
+  if (id.startsWith('discovery')) document.getElementById('leaf' + n)?.scrollIntoView({ block: 'center' })
   if (id.startsWith('host'))
     document.getElementById('building' + (w.host[n] - 3))?.scrollIntoView({ block: 'start' })
   if (id.startsWith('site')) document.getElementById('building' + (n - 3))?.scrollIntoView({ block: 'start' })

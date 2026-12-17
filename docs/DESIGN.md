@@ -37,6 +37,8 @@ Place the Captain at the head of a grounded crowd. Share role indices between po
 
 The five destinations are Adventure, Tribe, Den, Hoard and Research. Research opens on knowledge purchases. The gold counter links there as well. Keep the leaf count and margin note linked directly to Chronicle, with its discoveries linking back to Research. Keep Settings a sibling of Chronicle.
 
+Keep Industry, Military and Kin lab visible together. Each branch shows learned count, affordability, prerequisites and the two routes side by side even on a narrow phone. A Chronicle link must return to the right study. Tie new experiments to people, local finds or working rooms in Kesh. Keep the marching count, upcoming boss and active order together. A forecast must compare the same encounter, preserve the save and leave combat warnings available before research.
+
 In Build, separate capacity, new construction and room upgrades. Keep a completion link where the player tapped until they leave the page. Preview the same area of the present and proposed rooms with the live room renderer at a fixed time. Use stage names, benefit and material counts as well as pictures. A locked project should state its floor requirement. A preview never changes a save.
 
 ## Live decisions

@@ -28,7 +28,7 @@ The standing tactic handles unattended heavy attacks. Guard blocks 80% of incomi
 
 Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
 
-Defeat costs eight seconds. Every sixteen seconds the tribe treats one patient per eighteen residents, rounded up. An Infirmary cuts this to six seconds and each improvement treats one more goblin per visit. Spare capacity carries across roles. Three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five to begin negotiations in the Kin Hall. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
+Defeat costs eight seconds. Every sixteen seconds the tribe treats one patient per eighteen residents, rounded up. An Infirmary cuts this to six seconds and each improvement treats one more goblin per visit. Spare capacity carries across roles. By default three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five to begin negotiations in the Kin Hall. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
 
 Each cleared floor gives a permanent Hoard bonus. Claw, Shell and Spark each hold one extra effect. A pair from one family adds ten percent power. Research uses gold and Sigils.
 
@@ -79,7 +79,7 @@ Clear floor 1 to choose one specialisation. Switching is free. Merchants increas
 
 ## Hunt and Craft
 
-Adventure offers Regroup when the marching count is below the recommendation before a boss or after a loss. It pins the last cleared floor and shows progress toward the suggested marching count. Stop farming to resume travel. The player still chooses when to retry.
+Adventure offers Regroup when the marching count is below the recommendation before a boss or after a loss. It pins the last cleared floor and shows progress toward the suggested marching count. Stop farming to resume travel. With Command tent orders off, the player chooses when to retry.
 
 The Hoard opens at the forge. Hunt pins one accessible floor until the player stops, travels, takes a contract or falls back. Ordinary foes drop 1–3 salvage and bosses drop 5–7. A Tide shell comes from the Cellars, a Votive bell from the Chapel, and a Night orchid from the Gardens. Base odds are 3% on a region’s opening floor, 5% on later ordinary floors and 12% on bosses. Each region counts its own misses. The fortieth win guarantees a rare if none dropped earlier. Offline and online victories use the same saved random sequence.
 
@@ -88,3 +88,18 @@ The Foundry can temper three Warren pieces through three ranks each. Display the
 ## Kin Hall
 
 The study gains a resident after each decision. Sign Fen’s pact after floor 5 with a Drill yard, host the bugbears after floor 8 with a Kitchen and Drill yard, and translate Saff’s writ after floor 14 with a Command tent and Scriptorium. After floor 17, use the Still to transform one marching hobgoblin into a Fomirelin. This preserves headcount. Each decision opens that role to assignment and future intake. Older saves retain previously reached roles. New resources, standards and landmarks begin at zero.
+
+## Fen’s marching orders
+
+After floor 5, build the Command tent and open it in Den → Rooms. Orders default to Off. Hold retreats after the first defeat against an uncleared boss and leaves the next challenge to the Chief. Challenge can send the warband from the preceding patrol after a win, including the first clear. Count the Chief and actual fighters after recruitment and healing. The target is the boss recommendation plus the chosen reserve of fighters, capped at 600. Require at least 80% HP and a fed tribe. Assigned workers and patients remain home. Welcome and job priorities remain separate decisions under Intake.
+
+A boss defeat still wounds troops and costs eight seconds. Challenge can retry zero, one or two times after the first attempt. Exhaustion keeps the prior patrol running until orders are reset or the Chief wins manually. Clearing a boss renews the allowance. Orders work during catch-up. A pinned farm, contract or resting tribe takes precedence. Regular Map advancement remains independent.
+
+## Research in Kesh
+
+Each branch has one foundation, two independent experiments and a final discovery after either experiment. Both remain available. All discoveries use the existing gold and Sigil economy, add a Chronicle leaf and apply across the tribe. The Crown stays a shared milestone.
+
+- Pip’s Industry starts with Deep baskets. Twin bellows increases staffed smelting capacity with the usual inputs and reserves. Travel stew adds 12 HP when stew is eaten on victory. Salvage crews bring back one extra scrap per victory.
+- Fen’s Military starts with Shield drills. Long march increases power. Stretcher drill recovers two more patients per Infirmary visit. War songs improves Balanced healing.
+- The Kin lab starts with Signal fires. Meet the relevant kin before learning Fen’s long reach or Winter coat. Marching hobs add one power each and bugbears gain four HP each. Pollen trials at the Still increase Tonic protection to 65%.
+- The optional Candle Choir field study requires Shield drills, the Old Gate and a Command tent. Compare the opening three beats from full health with the same standing tactic, supplies and current shrine. Where possible, show an owned pair with the fewest shelf changes alongside the active formation. Forecasts stop at victory or defeat. No items are moved or spent. Basic hazard advice remains free.

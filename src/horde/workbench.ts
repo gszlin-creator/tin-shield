@@ -159,7 +159,8 @@ export function hunting(s: g.Tribe, k: number) {
     '%"></i></div>' +
     small(
       'Choose a patrol to stay on that floor. Normal wins drop 1–3 salvage, bosses 5–7.' +
-        (s.works[0] ? ' Market adds 2.' : ''),
+        (s.works[0] ? ' Market adds 2.' : '') +
+        (s.studies[11] ? ' Crews add 1.' : ''),
     ) +
     (s.contract >= 0
       ? tip('Finish or end your contract to start a hunt.')
