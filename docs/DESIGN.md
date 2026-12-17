@@ -35,6 +35,10 @@ Keep the mobile dock on a single strip of parchment with fine ink dividers. A la
 
 Place the Captain at the head of a grounded crowd. Share role indices between portraits, the Kin Hall and both pose sheets. Allow big bodies to rise above the back rank. Reduce the number of representatives before shrinking a bugbear to raider size. Check idle, contact and recovery with mixed roles and with a single recruit.
 
+The five destinations are Adventure, Tribe, Den, Hoard and Research. Research opens on knowledge purchases. The gold counter links there as well. Keep the leaf count and margin note linked directly to Chronicle, with its discoveries linking back to Research. Keep Settings a sibling of Chronicle.
+
+In Build, separate capacity, new construction and room upgrades. Keep a completion link where the player tapped until they leave the page. Preview the same area of the present and proposed rooms with the live room renderer at a fixed time. Use stage names, benefit and material counts as well as pictures. A locked project should state its floor requirement. A preview never changes a save.
+
 ## Live decisions
 
 Show Brace and Counter only when a heavy attack threatens the party. Keep the countdown and both predicted outcomes together. Accept an early choice, replacement or cancellation throughout that warning. Leave routine attacks and fallback healing automatic. Keep the three-turn forecast and standing tactic behind Tactics on touch and desktop. The first forecast column is the next exchange. Distinguish threats, finishes and recovery with words as well as colour. Generate the forecast by advancing a copy through the real simulation, including the production step. Never spend supplies to render a preview.

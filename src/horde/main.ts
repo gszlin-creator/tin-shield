@@ -10,7 +10,8 @@ import * as g from './tribe'
 
 const key = 'goblins-tribe-v1'
 const app = document.querySelector<HTMLElement>('#app')!
-const tabs = ['Adventure', 'Tribe', 'Den', 'Hoard', 'Legacy']
+const builtHere = new Set<number>()
+const tabs = ['Adventure', 'Tribe', 'Den', 'Hoard', 'Research']
 
 const jobIcons = ['pick', 'tree', 'fish', 'hammer', 'pot', 'oil', 'star']
 let s = g.found(Date.now()),
@@ -103,7 +104,7 @@ function stageTop() {
         : tab === 2
           ? g.stageNames[0][s.upgrades[0]]
           : tab === 4
-            ? 'The Chief’s record'
+            ? ['The study', 'The Chief’s record', 'Settings'][page]
             : tab === 3
               ? 'The tribe’s spoils'
               : tab === 1
@@ -119,6 +120,8 @@ function stageTop() {
 function status() {
   if (job === 10)
     return title('Kin Hall · ' + (1 + s.kin.filter(Boolean).length) + '/5', 'Each alliance expands the hall')
+  if (tab === 4 && page === 0)
+    return title(num(s.gold) + ' gold · ' + num(s.stock[6]) + ' Sigils', 'Research benefits the whole tribe')
   if (tab === 3) return title(num(s.salvage) + ' salvage', s.lastFind || 'Defeat enemies to gather materials')
   if (tab === 2 && page === 1)
     return title(
@@ -337,8 +340,26 @@ function adventure() {
       ? action(
           'stopFarm',
           'Stop farming · ' + w.rare[w.region(s.zone)],
-          s.lastFind || 'Repeating this floor',
+          (s.zone + 1 === s.front && s.front < g.routes.length
+            ? g.field(s) + ' / ' + g.suggested[s.front] + ' marching for floor ' + (s.front + 1) + ' · '
+            : '') + (s.lastFind || 'Repeating this floor'),
         ) + btn('relic' + w.region(s.zone), 'Craft with finds · ' + s.finds[w.region(s.zone)] + ' stored')
+      : '') +
+    (target > 0 &&
+    s.contract < 0 &&
+    s.farm < 0 &&
+    s.patrol &&
+    g.field(s) < g.suggested[target] &&
+    (s.streak || g.routes[target].boss)
+      ? action(
+          'farm' + (target - 1),
+          'Regroup on floor ' + target + ' · ' + g.routes[target - 1].enemy,
+          g.field(s) +
+            ' marching · recruit toward ' +
+            g.suggested[target] +
+            ' before ' +
+            g.routes[target].enemy,
+        )
       : '') +
     (next && s.contract < 0 && s.farm < 0
       ? action(
@@ -352,12 +373,12 @@ function adventure() {
       ? tip(
           s.studies[5]
             ? 'The Crown of Kesh is yours. At the docks, Pip is pricing passage across the sea.'
-            : 'The Orchard is clear. Raise 500 goblins and forge the Crown in Legacy → Research.',
+            : 'The Orchard is clear. Raise 500 goblins and forge the Crown in Research.',
         )
       : '') +
     (s.front >= 8 && s.contract < 0 ? contractLink() : '') +
     nextStep() +
-    (g.field(s) < g.suggested[target]
+    (s.farm < 0 && g.field(s) < g.suggested[target]
       ? action(
           'tab1',
           'Reinforce the warband',
@@ -566,7 +587,23 @@ function tribe() {
     )
   )
 }
-function upgrade(i: number) {
+function materials(cost: number[]) {
+  const stock = [s.stock[0], s.stock[1], s.gold, s.stock[3]]
+  const names = ['Copper', 'Oak', 'gold', 'Steel']
+  return (
+    '<div class="bill">' +
+    cost
+      .map((n, k) =>
+        !n
+          ? ''
+          : `<span class="${stock[k] < n ? 'short' : 'done'}">${stock[k] < n ? stock[k] + '/' : '✓ '}${n} ${names[k]}</span>`,
+      )
+      .join('') +
+    '</div>'
+  )
+}
+const siteName = (i: number) => (i === 4 ? 'Foundry' : g.sites[i])
+function upgrade(i: number, preview = false) {
   const tier = s.upgrades[i],
     { ore, oak, gold, gate, ready } = g.plan(s, i)
   const benefit =
@@ -580,36 +617,62 @@ function upgrade(i: number) {
             ? '+1 guard'
             : 'One extra worker’s output while staffed'
   const next = g.stageNames[i][tier + 1]
+  const portrait = (stage: number) =>
+    `<div>${preview ? `<canvas aria-hidden="true" width="384" height="176" data-gallery="${i}" data-level="${stage}"></canvas>` : ''}<small>${stage === tier ? 'Now' : 'Next'} · ${stage + 1}/5</small><b>${g.stageNames[i][stage]}</b></div>`
   return (
-    '<div class="project upgrade"><b>' +
-    g.sites[i] +
-    ' · ' +
-    (tier + 1) +
-    '/5</b>' +
-    small(g.stageNames[i][tier] + (next ? ' → ' + next + ' · ' + benefit : ' · Fully improved')) +
+    `<article class="project renovation" id="building${i > 3 ? i - 3 : '-site-' + i}"><b>${siteName(i)}</b><div class="compare">${portrait(tier)}${next ? '<span>→</span>' + portrait(tier + 1) : ''}</div>` +
     (next
-      ? btn(
-          'improve' + i,
-          s.front < gate
-            ? 'Clear floor ' + gate
-            : 'Upgrade · ' + ore + ' Copper · ' + oak + ' Oak · ' + gold + ' gold',
-          false,
-          !ready,
-        )
-      : '') +
-    (next && s.front >= gate && !ready
-      ? small(
-          'Short of ' +
-            [
-              ore > s.stock[0] ? ore - s.stock[0] + ' Copper' : '',
-              oak > s.stock[1] ? oak - s.stock[1] + ' Oak' : '',
-              gold > s.gold ? gold - s.gold + ' gold' : '',
-            ]
-              .filter(Boolean)
-              .join(' · '),
-        )
-      : '') +
-    '</div>'
+      ? small(benefit) +
+        materials([ore, oak, gold]) +
+        btn('improve' + i, s.front < gate ? 'Clear floor ' + gate : 'Upgrade ' + siteName(i), false, !ready)
+      : '<em>✓ Fully upgraded</em>') +
+    '</article>'
+  )
+}
+function construction() {
+  const project = (k: number) => {
+    if (builtHere.has(k))
+      return (
+        '<div class="receipt">' +
+        action(
+          'site' + (k + 3),
+          '✓ ' + g.buildings[k] + ' built',
+          'Stage ' + (s.upgrades[k + 3] + 1) + ' of 5 · View upgrades',
+        ) +
+        '</div>'
+      )
+    const [ore, wood, gold, steel, gate] = g.price(s, k)
+    const name = g.buildings[k]
+    const cap = k === 0 && s.rooms[0] === g.bunks.length - 1
+    const available =
+      s.front >= gate && s.stock[0] >= ore && s.stock[1] >= wood && s.gold >= gold && s.stock[3] >= steel
+    const label = k ? 'Build ' + name : 'Expand to ' + g.bunks[s.rooms[0] + 1] + ' beds'
+    return (
+      `<article class="project blueprint" id="building${k}"><div class="proposal"><i aria-hidden="true" class="sketch room${k}"></i><div><b>${name}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds · ' + s.waiting + ' waiting')}</div></div>` +
+      (cap
+        ? '<em>✓ All 600 beds built</em>'
+        : materials([ore, wood, gold, steel]) +
+          btn('build' + k, s.front < gate ? 'Clear floor ' + gate : label, false, !available)) +
+      '</article>'
+    )
+  }
+  const pending = g.buildings.map((_, k) => k).filter((k) => k && !s.rooms[k])
+  const opened = g.sites.map((_, i) => i).filter((i) => g.available(s, i))
+  return (
+    '<div class="jump">' +
+    btn('newRooms', 'New rooms · ' + pending.length) +
+    btn('existing', 'Upgrades · ' + opened.filter((i) => s.upgrades[i] < 4).length) +
+    '</div>' +
+    project(0) +
+    '<div id="newRooms">' +
+    title('New rooms', pending.length ? 'Construction opens a new room at stage 1.' : 'All rooms built') +
+    '</div>' +
+    g.buildings.map((_, k) => (k && (!s.rooms[k] || builtHere.has(k)) ? project(k) : '')).join('') +
+    '<div id="existing">' +
+    title('Room upgrades', 'Improve a room through five stages.') +
+    '</div>' +
+    opened.map((i) => upgrade(i, true)).join('') +
+    action('workers', 'Assign workers', 'Mine Copper, cut Oak and forge Steel')
   )
 }
 function warren() {
@@ -642,25 +705,7 @@ function tapestry() {
 function den() {
   const sub = menuTabs(['Rooms', 'Build', 'Stores', 'Kin Hall'])
   if (page === 3) return sub + hall(s)
-  if (page === 1)
-    return (
-      sub +
-      action('workers', 'Assign workers', 'Mine Copper, cut Oak and forge Steel') +
-      upgrade(0) +
-      g.buildings
-        .map((b, k) => {
-          const [ore, wood, gold, steel, gate] = g.price(s, k)
-          const done = k ? !!s.rooms[k] : s.rooms[0] === g.bunks.length - 1
-          const available = s.stock[0] >= ore && s.stock[1] >= wood && s.gold >= gold && s.stock[3] >= steel
-          const cost =
-            ore + ' Copper · ' + wood + ' Oak · ' + gold + ' gold' + (steel ? ' · ' + steel + ' Steel' : '')
-          return (
-            `<div id="building${k}" class="project"><b>${icon(k ? 'hammer' : 'den')}${b}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds' + (done ? '' : ' → ' + g.bunks[s.rooms[0] + 1] + ' beds'))}${done ? '<em>✓ Built</em>' : btn('build' + k, s.front < gate ? 'Clear floor ' + gate : cost, false, s.front < gate || !available)}</div>` +
-            (k && done ? upgrade(k + 3) : '')
-          )
-        })
-        .join('')
-    )
+  if (page === 1) return sub + construction()
   if (page === 2)
     return (
       sub +
@@ -770,10 +815,10 @@ function shrine() {
     tip('Clear a floor to add its treasure permanently. The three displayed treasures grant extra bonuses.')
   )
 }
-function legacy() {
+function research() {
   return (
-    menuTabs(['Chronicle', 'Research', 'Settings']) +
-    (page === 0
+    menuTabs(['Research', 'Chronicle', 'Settings']) +
+    (page === 1
       ? chronicle(s) +
         title(
           'From one to many',
@@ -791,15 +836,19 @@ function legacy() {
             ? 'Saff brought a charter home. Visit the Kin Hall to read it.'
             : 'Find Saff beyond the Drowned Abbess on floor 14.',
         )
-      : page === 1
-        ? title('Tribal knowledge', s.gold + ' gold · ' + s.stock[6] + ' Sigils') +
+      : page === 0
+        ? title('Tribal knowledge', s.studies.filter(Boolean).length + '/6 learned') +
           g.research
             .map(
               (x, k) =>
-                `<div class="project"><b>${x}</b>${small(g.discoveries[k])}${s.studies[k] ? '<em>✓ Learned</em>' : btn('study' + k, k === 5 && s.pop < 500 ? 'Reach 500 goblins' : s.front < g.studyFloor[k] ? 'Clear floor ' + g.studyFloor[k] : 50 * (k + 1) + ' gold · ' + k * 3 + ' Sigils', false, (k === 5 && s.pop < 500) || s.front < g.studyFloor[k] || s.gold < 50 * (k + 1) || s.stock[6] < k * 3)}</div>`,
+                `<div class="project"><b>${x}</b>${small(g.discoveries[k])}${s.studies[k] ? '<em>✓ Learned</em>' : btn('study' + k, k === 5 && s.pop < 500 ? 'Reach 500 goblins' : s.front < g.studyFloor[k] ? 'Clear floor ' + g.studyFloor[k] : 'Learn · ' + 50 * (k + 1) + ' gold' + (k ? ' · ' + k * 3 + ' Sigils' : ''), false, (k === 5 && s.pop < 500) || s.front < g.studyFloor[k] || s.gold < 50 * (k + 1) || s.stock[6] < k * 3)}</div>`,
             )
             .join('') +
-          action('buildings', 'Visit the Scriptorium', 'Runesmiths turn Steel into Sigils')
+          action(
+            s.rooms[4] ? 'job6' : 'site7',
+            s.rooms[4] ? 'Staff the Scriptorium' : 'Build the Scriptorium',
+            'Runesmiths turn Steel into Sigils',
+          )
         : title('Your tribe', s.losses + ' defeats · ' + s.xp + ' Chief XP') +
           tip(
             'Saved on this device. The tribe works for up to eight hours away. Defeat costs eight seconds, never a life. Three defeats send the warband back a floor.',
@@ -810,14 +859,16 @@ function legacy() {
 }
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 app.innerHTML =
-  '<header></header><button hidden class="notice" data-id="dismiss"></button><main><div class="stage"><div class="chapter"></div><div class="cap"></div><div class="lane"></div><div class="report"></div><button class="margin" data-id="tab4"></button></div><section></section></main><nav>' +
+  '<header></header><button hidden class="notice" data-id="dismiss"></button><main><div class="stage"><div class="chapter"></div><div class="cap"></div><div class="lane"></div><div class="report"></div><button class="margin" data-id="journal"></button></div><section></section></main><nav>' +
   tabs
     .map(
       (x, i) =>
         '<button data-id="tab' +
         i +
         '">' +
-        icon(['trail', 'tribe', 'den', 'coin', 'star'][i]) +
+        (i === 4
+          ? '<i class="bookIcon" aria-hidden="true"></i>'
+          : icon(['trail', 'tribe', 'den', 'coin'][i])) +
         x +
         '</button>',
     )
@@ -868,14 +919,14 @@ function reconcile(parent: Element, source: ParentNode) {
 function render(attack = false) {
   const destination = unfolded
     ? 'The Warren'
-    : ['The Road', 'The Tribe', 'The Den', 'The Hoard', 'Legacy'][tab]
+    : ['The Road', 'The Tribe', 'The Den', 'The Hoard', ['Research', 'Chronicle', 'Settings'][page]][tab]
   const notes = entries(s)
   const chapter =
     '<h1><button class="unroll" data-id="unroll">' +
     destination +
     '<small>' +
     (unfolded ? 'Close plan ↑' : 'Warren plan ↓') +
-    '</small></button></h1><button data-id="tab4" aria-label="Read the chronicle" class="scribe">' +
+    '</small></button></h1><button data-id="journal" aria-label="Read the chronicle" class="scribe">' +
     (notes.length === 1 ? '1 leaf' : notes.length + ' leaves') +
     '</button>'
   if (el('.chapter').innerHTML !== chapter) {
@@ -923,7 +974,7 @@ function render(attack = false) {
     artKey = art
     if (!unfolded) animate(el('.window'), s, tab, job, attack)
   }
-  const menu = unfolded ? tapestry() : [adventure, tribe, den, hoard, legacy][tab]()
+  const menu = unfolded ? tapestry() : [adventure, tribe, den, hoard, research][tab]()
   if (previous !== menu) {
     refresh(section, menu)
     previous = menu
@@ -951,6 +1002,7 @@ function chime() {
   tone.stop(audio.currentTime + 0.12)
 }
 function go(t: number, p = 0) {
+  builtHere.clear()
   tab = t
   page = p
   map = false
@@ -1023,6 +1075,9 @@ app.addEventListener('click', (e) => {
       section.scrollTop = 0
       unfolded = !unfolded
       window.scrollTo(0, 0)
+      break
+    case 'journal':
+      go(4, 1)
       break
     case 'tab':
       go(n)
@@ -1142,6 +1197,10 @@ app.addEventListener('click', (e) => {
     case 'workers':
       go(1, 1)
       break
+    case 'existing':
+    case 'newRooms':
+      document.getElementById(id)?.scrollIntoView({ block: 'start' })
+      return
     case 'buildings':
       go(2, 1)
       break
@@ -1170,6 +1229,7 @@ app.addEventListener('click', (e) => {
       break
     case 'build':
       g.build(s, n)
+      if (n > 0 && s.rooms[n]) builtHere.add(n)
       break
     case 'study':
       g.study(s, n)

@@ -1,5 +1,27 @@
 # Kesh mobile playtest
 
+## Captain, specialisation and relic comparison
+
+Each route began alone on the Wet Stairs with a fresh browser context. The same 390 × 844 Chromium touch harness used Balanced, Auto jobs and the same start time for the loot seed. Time advanced every 24 simulated seconds after opening while menu decisions took no simulated time. Each timestamp is the first observed checkpoint. These runs compare routes on one seed. They do not isolate each perk or measure human play time.
+
+| Route | Old Gate cleared | Entered Gardens | Cleared Mother of Rue | Defeats | Population | Gold |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Prior baseline | 5m 30s | 12m 42s | 18m 42s | 10 | 569 | 9,335 |
+| Mixed specialisations | 5m 06s | 13m 30s | 18m 42s | 10 | 600 | 9,625 |
+| Sentinels and regrouping | 5m 06s | 11m 54s | 20m 18s | 7 | 516 | 9,624 |
+
+Both investment routes bought all three standards, forged and displayed a rank-one Kettle claw, Carapace and Witchlight, and started with Seekers for a Tide shell. Neither commissioned landmarks or used manual responses. The mixed route selected Sentinels after obtaining the first material, Seekers again for a bell, Merchants in the Chapel once it dropped, and Sentinels for the Gardens. It raised the standards at 2m 18s, 7m 30s and 14m 18s and displayed the relics at 4m 18s, 9m 54s and 15m 30s.
+
+The Candle Choir accounted for seven defeats on the mixed route. It reached the Chapel quickly but ran short of gold while building up. The defensive route kept Sentinels through the Chapel and entered the Gardens with 156 residents, compared with 244 on the mixed route. Advancing on every opportunity led to repeated defeats at the Wicker porter. At the 26m 18s cutoff the tribe still had 212 residents and 51 defeats. Holding the Indigo snail patrol until 250 marched let the same opening clear the porter at 17m 06s. Keep the distinction between available beds, residents and marching strength visible.
+
+Reproduce with `AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` after building. Add `HOLD_GUARD=1` for the defensive route. Omit both investment flags for the baseline.
+
+### Expansion priorities
+
+1. Offer optional regroup orders with a chosen marching target at the Command tent. Ask the player whether to pause or retry a boss when ready. Show actual marching strength and how to resolve missing beds or food.
+2. Add a Candle Choir research project that reveals the next boss’s projected opening damage and compares changing formation with matching shrine pieces. Keep basic warnings free.
+3. Use Rue’s shipping chart for a dock expedition. Let players commission a vessel with spare timber, gold and salvage, then choose an escort or survey voyage. Give both routes a first discovery for the Kin Hall and a local rare for the forge.
+
 ## Warren plan and standing tactics
 
 The fresh 390 × 844 Chromium touch run used Balanced, automatic intake and a 24-second decision interval after the opening. It used the Kin Hall as projects became affordable. The test entered Poison Gardens at 12m 42s with 235 residents and nine defeats. It cleared the Orchard at 18m 42s with 569 residents and ten defeats. These are simulated checkpoints with the clock held during menu use. Run with `AUTO_JOBS=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` after building.

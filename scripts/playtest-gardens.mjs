@@ -56,6 +56,7 @@ try {
   await tap('map')
   await tap('auto')
   await tap('map')
+  const investment = !!process.env.INVEST
   const automation = !!process.env.AUTO_JOBS
   let expanded = false
   const threshold = process.env.EARLY_INDUSTRY ? 12 : 24
@@ -76,6 +77,20 @@ try {
       s.stock.slice(0, 4).join(','),
       s.hungry ? 'hungry' : '',
       taps + ' taps',
+      ...(investment
+        ? [
+            'captain',
+            s.captain,
+            'focus',
+            s.charter,
+            'crafted',
+            s.crafted.join(','),
+            'rare',
+            s.finds.join(','),
+            'salvage',
+            s.salvage,
+          ]
+        : []),
     )
     if (s.front >= 20) break
     if (s.zone >= 14 && front < 14) await saveShot('gardens')
@@ -94,8 +109,44 @@ try {
     }
     if (t % 3 === 1) {
       await tap('tab4')
-      await tap('page1')
       for (let i = 0; i < 5; i++) await tap('study' + i, true)
+    }
+    if (investment) {
+      s = await read()
+      const chapel = s.front >= 8 && s.front < 14
+      const region = chapel ? 1 : 0
+      const hasMaterial = s.finds[region] || s.crafted[region]
+      const focus =
+        s.front >= 14 || (chapel && process.env.HOLD_GUARD) ? 1 : !hasMaterial ? 2 : chapel ? 0 : 1
+      if (s.front && s.charter !== focus) {
+        await tap('unroll')
+        await tap('plot' + focus)
+        await tap('charter' + focus)
+        await tap('unroll')
+      }
+      const k = s.captain
+      if (s.front >= [2, 8, 14][k] && s.gold >= [35, 320, 1250][k] && s.salvage >= [8, 40, 100][k]) {
+        await tap('tab1')
+        await tap('captain')
+        if (await tap('standard' + k, true)) console.log('Standard', k + 1, seconds)
+      }
+      for (let i = 0; i < 3; i++) {
+        s = await read()
+        if (
+          !s.crafted[i] &&
+          s.finds[i] &&
+          s.salvage >= 25 &&
+          s.gold >= [40, 180, 420][i] &&
+          s.stock[3] >= [2, 5, 9][i]
+        ) {
+          await tap('tab3')
+          await tap('recipe' + i)
+          if (await tap('forge' + i, true)) {
+            await tap('display' + (20 + i))
+            console.log('Displayed', i, seconds)
+          }
+        }
+      }
     }
     if (automation) {
       s = await read()
@@ -147,10 +198,19 @@ try {
     }
     await tap('tab0')
     s = await read()
-    if (s.front > s.zone && !s.rest) await tap('zone' + s.front, true)
+    // On the defensive route, give the previous patrol time to recruit before retrying the Porter.
+    const training = process.env.HOLD_GUARD && s.front === 16 && s.army.reduce((sum, n) => sum + n, 1) < 250
+    if (training && s.farm < 0) await tap('farm15')
+    if (!training && s.farm === 15) await tap('stopFarm')
+    if (s.front > s.zone && !s.rest && !training) await tap('zone' + s.front, true)
     if (s.front === 19) await saveShot('orchard')
   }
   assert.equal((await read()).front, 20)
+  if (investment) {
+    const end = await read()
+    assert.equal(end.captain, 3)
+    assert.deepEqual(end.shrine, [20, 21, 22])
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

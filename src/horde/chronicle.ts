@@ -99,7 +99,7 @@ function unlocked(s: g.Tribe) {
           ]
         : [],
     ),
-    ...studies.flatMap((story, i) => (s.studies[i] ? [{ name: g.research[i], story, id: 'page1' }] : [])),
+    ...studies.flatMap((story, i) => (s.studies[i] ? [{ name: g.research[i], story, id: 'page0' }] : [])),
   ]
 }
 // New leaves and galleries are append-only, even when a worker moves away.

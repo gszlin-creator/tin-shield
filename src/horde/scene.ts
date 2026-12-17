@@ -554,18 +554,29 @@ export function galleries(s: g.Tribe) {
         else if (location === -1 && (!s.patrol || s.rest))
           stamp(c, 'lands', g.routes[s.zone].region, 384, 256, 768, 256)
         else if (location < 0) district(c, s, -location - 1, t, 2, -1)
-        else room(c, s, location, t, true)
+        else if (canvas.dataset.level !== undefined) {
+          const upgrades = s.upgrades.slice()
+          upgrades[location] = Number(canvas.dataset.level)
+          c.save()
+          // Frame the same corner on both sides, centred on the fixture that changes.
+          const level = s.upgrades[location]
+          const start = [0, 300, 0, 0, 0][level]
+          c.scale(canvas.width / 468, canvas.width / 468)
+          c.translate(-start, -29)
+          room(c, { ...s, upgrades }, location, 0, true)
+          c.restore()
+        } else room(c, s, location, t, true)
       }
       for (const canvas of list)
         if (canvas.isConnected) {
           paint(canvas)
-          observer.observe(canvas)
+          if (canvas.dataset.level === undefined) observer.observe(canvas)
         }
       function redraw() {
         if (!document.hidden) visible.forEach(paint)
         galleryTimer = window.setTimeout(redraw, 165)
       }
-      if (!reduced.matches && list[0].isConnected) redraw()
+      if (!reduced.matches && list[0].isConnected && list[0].dataset.level === undefined) redraw()
     })
     .catch(() => {
       if (list[0].isConnected)

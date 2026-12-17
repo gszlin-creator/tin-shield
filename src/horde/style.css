@@ -8,6 +8,7 @@
   --blue: #1c387e;
   --red: #8d311b;
   --gold: #ae7322;
+  --ink-sheet: url(./plates/ink.webp);
   --lapis: #25448a;
   --wash: url(./plates/wash.svg), url(./plates/paper.webp);
   --bar: clamp(72px, 18vw, 94px);
@@ -237,11 +238,21 @@ nav {
   transform: translateX(-50%);
   width: min(100%, 650px);
   height: calc(var(--bar) + var(--safe));
-  padding: 4px 2% var(--safe);
+  padding: 11px 1% var(--safe);
   gap: 3px;
   box-shadow: 0 -4px 10px #57280027;
-  border-top: 3px double var(--gold);
+  border-radius: 17px 17px 0 0;
   isolation: isolate;
+}
+nav:before {
+  position: absolute;
+  content: '';
+  pointer-events: none;
+  top: -3px;
+  left: 0;
+  width: 100%;
+  height: clamp(15px, 4.7vw, 22px);
+  background: var(--ink-sheet) center 90% /100% 740% no-repeat;
 }
 nav:after {
   position: absolute;
@@ -256,7 +267,7 @@ nav button {
   letter-spacing: -0.02em;
   font-weight: 830;
   height: 100%;
-  padding: 0 0 6px;
+  padding: 0 0 3px;
   line-height: 1;
   display: flex;
   flex-direction: column;
@@ -266,9 +277,6 @@ nav button {
   isolation: isolate;
 }
 
-nav button {
-  padding: 0 0 3px;
-}
 nav button + button:before {
   content: '';
   position: absolute;
@@ -284,14 +292,20 @@ nav button[aria-current] {
 nav button[aria-current]:after {
   content: '';
   position: absolute;
-  inset: 0 0 1px;
+  inset: -2px -3px 0;
   z-index: -1;
-  background: var(--wash), var(--lapis);
-  background-blend-mode: soft-light, multiply;
-  border-block: 2px solid #d39628;
-  border-radius: 38% 16% 29% 18%/13% 10% 10% 12%;
-  box-shadow: inset 0 0 5px #112853;
+  background: var(--ink-sheet) center 7.8%/106% 323% no-repeat;
 }
+nav button:first-child {
+  flex: 1.15;
+}
+nav button:last-child {
+  flex: 1.12;
+}
+nav button .bookIcon {
+  background: url(./plates/props.webp) 66.6667% 100%/400% 400% no-repeat;
+}
+nav .bookIcon,
 nav button .token {
   display: block;
   width: clamp(30px, 9.6vw, 50px);
@@ -446,7 +460,6 @@ section {
 .pill[aria-pressed='true'],
 .gold,
 .training .pill,
-.upgrade button:enabled,
 .project button:enabled,
 .relics button[aria-pressed='true'] {
   background: var(--wash), var(--lapis);
@@ -548,11 +561,6 @@ h2 {
 }
 .project em {
   color: #36622d;
-}
-.upgrade {
-  padding: 9px;
-  border: 3px double var(--gold);
-  border-radius: 4px;
 }
 .burrows,
 .relics {
@@ -754,6 +762,7 @@ h2 {
   :root {
     --bar: 66px;
   }
+  nav .bookIcon,
   nav button .token {
     width: 30px;
     height: 30px;
@@ -947,7 +956,6 @@ header .token {
   font-weight: 700;
 }
 .action.gold,
-.upgrade button:enabled,
 .project button:enabled,
 .training .pill {
   border-radius: 30px;
@@ -1329,11 +1337,10 @@ html {
   font-weight: 860;
 }
 .chapters .pill[aria-pressed='true'] {
-  color: #fff4d8;
-  background: var(--wash), #982f23;
-  background-blend-mode: soft-light, multiply;
-  box-shadow: inset 0 0 6px #50190e;
-  text-shadow: 0 1px #641220;
+  color: #fff9e3;
+  background: var(--ink-sheet) center 60.1%/105% 315% no-repeat;
+  box-shadow: none;
+  text-shadow: 0 1px 2px #480d07;
 }
 section .heading,
 section .spread {
@@ -1354,14 +1361,12 @@ section .action:not(.gold) {
   background: linear-gradient(90deg, #3159981f, #4161a108);
   color: var(--blue);
 }
-section .project,
-section .upgrade {
+section .project {
   padding-block: 12px;
 }
 .pill[aria-pressed='true'],
 .gold,
 .training .pill,
-.upgrade button:enabled,
 .project button:enabled,
 .commission .pill:enabled {
   text-shadow: 0 1px 2px #1b172f;
@@ -1370,4 +1375,91 @@ section .upgrade {
   padding: 9px 4px;
   color: #33572a;
   border-bottom: 1px solid #a16a2d80;
+}
+
+.pill[aria-pressed='true']:not(.chapters *),
+.project button:enabled,
+.action.gold,
+.commission .pill:enabled,
+.training .pill {
+  background: var(--ink-sheet) center 7.8%/108% 326% no-repeat;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 3px;
+}
+.jump,
+.proposal,
+.compare {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.jump .pill {
+  flex: 1;
+  color: var(--blue);
+  border-color: #34548666;
+}
+.sketch {
+  display: block;
+  width: 29%;
+  flex: none;
+  aspect-ratio: 1.6;
+  background: url(./plates/den.webp) var(--x, 0%) var(--y, 0%) / 200% 400%;
+  mask-image: radial-gradient(ellipse, #000 45%, transparent 73%);
+  filter: sepia(0.53);
+}
+.room1 {
+  --y: 66.67%;
+}
+.room2 {
+  --x: 100%;
+  --y: 66.67%;
+}
+.room3 {
+  --y: 100%;
+}
+.room4 {
+  --x: 100%;
+  --y: 100%;
+}
+.room5,
+.room6,
+.room7 {
+  background-image: url(./plates/districts.webp);
+}
+.room6 {
+  --x: 100%;
+}
+.room7 {
+  --y: 33.33%;
+}
+.proposal b,
+.renovation > b {
+  font-size: 1.13rem;
+  color: var(--blue);
+}
+.compare > div {
+  flex: 1;
+}
+.compare > span {
+  color: var(--red);
+  font-size: 1.32rem;
+}
+.compare > div:nth-child(3) b {
+  color: #35511c;
+}
+.compare canvas {
+  mask-image: radial-gradient(ellipse, #000 59%, transparent 77%);
+}
+.compare small {
+  font-variant-caps: small-caps;
+  font-weight: 800;
+}
+.renovation,
+.blueprint {
+  scroll-margin-top: 10px;
+}
+.project:has(.compare) .bill,
+.blueprint .bill {
+  font-size: 0.86rem;
 }

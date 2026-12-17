@@ -111,6 +111,8 @@ try {
   await p.locator('.gallery:has([data-gallery="3"])').tap()
   await painted('[data-working] canvas[data-crew="2"]')
   await tab(4)
+  assert.equal(await p.locator('[data-id="study0"],.project em').count(), 6)
+  await tap('journal')
   assert.equal(await p.locator('.history button').count(), 52)
   await tap('find19')
   assert.equal(await p.locator('[aria-current]').getAttribute('data-id'), 'tab3')

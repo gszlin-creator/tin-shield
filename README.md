@@ -10,7 +10,9 @@ A single-player idle horde simulator in Kesh. You arrive in Kesh just as the tow
 2. Open **Tribe**. Add a Raider, then welcome more goblins. Use Workers to send one to the Mine and one to the Yard. Release a goblin with the minus button to change jobs.
 3. In **Den → Build**, spend 4 Copper, 6 Oak and 10 gold on the first bunkhouse upgrade. Fishers keep the larger tribe fed.
 4. Visit **Hoard → Hunt** to repeat a floor for rare ingredients. Forge a relic in **Craft**, then display it in **Shrine**. Each floor also has a permanent trophy.
-5. Raise the first standard under **Tribe → Warband → Captain** after floor 2. Visit **Den → Kin Hall** for Fen’s pact after floor 5. **Legacy** tracks milestones and research, with a confirmed reset under Settings.
+5. Raise the first standard under **Tribe → Warband → Captain** after floor 2. Visit **Den → Kin Hall** for Fen’s pact after floor 5. Open **Research** from the bottom bar to learn discoveries. The leaf counter opens **Chronicle**. Reset lives under **Research → Settings**.
+
+In **Den → Build**, the Bunkhouse expands capacity. **New rooms** lists unbuilt projects. **Upgrades** compares the current room with the next stage. After construction, tap the completion message to visit the room’s upgrades.
 
 Tap **Warren plan** beneath any chapter title to choose a specialisation and commission permanent landmarks. The first mine, yard or pool you staff becomes the first gallery beneath the hearth. Tap a room to return to work, or tap the leaf count to read the Chief’s running account.
 

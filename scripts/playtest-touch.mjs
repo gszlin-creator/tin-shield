@@ -106,6 +106,25 @@ try {
     await p.waitForTimeout(430)
     await tap('page1')
     await tap('build0')
+    await tap('existing')
+    assert.ok((await scroll()) > 50)
+    const pair = p.locator('.compare').first().locator('canvas')
+    await p.waitForFunction(
+      () =>
+        document.querySelector('.compare canvas')?.getContext('2d').getImageData(150, 80, 1, 1).data[3] > 0,
+    )
+    assert.equal(await pair.count(), 2)
+    assert.notEqual(
+      await pair.first().evaluate((c) => c.toDataURL()),
+      await pair.last().evaluate((c) => c.toDataURL()),
+    )
+    await swipe(width / 2, height * 0.58, 0, -138)
+    await locked()
+    await p.locator('nav [data-id="tab4"]').tap()
+    assert.equal(await p.locator('[data-id="study0"]').count(), 1)
+    await tap('journal')
+    assert.ok(await p.locator('.history button').count())
+    await tap('page0')
     await locked()
     for (const tab of [3, 4, 1, 2, 0]) {
       await tap('tab' + tab)
