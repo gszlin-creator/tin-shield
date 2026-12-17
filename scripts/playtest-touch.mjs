@@ -163,3 +163,4 @@ try {
 await import('./playtest-den.mjs')
 await import('./playtest-codex.mjs')
 await import('./playtest-folio.mjs')
+await import('./playtest-warren.mjs')

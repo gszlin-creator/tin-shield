@@ -24,14 +24,19 @@ The Den works during fights, retreat and recovery. Gatherers supply Copper, Oak 
 
 Adventure resolves one attack per beat. Brace, Charge and Rally modify that beat, then share two beats of cooldown. Every third enemy swing is heavy. The forecast includes queued Brace and available Tonic. Killing the enemy cancels its swing. Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
 
-Defeat costs eight seconds. Wounded troops return individually every sixteen seconds, or six with an Infirmary. Three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five and build the Command tent for automatic orders. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
+Defeat costs eight seconds. Every sixteen seconds one wounded goblin returns. An Infirmary cuts this to six seconds and each improvement treats another goblin of the same role per visit. Three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five and build the Command tent for automatic orders. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
 
 Each cleared floor gives a permanent Hoard bonus. Claw, Shell and Spark each hold one extra effect. A pair from one family adds ten percent power. Research uses gold and Sigils.
 
-## Presentation and verification
+## The warren
 
-The published pixel build uses the earlier Guild Street art and rigs. For new artwork, follow the [Codex character reference](CODEX-ART.md). Keep allies behind the leader and give enemies a distinct lane. Show the exact marching count beside health. Represent large forces with selected ranks and group sprites. Keep text and health labels outside the moving artwork.
+The hearth starts at Stolen tarp. First assignment, construction or improvement adds a gallery to the shaft. Moving the last worker elsewhere leaves the gallery in place. Each of eleven settings has five stages. The bunkhouse retains its separate nine population caps.
 
-Use the same five tabs on every screen. Keep the dock fixed on touch devices, with a single vertical page and room for the last control above the dock. Defer automatic redraws while touching or scrolling. Preserve reading position on room changes. Use a separate scrolling menu on wide fine-pointer devices.
+| Improvement | Floors cleared | Copper | Oak | Gold |
+| --- | ---: | ---: | ---: | ---: |
+| II | 1 | 6 | 8 | 15 |
+| III | 4 | 24 | 32 | 60 |
+| IV | 9 | 72 | 96 | 180 |
+| V | 15 | 192 | 256 | 480 |
 
-Run the fresh campaign simulation in src/horde/tribe.test.ts and the browser checks described in the README. The simulation makes choices every ten seconds and tests reachability. It does not predict normal player timing. Check a real phone for safe areas, keyboard behaviour and sustained frame rate when available. Older solo design notes remain useful for the atlas, rigs and touch guidelines.
+Each step grants the hearth four maximum HP, a staffed trade one extra unit of processing capacity, the drill yard two power, the infirmary one extra patient, or the command tent one guard. A trade still needs a worker and supplies. Stage V earns a chronicle entry. Read [the design guidelines](DESIGN.md) for the illustration, expansion and test rules.

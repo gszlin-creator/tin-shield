@@ -16,27 +16,24 @@ function embed(file) {
 const html = read('dist/index.html')
 const script = html.match(/<script [^>]*src="\/tin-shield\/([^"]+)"[^>]*><\/script>/)
 const style = html.match(/<link rel="stylesheet"[^>]*href="\/tin-shield\/([^"]+)"[^>]*>/)
-const images = new Map()
-const styles = read('dist/' + style[1]).replace(
+const css = read('dist/' + style[1]).replace(
   /url\(\/tin-shield\/([^)]+)\)/g,
-  (_, file) => {
-    // Large data URLs can exceed the browser's CSS custom property limit.
-    if (file.startsWith('assets/') || file.endsWith('.png')) return 'url(' + embed(file) + ')'
-    if (!images.has(file)) images.set(file, '--atlas-' + images.size)
-    return 'var(' + images.get(file) + ')'
-  },
+  (_, file) => 'url(' + embed(file) + ')',
 )
-const assets = Array.from(images, ([file, name]) => name + ':url(' + embed(file) + ')').join(';')
-const css = ':root{' + assets + '}' + styles
-const licenses = ['@fontsource-variable/nunito', '@fontsource-variable/bitter', '@fontsource/pixelify-sans']
-  .map((name) => read('node_modules/' + name + '/LICENSE'))
-  .join('\n')
+const code = read('dist/' + script[1]).replace(
+  /\/tin-shield\/((?:assets|folio)\/[\w.-]+\.webp)/g,
+  (_, file) => embed(file),
+)
+const licenses = [
+  read('node_modules/@fontsource-variable/bitter/LICENSE'),
+  read('src/horde/plates/LICENSE'),
+].join('\n')
 mkdirSync('playtest', { recursive: true })
 writeFileSync(
   'playtest/Tin-Shield.html',
   html
     .replace('./favicon.svg', embed('favicon.svg'))
-    .replace(script[0], () => '<script type="module">' + read('dist/' + script[1]) + '</script>')
+    .replace(script[0], () => '<script type="module">' + code + '</script>')
     .replace(style[0], () => '<style>' + css + '</style>') +
     '\n<!--' +
     licenses.replaceAll('--', '–') +

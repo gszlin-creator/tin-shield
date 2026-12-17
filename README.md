@@ -2,7 +2,7 @@
 
 [Play the test build](https://gszlin-creator.github.io/tin-shield/)
 
-A single-player idle horde simulator in Kesh. You left your old tribe with an idea and an empty room under the Copper Kettle. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
+A single-player idle horde simulator in Kesh. You left your old tribe with an idea and a stolen tarp under the Copper Kettle. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
 
 ## First patrol
 
@@ -11,12 +11,14 @@ A single-player idle horde simulator in Kesh. You left your old tribe with an id
 3. In **Den → Build**, spend 4 Copper, 6 Oak and 10 gold on the first bunkhouse upgrade. Fishers keep the larger tribe fed.
 4. Clear floors to fill the **Hoard**. Display a treasure for an extra bonus. **Legacy** tracks milestones and research, with a confirmed reset under Settings.
 
+Tap **Unroll the map** beneath any chapter title to explore Kesh. The first mine, yard or pool you staff becomes the first gallery beneath the hearth. Tap a room to return to work, or tap the leaf count to read the Chief’s running account.
+
 One browser tab per save. The horde uses goblins-tribe-v1 and starts fresh. Up to eight hours of progress settle on return.
 
 ## Development
 
-Use Node 22, run `npm ci` and `npm run dev`, then follow Vite's local URL. The entry point is src/horde/main.ts. See [the design and test notes](docs/HORDE.md).
+Use Node 22, run `npm ci` and `npm run dev`, then follow Vite's local URL. The entry point is src/horde/main.ts. See [design guidelines](docs/DESIGN.md) and [simulation notes](docs/HORDE.md).
 
 Run `npm test`, `npm run lint` and `npm run playtest` before publishing. Set PLAYTEST_CHROME to a local Chromium executable if needed. The playtest builds dist for /tin-shield/, tests phone gestures and exercises playtest/Tin-Shield.html offline. Use `npm run playtest:touch` to rerun gestures after building. Publish the tested dist to gh-pages.
 
-The [solo design](docs/WATCH.md), older playtest scripts and original Guild Street prototype code are historical references. The horde shares their pixel art, dungeon data and animation modules.
+The [historical archive](https://github.com/gszlin-creator/tin-shield/tree/1235e86/docs) contains the earlier solo game and Guild Street studies. The current game uses the Codex artwork.

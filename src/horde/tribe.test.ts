@@ -87,3 +87,91 @@ describe('The warren', () => {
     expect(s.studies[5]).toBe(1)
   })
 })
+
+describe('Expanding the Codex', () => {
+  it('places galleries in excavation order and remembers them even after reassignment', () => {
+    const s = g.found(0)
+    s.pop = 4
+    g.assign(s, false, 2, 1)
+    g.assign(s, false, 0, 1)
+    g.assign(s, false, 2, -1)
+    g.assign(s, false, 2, 1)
+    expect(g.restore(s).depths).toEqual([3, 1])
+    const legacy = JSON.parse(JSON.stringify(s))
+    delete legacy.depths
+    delete legacy.upgrades
+    delete legacy.leaves
+    expect(g.restore(legacy).depths).toEqual([1, 3])
+  })
+  it('gates, pays for and caps each of the eleven sites independently', () => {
+    const s = g.found(0)
+    s.stock.fill(5000)
+    s.gold = 20000
+    g.improve(s, 0)
+    expect(s.upgrades[0]).toBe(0)
+    s.front = 20
+    g.improve(s, 4)
+    expect(s.upgrades[4]).toBe(0)
+    for (let j = 1; j < 8; j++) g.build(s, j)
+    for (let i = 0; i < g.sites.length; i++) {
+      for (let tier = 0; tier < 4; tier++) {
+        const gold = s.gold,
+          copper = s.stock[0],
+          oak = s.stock[1],
+          p = g.plan(s, i)
+        expect(p.ready).toBe(true)
+        g.improve(s, i)
+        expect(s.gold).toBe(gold - p.gold)
+        expect(s.stock[0]).toBe(copper - p.ore)
+        expect(s.stock[1]).toBe(oak - p.oak)
+        expect(s.upgrades[i]).toBe(tier + 1)
+      }
+      const gold = s.gold
+      g.improve(s, i)
+      expect(s.gold).toBe(gold)
+      expect(s.upgrades[i]).toBe(4)
+    }
+    expect(s.depths.length).toBe(10)
+    expect(g.maxHP(s)).toBeGreaterThan(42)
+  })
+  it('awards no phantom work or free ingredients at maximum improvements', () => {
+    const s = g.found(0)
+    s.upgrades.fill(4)
+    s.rooms[1] = 1
+    expect(g.output(s, 3)).toBe(0)
+    s.pop = 3
+    g.assign(s, false, 0, 1)
+    g.assign(s, false, 3, 1)
+    expect(g.output(s, 0)).toBe(5)
+    expect(g.output(s, 3)).toBe(0)
+    s.stock[0] = 100
+    s.stock[1] = 100
+    expect(g.output(s, 3)).toBe(5)
+    g.settle(s, 2000)
+    expect(s.stock.slice(0, 4)).toEqual([95, 95, 14, 5])
+  })
+})
+
+import { entries } from './chronicle'
+describe('The living record', () => {
+  it('only adds a story once and points to the correct find', () => {
+    const s = g.found(0)
+    expect(entries(s)).toHaveLength(1)
+    g.settle(s, 6000)
+    expect(entries(s)[0].name).toBe('Gang')
+    s.wins[0] = g.goals[0]
+    expect(entries(s)[0].id).toBe('find0')
+    expect(entries(g.restore(s))).toEqual(entries(s))
+    expect(s.leaves).toHaveLength(3)
+  })
+  it('has a unique scene, relic, entry and goal on every floor', () => {
+    const s = g.found(0)
+    for (const [i, r] of g.routes.entries()) {
+      expect(r.plate).toBe(i)
+      expect(g.treasures[i].id).toBe(i)
+      s.wins[i] = g.goals[i]
+      expect(entries(s)[0].name).toBe(r.name)
+    }
+    expect(s.leaves).toHaveLength(21)
+  })
+})

@@ -1,5 +1,4 @@
-import { routes } from '../watch/campaign'
-import { treasures } from '../watch/hoard'
+import { routes, treasures } from './campaign'
 export { routes, treasures }
 
 export const beat = 2000,
@@ -103,11 +102,14 @@ export function found(now: number) {
     stock: [0, 0, 14, 0, 0, 0, 0],
     gold: 0,
     rooms: zeros(8),
+    upgrades: zeros(sites.length),
+    depths: [] as number[],
+    leaves: [] as string[],
     studies: zeros(6),
     xp: 0,
     zone: 0,
     front: 0,
-    wins: zeros(20),
+    wins: zeros(routes.length),
     shrine: [-1, -1, -1],
     hp: 42,
     enemy: 22,
@@ -117,6 +119,7 @@ export function found(now: number) {
     streak: 0,
     formation: 0,
     order: -1,
+    lastOrder: -1,
     cool: 0,
     policy: 0,
     welcome: false,
@@ -152,13 +155,28 @@ export function boon(s: Tribe, stat: string) {
   return value
 }
 export const maxHP = (s: Tribe) =>
-  38 + 4 * chief(s) + field(s) * 2 - 2 + s.army[1] * 4 + s.army[5] * 6 + s.army[6] * 10 + boon(s, 'HP')
+  38 +
+  4 * s.upgrades[0] +
+  4 * chief(s) +
+  field(s) * 2 -
+  2 +
+  s.army[1] * 4 +
+  s.army[5] * 6 +
+  s.army[6] * 10 +
+  boon(s, 'HP')
 export const guard = (s: Tribe) =>
-  s.army[7] * 2 + s.army[1] * 2 + s.army[4] + 4 * s.studies[1] + (active(s) === 1 ? 5 : 0) + boon(s, 'armour')
+  s.upgrades[10] +
+  s.army[7] * 2 +
+  s.army[1] * 2 +
+  s.army[4] +
+  4 * s.studies[1] +
+  (active(s) === 1 ? 5 : 0) +
+  boon(s, 'armour')
 export const power = (s: Tribe) =>
   Math.floor(
     (6 +
       chief(s) * 2 +
+      2 * s.upgrades[8] +
       boon(s, 'power') +
       s.army.reduce((v, n, j) => v + n * [3, 1, 5, 1, 6, 7, 12, 5][j], 0)) *
       (1 + 0.25 * s.studies[3] + (active(s) === 2 ? 0.2 : 0) + (synergy(s) ? 0.1 : 0)) *
@@ -198,6 +216,7 @@ export function assign(s: Tribe, combat: boolean, j: number, delta: number) {
   )
     return
   group[j] += Math.max(-group[j], Math.min(delta, free(s)))
+  if (!combat && group[j]) excavate(s, j + 1)
   s.hp = Math.min(maxHP(s), s.hp)
 }
 export function price(s: Tribe, j: number) {
@@ -214,6 +233,7 @@ export function build(s: Tribe, j: number) {
   s.gold -= g
   s.stock[3] -= m
   s.rooms[j]++
+  if (j > 0) excavate(s, j + 3)
 }
 export function study(s: Tribe, j: number) {
   if (
@@ -275,9 +295,10 @@ export function reserve(s: Tribe, k: number) {
   return k === 3 ? Math.max(8, next[3]) : Math.max(30, next[k])
 }
 export function output(s: Tribe, j: number) {
-  if (j < 3) return s.crew[j] * (1 + s.studies[0]) * (j === 2 ? 2 : 1)
+  const capacity = s.crew[j] ? s.crew[j] + s.upgrades[j + 1] : 0
+  if (j < 3) return capacity * (1 + s.studies[0]) * (j === 2 ? 2 : 1)
   return Math.min(
-    s.crew[j],
+    capacity,
     ...recipes[j].map((qty, k) =>
       qty ? Math.max(0, Math.floor((s.stock[k] - reserve(s, k)) / qty)) : Infinity,
     ),
@@ -301,8 +322,9 @@ function produce(s: Tribe) {
   if (s.ticks % (s.rooms[6] ? 3 : 8) === 0) {
     const k = s.wounds.findIndex((n) => n > 0)
     if (k >= 0) {
-      s.wounds[k]--
-      s.army[k]++
+      const healed = Math.min(s.wounds[k], 1 + s.upgrades[9])
+      s.wounds[k] -= healed
+      s.army[k] += healed
     }
   }
 }
@@ -346,6 +368,7 @@ function tick(s: Tribe) {
     return
   }
   const order = nextOrder(s)
+  s.lastOrder = order
   s.order = -1
   if (order >= 0) s.cool = 2
   else if (s.cool) s.cool--
@@ -398,4 +421,66 @@ export function settle(s: Tribe, now: number) {
 }
 export function stockLabel(s: Tribe, j: number) {
   return supplies[j] + ' · ' + s.stock[j] + ' stored · +' + output(s, j) + ' every 2s'
+}
+
+// Stable locations. The bunkhouse keeps its independent nine capacity steps.
+export const sites = [
+  'Hearth',
+  'Mine',
+  'Timber yard',
+  'Fishing pool',
+  'Forge',
+  'Kitchen',
+  'Still',
+  'Scriptorium',
+  'Drill yard',
+  'Infirmary',
+  'Command tent',
+]
+export const stageNames = [
+  ['Stolen tarp', 'Cookfire', 'Patchwork camp', 'Common hall', 'Great hearth'],
+  ['Test pit', 'Ore cart', 'Rope hoist', 'Deep shafts', 'Copper exchange'],
+  ['Stump', 'Log pile', 'Sawbench', 'Timber mill', 'Shipwrights’ yard'],
+  ['Puddle', 'Fish baskets', 'Net line', 'Stilt pier', 'Underground docks'],
+  ['Coals', 'Anvil', 'Kiln', 'Smeltery', 'Ironworks'],
+  ['Soup stone', 'Larder', 'Bread oven', 'Bakehouse', 'Feasting hall'],
+  ['Old bottle', 'Tasting bench', 'Copper still', 'Vapour lab', 'Distillery'],
+  ['Ink stain', 'Book heap', 'Rotating shelf', 'Bindery', 'Grand archive'],
+  ['Chalk circle', 'Sparring pit', 'Barracks', 'Training hall', 'War college'],
+  ['Clean rag', 'Straw cot', 'Ward', 'Surgery', 'House of healing'],
+  ['Flagpole', 'Map table', 'Watch post', 'Strategy tent', 'Council chamber'],
+]
+function excavate(s: Tribe, i: number) {
+  if (i > 0 && !s.depths.includes(i)) s.depths.push(i)
+}
+export function restore(tribe: Tribe) {
+  const s = { ...found(tribe.time), ...tribe }
+  for (let j = 0; j < 7; j++)
+    if (s.crew[j] || (s.stock[j] && j < 2) || (j >= 3 && s.rooms[j - 2])) excavate(s, j + 1)
+  for (let i = 8; i < sites.length; i++) if (available(s, i)) excavate(s, i)
+  return s
+}
+export function available(s: Tribe, i: number) {
+  return i >= 0 && i < sites.length && (i < 4 || !!s.rooms[i - 3])
+}
+export function plan(s: Tribe, i: number) {
+  const level = s.upgrades[i]
+  const scale = [1, 4, 12, 32][level] ?? 0
+  const ore = 6 * scale,
+    oak = 8 * scale,
+    gold = 15 * scale,
+    gate = [1, 4, 9, 15][level] ?? 0
+  const ready =
+    available(s, i) && !!scale && s.front >= gate && s.gold >= gold && s.stock[0] >= ore && s.stock[1] >= oak
+  return { ore, oak, gold, gate, ready }
+}
+export function improve(s: Tribe, i: number) {
+  if (!Number.isInteger(i)) return
+  const p = plan(s, i)
+  if (!p.ready) return
+  s.gold -= p.gold
+  s.stock[0] -= p.ore
+  s.stock[1] -= p.oak
+  s.upgrades[i]++
+  excavate(s, i)
 }

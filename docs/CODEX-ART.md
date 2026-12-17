@@ -4,6 +4,10 @@
 
 ![The Chief grinning with his chin up, hands on hips and a red plume sweeping left](art/codex-chief.png)
 
+## Production reference
+
+Use [the illuminated Den](art/codex-den.png) for the full composition, lettering hierarchy, tools, smaller goblins and scale of the marginal jokes. Use the Chief’s painting for their ink and pigment. Start with torn, borrowed materials. Reserve rich blue and gilding for navigation, the Chief and earned flourishes. The [production guidelines](DESIGN.md) govern scene growth. The segmented rig below is an earlier experiment. Use the three Folio methods for new work.
+
 ## What to preserve
 
 - **Ink.** Follow the uneven dark brown strokes around the ear, grin, elbows and boots. Let the pen taper and catch on the paper. Keep the silhouette clear at phone size.

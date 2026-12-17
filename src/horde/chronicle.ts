@@ -1,0 +1,100 @@
+import * as g from './tribe'
+
+const ranks = [
+  'I left home with a saucepan, a plan and one dry sock. The plan is to get the other sock dry.',
+  'Pip has moved in. He asked which half of the fire was his. I have drawn a line through the middle of it.',
+  'Six of us now. We held a vote on whether to eat the last fish. The fish abstained.',
+  'We have a marching song. Those who know the words march a safe distance ahead of those who know the tune.',
+  'Someone has put numbers on the doors. Pip has requested a number for the door we keep meaning to put in.',
+  'At the far end of the warren a goblin asked me for directions. I had to ask a smaller goblin.',
+  'Five hundred signatures on the Charter of Kesh. Article One establishes the right to one dry sock. Pip has kept the original.',
+]
+const floors = [
+  'The rat had a little nest of stolen things. Tucked beneath a button was a list of our names. Pip has added his.',
+  'We bottled the wobble. The bottle now needs a lid at both ends.',
+  'The smuggler offered to show us a secret way in. We were on our way out. We bought the feather.',
+  'The chest bit the key. By the time we got it open, both had lost interest in the money.',
+  'Fen came out of the king’s cellar carrying six sets of orders. Five were for cheese. We made Fen captain.',
+  'A spark jumped from the eel to my spoon. Breakfast was ready a good deal earlier than expected.',
+  'We followed the little blue light for an hour. It was lost too.',
+  'The warden surrendered the sluice key on condition that somebody else take the night shift.',
+  'The first hymn had all its verses underwater. We hummed.',
+  'The pew got up and left halfway through the sermon. A crab was doing the heavy lifting.',
+  'We carried the flame home in a jam jar. It still smells faintly of plums.',
+  'A dent in the breastplate fits my elbow perfectly. It is less obliging about the rest of me.',
+  'The bell rang once when we took it down. Three villages sent us the time.',
+  'Saff waited by the drowned abbess until the last echo died. We walked home quietly. Even Pip.',
+  'The moth left orange dust on the page. In the morning the dust had grown two leaves.',
+  'We marked the snail’s trail on our map. It is now the most reliable road in the Gardens.',
+  'The porter kept one boot full of soil. Saff planted it beside the door.',
+  'A lily asked for a volunteer. We sent the minutes of the last meeting. It is still chewing.',
+  'The gardener collected a toll in old copper. We found every coin planted in neat rows.',
+  'Rue gave us a seed with instructions to leave it somewhere it could be forgotten. It has been entrusted to the committee.',
+]
+const buildings = [
+  'We put one bed above another. Pip calls this the discovery of upstairs.',
+  'The first nail went into the bench. It is an exceptionally secure nail.',
+  'The cook has acquired a ladle long enough to discourage second helpings.',
+  'We labelled the bottles before tasting them this time.',
+  'My first duty as keeper of records was to find out where we had left them.',
+  'We have painted a line on the ground. Those on the wrong side of it are the enemy until tea.',
+  'There is a warm blanket for everyone who comes back hurt. There is usually a goblin under it, warming it up.',
+  'The map table wobbles. A small, strategically important hill has been folded under one leg.',
+]
+const studies = [
+  'Pip fitted a second bottom to the baskets. I have decided against asking where the first one went.',
+  'The shields now overlap. This has halved the number of noses visible from the front.',
+  'Smoke means come home. Two columns mean bring bread. Three mean the bread is on fire.',
+  'We learned to change feet before either of them complained.',
+  'The new chorus is short enough to sing in one breath. We get the rest of the breath back afterwards.',
+  'The crown pinches. I have lined it with the dry sock. It fits.',
+]
+const masterworks = [
+  'At the first fire we dried a sock. At this one we dry half the washing in Kesh. The other half is waiting for a peg.',
+  'The deepest lift now takes so long that the shift changes on the way down.',
+  'Pip built a ship. The question of how to get it out of the timber yard has gone to the next meeting.',
+  'A boat came in from the far bank. We had not known there was a far bank.',
+  'The smith made a tiny iron spoon for the youngest. It took all three shifts to agree on the handle.',
+  'Every goblin sat down at once. For the first time since we came here the tunnels were quiet.',
+  'One drop will cure anything. A second drop is how the infirmary gets its business.',
+  'The old book is in a glass case. I have to ask permission to write in it.',
+  'Our first graduate led a successful retreat from his own graduation dinner.',
+  'We have a bell beside every bed. The patients have taught themselves a tune.',
+  'The council has voted to preserve the little tent where we started. I am apparently a site of historical interest.',
+]
+function unlocked(s: g.Tribe) {
+  return [
+    ...ranks.flatMap((story, i) =>
+      s.pop >= g.thresholds[i] ? [{ name: g.ranks[i], story, id: 'tab1' }] : [],
+    ),
+    ...buildings.flatMap((story, i) =>
+      s.rooms[i] ? [{ name: g.buildings[i], story, id: 'buildings' }] : [],
+    ),
+    ...floors.flatMap((story, i) => (g.has(s, i) ? [{ name: g.routes[i].name, story, id: 'find' + i }] : [])),
+    ...masterworks.flatMap((story, i) =>
+      s.upgrades[i] === 4
+        ? [{ name: g.stageNames[i][4], story, id: i < 8 ? 'job' + i + 'x' : 'site' + i }]
+        : [],
+    ),
+    ...studies.flatMap((story, i) => (s.studies[i] ? [{ name: g.research[i], story, id: 'page1' }] : [])),
+  ]
+}
+// New leaves and galleries are append-only, even when a worker moves away.
+export function entries(s: g.Tribe) {
+  const book = unlocked(s)
+  for (const leaf of book) if (!s.leaves.includes(leaf.name)) s.leaves.push(leaf.name)
+  return book.sort((a, b) => s.leaves.indexOf(b.name) - s.leaves.indexOf(a.name))
+}
+export function chronicle(s: g.Tribe) {
+  const all = entries(s)
+  return (
+    '<div class="history"><h2>Notes from under the Kettle</h2><small>' +
+    all.length +
+    (all.length === 1 ? ' entry' : ' entries') +
+    ' in the Chief’s hand</small>' +
+    all
+      .map((e) => '<button data-id="' + e.id + '"><b>' + e.name + ' ›</b>' + e.story + '</button>')
+      .join('') +
+    '</div>'
+  )
+}

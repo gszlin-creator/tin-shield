@@ -1,20 +1,14 @@
-import '@fontsource/pixelify-sans/latin-700.css'
-import '@fontsource-variable/nunito'
-import '../watch/watch.css'
-import '../watch/idle.css'
-import '../watch/campaign.css'
-import '../watch/hoard.css'
-import '../watch/den.css'
+import '@fontsource-variable/bitter'
 import './style.css'
-import { portraits } from '../watch/animation/formation'
+import { chronicle, entries } from './chronicle'
 import { icon } from './icons'
-import { scene, animate, rooms } from './scene'
+import { scene, animate, galleries } from './scene'
 import * as g from './tribe'
 
 const key = 'goblins-tribe-v1'
 const app = document.querySelector<HTMLElement>('#app')!
 const tabs = ['Adventure', 'Tribe', 'Den', 'Hoard', 'Legacy']
-const symbols = ['trail', 'tribe', 'den', 'crest', 'book']
+
 const jobIcons = ['pick', 'tree', 'fish', 'hammer', 'pot', 'oil', 'star']
 let s = g.found(Date.now()),
   tab = 0,
@@ -23,6 +17,7 @@ let s = g.found(Date.now()),
   job = -1,
   gem = 0,
   map = false,
+  unfolded = false,
   notice = '',
   muted = true,
   canSave = true
@@ -30,13 +25,14 @@ try {
   const raw = localStorage.getItem(key)
   if (raw) {
     const data = JSON.parse(raw)
-    s = data.tribe
+    s = g.restore(data.tribe)
     muted = data.muted
   }
 } catch {
   canSave = false
 }
 function save() {
+  entries(s)
   try {
     if (canSave) localStorage.setItem(key, JSON.stringify({ tribe: s, muted }))
   } catch {
@@ -64,7 +60,10 @@ function catchUp() {
 }
 const num = (n: number) => n.toLocaleString('en-US')
 const small = (x: string) => '<small>' + x + '</small>'
-const face = (id: number) => `<canvas aria-hidden="true" width="96" height="96" data-face="${id}"></canvas>`
+const face = (id: number) => {
+  const k = Math.max(0, g.faces.indexOf(id))
+  return `<i class="folk" style="background-position:${((k % 4) * 100) / 3}% ${(Math.floor(k / 4) * 100) / 3}%"></i>`
+}
 const btn = (id: string, label: string, on = false, off = false, accessible = '') =>
   `<button class="pill" ${accessible ? 'aria-label="' + accessible + '"' : ''} data-id="${id}" ${on ? 'aria-pressed="true"' : ''} ${off ? 'disabled' : ''}>${label}</button>`
 const action = (id: string, label: string, hint: string, gold = false) =>
@@ -74,20 +73,6 @@ const title = (name: string, desc: string) =>
   `<div class="heading"><b>${name}</b><small>${desc}</small></div>`
 const tip = (text: string) => '<div class="hint">' + text + '</div>'
 const menuTabs = (list: string[]) => group(list.map((t, k) => btn('page' + k, t, k === page)))
-function census() {
-  const idx = g.rank(s)
-  return (
-    '<div class="census"><b>' +
-    g.ranks[idx] +
-    '</b><span>' +
-    s.pop +
-    ' goblins · ' +
-    g.free(s) +
-    ' free</span><small>' +
-    (idx < 6 ? g.ranks[idx + 1] + ' at ' + g.thresholds[idx + 1] : 'Chief Lv ' + g.chief(s)) +
-    '</small></div>'
-  )
-}
 const tally = () => g.ranks[g.rank(s)] + ' · ' + s.pop + ' / ' + g.beds(s) + ' beds'
 const art = (n: number) =>
   n < 0
@@ -96,7 +81,7 @@ const art = (n: number) =>
 function header() {
   const stat = (name: string, value: string, id: string, desc: string) =>
     `<button data-id="${id}" aria-label="${desc} ${value}">${icon(name)}${value}</button>`
-  return `<b>Goblins!</b>${stat('tribe', s.pop + '/' + g.beds(s), 'tab1', 'Population')}${stat('fish', compact.format(s.stock[2]), 'food', 'Food')}${stat('coin', compact.format(s.gold), 'tab4', 'Gold')}<button data-id="sound" aria-label="Sound" aria-pressed="${!muted}">${icon(muted ? 'mute' : 'sound')}</button>`
+  return `${stat('tribe', s.pop + '/' + g.beds(s), 'tab1', 'Population')}${stat('food', compact.format(s.stock[2]), 'food', 'Food')}${stat('coin', compact.format(s.gold), 'tab4', 'Gold')}<button data-id="sound" aria-label="Sound" aria-pressed="${!muted}">${icon(muted ? 'mute' : 'sound')}</button>`
 }
 function meter(label: string, v: number, max: number, foe = false) {
   return `<div class="vital ${foe ? 'vital-foe' : ''} ${v <= max * 0.25 ? 'critical' : ''}"><div class="vitalLabel"><b>${label}</b><span>${v}<em>/${max}</em></span></div><div class="vitalTrack" role="meter" aria-label="${label} health" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${(v * 100) / max}%"></i></div></div>`
@@ -113,13 +98,30 @@ function stageTop() {
     )
   return (
     '<div class="denTitle"><b>' +
-    (job >= 0 ? g.work[job] : 'Under the Kettle') +
+    (job >= 0
+      ? g.sites[job + 1]
+      : tab === 2
+        ? g.stageNames[0][s.upgrades[0]]
+        : tab === 4
+          ? 'The Chief’s record'
+          : tab === 3
+            ? 'The tribe’s spoils'
+            : tab === 1
+              ? 'Under the Kettle'
+              : 'At the hearth') +
     '</b>' +
     small(tally()) +
     '</div>'
   )
 }
 function status() {
+  if (tab === 2 && page === 1)
+    return title(
+      'Works under the hill',
+      num(s.stock[0]) + ' Copper · ' + num(s.stock[1]) + ' Oak · ' + num(s.stock[3]) + ' Steel',
+    )
+  if (tab === 2 && job >= 0 && !g.available(s, job + 1))
+    return title(g.sites[job + 1] + ' · planned', 'Build this room to assign workers')
   if (tab === 2 && job >= 0)
     return title(
       g.work[job] + ' · ' + s.crew[job] + ' assigned',
@@ -176,7 +178,22 @@ function adventure() {
         .map(
           (r, n) =>
             (n === 0 || g.routes[n - 1].region !== r.region
-              ? '<h2>' + r.dungeon + ' · ' + (r.region + 1) + '</h2>'
+              ? '<div class="route ' +
+                (n > s.front ? 'unseen' : '') +
+                '" style="background-position:' +
+                (r.region % 2) * 100 +
+                '% ' +
+                (Math.floor(r.region / 2) * 100) / 3 +
+                '%"></div><h2>' +
+                [
+                  'Drowned Cellars',
+                  'Understreet',
+                  'Sunken Chapel',
+                  'Bell Tower',
+                  'Poison Gardens',
+                  'The Orchard',
+                ][r.region] +
+                '</h2>'
               : '') +
             btn(
               'zone' + n,
@@ -199,7 +216,7 @@ function adventure() {
         .join('')
     )
   const r = g.routes[s.zone],
-    next = g.has(s, s.zone) && s.zone < 19,
+    next = g.has(s, s.zone) && s.zone < g.routes.length - 1,
     target = next ? s.zone + 1 : s.zone
   const order = g.nextOrder(s),
     danger = g.heavy(s),
@@ -233,7 +250,7 @@ function adventure() {
           true,
         )
       : '') +
-    (s.front === 20 && s.zone === 19
+    (s.front === g.routes.length && s.zone === g.routes.length - 1
       ? tip(
           s.studies[5]
             ? 'Goblindom · The Crown of Kesh is yours.'
@@ -345,16 +362,90 @@ function tribe() {
     )
   )
 }
+function upgrade(i: number) {
+  const tier = s.upgrades[i],
+    { ore, oak, gold, gate, ready } = g.plan(s, i)
+  const benefit =
+    i === 0
+      ? '+4 max HP'
+      : i === 8
+        ? '+2 power'
+        : i === 9
+          ? '+1 recovery per treatment'
+          : i === 10
+            ? '+1 guard'
+            : 'One extra worker’s output while staffed'
+  const next = g.stageNames[i][tier + 1]
+  return (
+    '<div class="project upgrade"><b>' +
+    g.sites[i] +
+    ' · ' +
+    (tier + 1) +
+    '/5</b>' +
+    small(g.stageNames[i][tier] + (next ? ' → ' + next + ' · ' + benefit : ' · Fully improved')) +
+    (next
+      ? btn(
+          'improve' + i,
+          s.front < gate
+            ? 'Clear floor ' + gate
+            : 'Upgrade · ' + ore + ' Copper · ' + oak + ' Oak · ' + gold + ' gold',
+          false,
+          !ready,
+        )
+      : '') +
+    (next && s.front >= gate && !ready
+      ? small(
+          'Short of ' +
+            [
+              ore > s.stock[0] ? ore - s.stock[0] + ' Copper' : '',
+              oak > s.stock[1] ? oak - s.stock[1] + ' Oak' : '',
+              gold > s.gold ? gold - s.gold + ' gold' : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+        )
+      : '') +
+    '</div>'
+  )
+}
+function warren() {
+  const cutaway = s.depths.map((i) => {
+    const name = g.sites[i]
+    return `<button class="gallery" data-id="${i < 8 ? 'job' + i + 'x' : 'site' + i}"><canvas data-gallery="${i}" width="768" height="256"></canvas><span>${name} · ${s.upgrades[i] + 1}/5</span><em>${i < 8 ? s.crew[i - 1] + ' assigned' : g.stageNames[i][s.upgrades[i]]} ›</em></button>`
+  })
+  const next = g.sites.findIndex((_, i) => i > 0 && !s.depths.includes(i))
+  return (
+    `<div class="depths ${cutaway.length ? 'dug' : ''}">` +
+    (cutaway.length ? '<i class="lift" aria-hidden="true"></i>' : '') +
+    cutaway.join('') +
+    (next < 0
+      ? ''
+      : `<button class="plan" data-id="${next < 4 ? 'job' + next + 'x' : 'buildings'}"><i></i>Plan the ${g.sites[next]}${small(next < 4 ? 'Send a worker to open this site' : 'See building costs')} </button>`) +
+    '</div>'
+  )
+}
+function tapestry() {
+  const place = (i: number, name: string, info: string) =>
+    `<button class="gallery" data-id="tab${i}"><canvas width="768" height="256" data-gallery="-${i + 1}"></canvas><span>${name}</span><em>${info} ›</em></button>`
+  return (
+    '<div class="atlas">' +
+    place(1, 'The Copper Kettle', g.ranks[g.rank(s)] + ' · ' + s.pop) +
+    place(2, 'Under the hill', s.depths.length + (s.depths.length === 1 ? ' gallery' : ' galleries')) +
+    warren() +
+    place(3, 'The Hoard', s.front + ' of ' + g.routes.length) +
+    place(4, 'Legacy', s.leaves.length + ' written') +
+    place(0, 'The road out', g.routes[s.zone].name) +
+    action('map', 'Expeditions', 'Trace the route through Kesh') +
+    '</div>'
+  )
+}
 function den() {
   const sub = menuTabs(['Rooms', 'Build', 'Stores'])
   if (page === 1)
     return (
       sub +
       action('workers', 'Assign workers', 'Mine Copper, cut Oak and forge Steel') +
-      title(
-        'Expand the warren',
-        num(s.stock[0]) + ' Copper · ' + num(s.stock[1]) + ' Oak · ' + num(s.stock[3]) + ' Steel',
-      ) +
+      upgrade(0) +
       g.buildings
         .map((b, k) => {
           const [ore, wood, gold, steel, gate] = g.price(s, k)
@@ -362,7 +453,10 @@ function den() {
           const available = s.stock[0] >= ore && s.stock[1] >= wood && s.gold >= gold && s.stock[3] >= steel
           const cost =
             ore + ' Copper · ' + wood + ' Oak · ' + gold + ' gold' + (steel ? ' · ' + steel + ' Steel' : '')
-          return `<div class="project"><b>${icon(k ? 'hammer' : 'den')}${b}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds' + (done ? '' : ' → ' + g.bunks[s.rooms[0] + 1] + ' beds'))}${done ? '<em>✓ Built</em>' : btn('build' + k, s.front < gate ? 'Clear floor ' + gate : cost, false, s.front < gate || !available)}</div>`
+          return (
+            `<div id="building${k}" class="project"><b>${icon(k ? 'hammer' : 'den')}${b}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds' + (done ? '' : ' → ' + g.bunks[s.rooms[0] + 1] + ' beds'))}${done ? '<em>✓ Built</em>' : btn('build' + k, s.front < gate ? 'Clear floor ' + gate : cost, false, s.front < gate || !available)}</div>` +
+            (k && done ? upgrade(k + 3) : '')
+          )
         })
         .join('')
     )
@@ -387,20 +481,22 @@ function den() {
   const doors = ['Hearth', 'Mine', 'Yard', 'Pool', 'Forge', 'Kitchen', 'Still', 'Runes']
   return (
     sub +
+    (job < 0 ? warren() : '') +
     '<div class="doors burrows">' +
     doors
       .map((d, k) =>
         btn(
           'job' + k + 'x',
-          `<span class="door ${rooms[k - 1] ?? 'inn'}" style="--offset:${[0, 1, 33.5, 66.5, 0, 0, 0, 99][k]}%"><i class="paint"></i></span>${d}` +
-            small(k ? s.crew[k - 1] + ' at work' : 'Home'),
+          `<i class="door ${!g.available(s, k) ? 'unseen' : ''}" style="background-position:${(k % 2) * 100}% ${(Math.floor(k / 2) * 100) / 3}%"></i>${d}` +
+            small(k ? (!g.available(s, k) ? 'Plan' : s.crew[k - 1] + ' assigned') : 'Home'),
           job === k - 1,
         ),
       )
       .join('') +
     '</div>' +
     (job < 0
-      ? title(
+      ? upgrade(0) +
+        title(
           'Hearth · ' + g.ranks[g.rank(s)],
           g.beds(s) - s.pop + ' empty beds · ' + s.waiting + ' waiting',
         ) +
@@ -413,6 +509,7 @@ function den() {
         action('page1', 'Expand the Den', 'Bunks, workshops and training')
       : steps() +
         units(false, [job]) +
+        (g.available(s, job + 1) ? upgrade(job + 1) : '') +
         tip(
           job >= 3
             ? g.benefits[job - 2] +
@@ -433,7 +530,11 @@ function hoard() {
   return (
     title(
       'Tribe shrine',
-      s.front + '/20 treasures · ' + (g.synergy(s) ? 'Matched · +10% power' : 'Pair a family for +10% power'),
+      s.front +
+        '/' +
+        g.treasures.length +
+        ' treasures · ' +
+        (g.synergy(s) ? 'Matched · +10% power' : 'Pair a family for +10% power'),
     ) +
     '<div class="altar">' +
     ['Claw', 'Shell', 'Spark']
@@ -457,9 +558,13 @@ function hoard() {
 }
 function legacy() {
   return (
-    menuTabs(['Milestones', 'Research', 'Settings']) +
+    menuTabs(['Chronicle', 'Research', 'Settings']) +
     (page === 0
-      ? title('From one to many', s.pop + ' goblins · Chief Lv ' + g.chief(s)) +
+      ? chronicle(s) +
+        title(
+          'From one to many',
+          s.pop + (s.pop === 1 ? ' goblin' : ' goblins') + ' · Chief Lv ' + g.chief(s),
+        ) +
         g.ranks
           .map(
             (r, k) =>
@@ -469,7 +574,7 @@ function legacy() {
         title('Friends of the tribe', s.front >= 5 ? 'Fen · captain rescued' : 'Free Fen on floor 5') +
         tip(
           s.front >= 14
-            ? 'Saff has joined the hearth. Your Chief now leads as a Goblin Lord.'
+            ? 'Saff has joined the hearth. The title of Goblin Lord comes with a chair.'
             : 'Find Saff beyond the Drowned Abbess on floor 14.',
         )
       : page === 1
@@ -491,8 +596,8 @@ function legacy() {
 }
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 app.innerHTML =
-  '<header></header><button hidden class="notice" data-id="dismiss"></button><main><div class="stage"><div class="cap"></div><div class="lane"></div><div class="report"></div><div class="ledger"></div></div><section></section></main><nav>' +
-  tabs.map((x, i) => '<button data-id="tab' + i + '">' + icon(symbols[i]) + x + '</button>').join('') +
+  '<header></header><button hidden class="notice" data-id="dismiss"></button><main><div class="stage"><div class="chapter"></div><div class="cap"></div><div class="lane"></div><div class="report"></div><button class="margin" data-id="tab4"></button></div><section></section></main><nav>' +
+  tabs.map((x, i) => '<button data-id="tab' + i + '">' + '<i></i>' + x + '</button>').join('') +
   '</nav>'
 const el = (selector: string) => app.querySelector<HTMLElement>(selector)!
 const lane = el('.lane'),
@@ -500,20 +605,55 @@ const lane = el('.lane'),
 let artKey = '',
   previous = ''
 function render(attack = false) {
+  const destination = unfolded ? 'Kesh' : ['The Road', 'The Tribe', 'The Den', 'The Hoard', 'Legacy'][tab]
+  const notes = entries(s)
+  const chapter =
+    '<h1><button class="unroll" data-id="unroll">' +
+    destination +
+    '<small>' +
+    (unfolded ? 'Fold the map ↑' : 'Unroll the map ↓') +
+    '</small></button></h1><button data-id="tab4" aria-label="Read the chronicle" class="scribe">' +
+    (notes.length === 1 ? '1 leaf' : notes.length + ' leaves') +
+    '</button>'
+  if (el('.chapter').innerHTML !== chapter) {
+    const grew = Number(app.dataset.leaves) < notes.length
+    el('.chapter').innerHTML = chapter
+    app.dataset.leaves = String(notes.length)
+    if (grew) el('.scribe').classList.add('inscribed')
+  }
+  app.dataset.rank = String(g.rank(s))
+  app.dataset.tab = String(tab)
   el('header').innerHTML = header()
-  el('main').classList.toggle('compact', tab > 0)
+  el('main').classList.toggle('unfolded', unfolded)
   el('.notice').hidden = !notice && canSave
   el('.notice').textContent = canSave ? notice + ' ×' : 'Storage unavailable · progress may be lost'
   el('.cap').innerHTML = stageTop()
+  el('.margin').innerHTML = '<b>' + notes[0].name + '</b><q>' + notes[0].story + '</q>'
   el('.report').innerHTML = status()
-  el('.ledger').innerHTML = census()
-  const art = scene(s, tab, job, false) + s.rooms.join('')
-  if (art !== artKey || (attack && !tab && s.patrol && !s.rest)) {
+
+  const art = [
+    unfolded,
+    tab,
+    job,
+    s.zone,
+    s.patrol,
+    !!s.rest,
+    s.pop,
+    s.formation,
+    s.rooms,
+    s.upgrades,
+    s.army,
+    s.crew,
+    s.studies,
+    s.front,
+    job >= 0 && !!g.output(s, job),
+  ].join(':')
+  if (art !== artKey || (!unfolded && attack && !tab && s.patrol && !s.rest)) {
     lane.innerHTML = scene(s, tab, job, attack)
     artKey = art
-    animate(el('.window'), s)
+    if (!unfolded) animate(el('.window'), s, tab, job, attack)
   }
-  const menu = [adventure, tribe, den, hoard, legacy][tab]()
+  const menu = unfolded ? tapestry() : [adventure, tribe, den, hoard, legacy][tab]()
   if (previous !== menu) {
     const top = section.scrollTop
     const focus = section.contains(document.activeElement)
@@ -521,7 +661,7 @@ function render(attack = false) {
       : null
     section.innerHTML = menu
     previous = menu
-    if (tab === 1 || tab === 4) portraits()
+    galleries(s)
     section.scrollTop = top
     if (focus) section.querySelector<HTMLElement>('[data-id="' + focus + '"]')?.focus({ preventScroll: true })
   }
@@ -549,6 +689,7 @@ function go(t: number, p = 0) {
   tab = t
   page = p
   map = false
+  unfolded = false
   job = -1
   window.scrollTo(0, 0)
   section.scrollTop = 0
@@ -559,6 +700,10 @@ app.addEventListener('click', (e) => {
   const n = Number(id.match(/\d+/)?.[0])
   catchUp()
   switch (id.replace(/\d+x?$/, '')) {
+    case 'unroll':
+      unfolded = !unfolded
+      window.scrollTo(0, 0)
+      break
     case 'tab':
       go(n)
       break
@@ -586,10 +731,11 @@ app.addEventListener('click', (e) => {
       notice = ''
       break
     case 'retry':
+      previous = ''
       artKey = ''
       break
     case 'map': {
-      const open = !map
+      const open = unfolded || !map
       go(0)
       map = open
       break
@@ -639,6 +785,16 @@ app.addEventListener('click', (e) => {
     case 'policy':
       if (g.captain(s)) s.policy = n
       break
+    case 'site':
+      go(2, 1)
+      break
+    case 'find':
+      gem = n
+      go(3)
+      break
+    case 'improve':
+      g.improve(s, n)
+      break
     case 'build':
       g.build(s, n)
       break
@@ -655,12 +811,13 @@ app.addEventListener('click', (e) => {
       gem = s.shrine[n] >= 0 ? s.shrine[n] : g.treasures.findIndex((t) => t.slot === n)
       break
     case 'job':
-      if (tab !== 2 || page !== 0) go(2)
+      if (unfolded || tab !== 2 || page !== 0 || (e.target as Element).closest('.gallery,.plan')) go(2)
       job = id.endsWith('x') ? n - 1 : n
       break
   }
   save()
   render()
+  if (id.startsWith('site')) document.getElementById('building' + (n - 3))?.scrollIntoView({ block: 'start' })
   chime()
 })
 let held = false,
