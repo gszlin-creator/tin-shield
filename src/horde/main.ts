@@ -1,4 +1,4 @@
-import '@fontsource-variable/bitter'
+import '@fontsource-variable/alegreya'
 import './style.css'
 import { chronicle, entries } from './chronicle'
 import { icon } from './icons'
@@ -453,7 +453,7 @@ function warren() {
     cutaway.join('') +
     (next < 0
       ? ''
-      : `<button class="plan" data-id="${next < 4 ? 'job' + next + 'x' : 'buildings'}"><i></i>Plan the ${g.sites[next]}${small(next < 4 ? 'Send a worker to open this site' : 'See building costs')} </button>`) +
+      : `<button class="plan" data-id="${next < 4 ? 'job' + next + 'x' : 'buildings'}">${icon(jobIcons[next - 1] ?? 'hammer')}Plan the ${g.sites[next]}${small(next < 4 ? 'Send a worker to open this site' : 'See building costs')} </button>`) +
     '</div>'
   )
 }
@@ -630,7 +630,17 @@ function legacy() {
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 app.innerHTML =
   '<header></header><button hidden class="notice" data-id="dismiss"></button><main><div class="stage"><div class="chapter"></div><div class="cap"></div><div class="lane"></div><div class="report"></div><button class="margin" data-id="tab4"></button></div><section></section></main><nav>' +
-  tabs.map((x, i) => '<button data-id="tab' + i + '">' + '<i></i>' + x + '</button>').join('') +
+  tabs
+    .map(
+      (x, i) =>
+        '<button data-id="tab' +
+        i +
+        '">' +
+        icon(['trail', 'tribe', 'den', 'coin', 'star'][i]) +
+        x +
+        '</button>',
+    )
+    .join('') +
   '</nav>'
 const el = (selector: string) => app.querySelector<HTMLElement>(selector)!
 const lane = el('.lane'),

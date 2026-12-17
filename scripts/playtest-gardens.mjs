@@ -1,0 +1,130 @@
+// Accelerate only the clock. All decisions go through mobile controls.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { resolve } from 'node:path'
+const browser = await chromium.launch({ executablePath: process.env.PLAYTEST_CHROME })
+try {
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    offline: true,
+  })
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const base = 'https://kesh.test/tin-shield/'
+  await p.route(base + '**', (r) =>
+    r.fulfill({ path: resolve('dist', r.request().url().slice(base.length) || 'index.html') }),
+  )
+  let seconds = 0,
+    taps = 0
+  await p.clock.setFixedTime(new Date(100000))
+  await p.goto(base)
+  await p.evaluate(() => document.fonts.ready)
+  p.setDefaultTimeout(3000)
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('goblins-tribe-v1')).tribe)
+  const saveShot = async (name) => {
+    if (process.env.SHOTS) {
+      await p.waitForTimeout(900)
+      await p.screenshot({ path: resolve(process.env.SHOTS, name + '.png') })
+    }
+  }
+  const wait = async (n) => {
+    seconds += n
+    await p.clock.setFixedTime(new Date(100000 + seconds * 1000))
+    await p.waitForTimeout(370)
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390)
+  }
+  async function tap(id, optional = false) {
+    const button = p.locator((id.startsWith('tab') ? 'nav ' : '') + '[data-id="' + id + '"]').first()
+    if (optional && (!(await button.count()) || !(await button.isEnabled()))) return false
+    await button.evaluate((b) => b.scrollIntoView({ block: 'center' }))
+    await button.tap()
+    taps++
+    return true
+  }
+  assert.equal((await read()).pop, 1)
+  await saveShot('arrival')
+  await tap('order1')
+  await wait(2)
+  assert.equal((await read()).damage, 16)
+  await tap('order0')
+  await wait(6)
+  await tap('order2')
+  await wait(10)
+  await tap('tab1')
+  await tap('recruit')
+  await tap('welcome')
+  await tap('page1')
+  for (const k of [0, 1, 2]) await tap('plus' + k, true)
+  await tap('tab0')
+  await tap('map')
+  await tap('auto')
+  await tap('map')
+  const threshold = process.env.EARLY_INDUSTRY ? 12 : 24
+  let front = 0
+  for (let t = 0; t < 65; t++) {
+    await wait(24)
+    let s = await read()
+    console.log(
+      seconds + 's',
+      s.front + ' clear',
+      s.zone + 1 + ' patrol',
+      s.pop + ' pop',
+      s.losses + ' defeats',
+      s.rooms.join(''),
+      s.upgrades.join('') + ' improvements',
+      s.gold + ' gold',
+      s.crew.join(','),
+      s.stock.slice(0, 4).join(','),
+      s.hungry ? 'hungry' : '',
+      taps + ' taps',
+    )
+    if (s.front >= 20) break
+    if (s.zone >= 14 && front < 14) await saveShot('gardens')
+    front = s.zone
+    await tap('tab2')
+    await tap('page1')
+    for (const i of [0, 1, 5, 7, 4, 6, 3, 2]) await tap('build' + i, true)
+    await tap('improve0', true)
+    if (t === 4) {
+      await tap('page0')
+      await saveShot('warren')
+    }
+    if (t % 3 === 1) {
+      await tap('tab4')
+      await tap('page1')
+      for (let i = 0; i < 5; i++) await tap('study' + i, true)
+    }
+    await tap('tab1')
+    await tap('page1')
+    await tap('amount1')
+    s = await read()
+    for (const k of [0, 1, 2, 3, 6, 4, 5]) {
+      const desired = [
+        s.pop >= threshold ? 4 : 1,
+        s.pop >= threshold ? 4 : 1,
+        Math.ceil(s.pop / 100) + 1,
+        1,
+        1,
+        1,
+        1,
+      ][k]
+      for (let i = s.crew[k]; i < desired; i++) if (!(await tap('plus' + k, true))) break
+    }
+    await tap('page0')
+    await tap('amount600')
+    for (const i of [6, 4, 2, 0]) if (await tap('plus' + i, true)) break
+    await tap('page2')
+    for (const i of [3, 2, 1]) if (await tap('line' + i, true)) break
+    await tap('policy2', true)
+    await tap('tab0')
+    s = await read()
+    if (s.front > s.zone && !s.rest) await tap('zone' + s.front, true)
+    if (s.front === 19) await saveShot('orchard')
+  }
+  assert.equal((await read()).front, 20)
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

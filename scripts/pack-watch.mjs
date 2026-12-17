@@ -25,7 +25,7 @@ const code = read('dist/' + script[1]).replace(
   (_, file) => embed(file),
 )
 const licenses = [
-  read('node_modules/@fontsource-variable/bitter/LICENSE'),
+  read('node_modules/@fontsource-variable/alegreya/LICENSE'),
   read('src/horde/plates/LICENSE'),
 ].join('\n')
 mkdirSync('playtest', { recursive: true })

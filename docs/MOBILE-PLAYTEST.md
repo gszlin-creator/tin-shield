@@ -1,0 +1,30 @@
+# Kesh mobile playtest
+
+Two clean saves on a 390 × 844 Chromium touch viewport cleared floor 20. The script advances game time, reads the save and uses on-screen buttons for every action. It neither seeds resources nor changes the save. It centres targets before tapping, so the separate touch suite covers actual swipes. After the opening, the script checks progress every 24 game seconds. These times are checkpoints, not estimates of a new player's session length.
+
+Run `npm run build` and `PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs`. Set `EARLY_INDUSTRY=1` to expand gathering at 12 residents instead of 24. Both strategies use automatic welcomes, automatic travel between bosses, batch assignments, research, hearth improvements and captain orders when available. Neither needs to equip a relic or improve a workshop.
+
+| Checkpoint | Early gathering | Warband first |
+| --- | ---: | ---: |
+| First bunkhouse purchase | 0:42 | 0:42 |
+| First observed floor 4 clear | 3:54 | 2:18 |
+| First observed Cellar King clear | 4:18 | 3:54 |
+| First observed patrol in Poison Gardens | 9:30 | 9:30 |
+| All 20 floors clear | 13:30 | 13:06 |
+| Final population | 566 | 600 |
+| Defeats | 5 | 4 |
+| Scripted taps | 443 | 438 |
+
+## What changed the outcome
+
+**Workforce.** At 12 residents, four miners, four woodcutters, two fishers and a smith left only the Chief fighting. The early build lost five times before reaching the Cellar King. Waiting until 24 residents to expand mining and woodcutting moved the difficulty to the boss. Show projected marching strength while assigning workers. Let the player keep a reserve and assign new arrivals in one action. The script repeatedly checks menus and reselects formations, so its tap count is an upper-workload example.
+
+**Orders.** Two additional fresh openings reached the Cellar King with 70 HP, 33 damage per turn and the same 12 residents. Charging whenever ready lost on turn six. Blocking each Royal crush cut 21 damage to 5, leaving 13 HP before the winning tenth blow. The warning is useful, but a player who spends a boost on turn one cannot block turn three. Show the next three enemy turns alongside the shared cooldown. Keep this timing puzzle.
+
+**Late campaign.** No deaths after the first boss in either complete run. The second had 581 marching at the last boss, 5,903 damage against 17,962 HP, 1,680 food and about 13,800 gold. The Den filled all 600 beds before the finale. There is little pressure to specialise or experiment with the shrine. Try optional Garden challenges that reward using existing systems before raising mandatory costs.
+
+## Expansion sequence
+
+1. Give the Chief a three-turn forecast and show the marching count after a proposed job change. Offer saved staffing priorities after rescuing Fen.
+2. Add optional Garden contracts. Try a pollen surge countered by stockpiled Tonic or a timely Block. Spend excess gold on visible room commissions with a story and a distinct silhouette.
+3. Let the docks on Rue’s chart become the first foreign expedition. Send a detachment while the home Den keeps producing. Start with one port, a local supply problem and a return cargo that changes the Kesh docks.

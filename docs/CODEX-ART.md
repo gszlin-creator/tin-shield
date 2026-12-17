@@ -52,3 +52,12 @@ Chromium, 390 × 844 CSS pixels, emulated DPR 3 with the canvas capped at 2×. E
 | Hybrid | 0.03 | 0.13 | 0.40 |
 
 Use painted poses as the starting point for busy scenes. Sharing the atlas with Hybrid lets us reserve accents for important actions. Living saves drawing work for the illustrator, but its procedural accents still cost rendering time. Treat the short samples as directional.
+
+## Mobile page furniture
+
+Treat the Den painting as a composition reference. Draw or source each object in full on transparency. A hand, rope, beam or feather must end naturally or meet a visible support. A second parchment rectangle, hard seam, neighbouring sprite or severed border fails review.
+
+- Use Alegreya Variable for controls and copy, with lining tabular numerals for changing values. Use Codex for the chapter title alone.
+- Keep the painted scribe beside the title, the books and quill on the Chronicle control, and a thin gilded stop between them. The number of leaves stays live text. Keep the brightness change on the ink silhouette.
+- The briar is one continuous ink line with small lapis flowers and intermittent gold leaves. Preserve the quiet gaps and offset the facing margin. Use the same parchment behind the dock pennants. Draw their rims around whole transparent icons.
+- Match the planned room to its tool. Keep one winding mechanism aligned with the ropes. Check the lift at both ends of travel. Inspect the Chronicle snail, selected Hoard relic, map, doors and all five tabs at 320 and 390 CSS pixels and again at desktop width.
