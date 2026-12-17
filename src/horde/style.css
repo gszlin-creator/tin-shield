@@ -8,10 +8,12 @@
   --blue: #1c387e;
   --red: #8d311b;
   --gold: #ae7322;
-  --pigment: brightness(2.15) saturate(1.25) hue-rotate(-14deg);
-  --edges: radial-gradient(ellipse 70% 64% at 49% 52%, #000d 24%, #000a 62%, transparent 96%);
+  --pigment: brightness(0.82) saturate(1.14) hue-rotate(-10deg);
+  --edges: radial-gradient(ellipse 68% 66% at 50% 51%, #000 76%, transparent 99%);
   --ink-sheet: url(./plates/ink.webp);
-  --lapis: #25448a;
+  --lapis: #102e73;
+  --cream: #ffedb3;
+  --letter-shadow: 0 1px 3px #101849, 0 0 2px #111743;
   --wash: url(./plates/wash.svg), url(./plates/paper.webp);
   --bar: clamp(72px, 18vw, 94px);
   --safe: env(safe-area-inset-bottom, 0px);
@@ -288,8 +290,8 @@ nav button + button:before {
   background: linear-gradient(transparent, #94652a, transparent);
 }
 nav button[aria-current] {
-  color: #fff8d3;
-  text-shadow: 0 1px 2px #100f35;
+  color: var(--cream);
+  text-shadow: var(--letter-shadow);
 }
 nav button[aria-current]:after {
   content: '';
@@ -297,6 +299,8 @@ nav button[aria-current]:after {
   inset: -2px -3px 0;
   z-index: -1;
   background: var(--ink-sheet) center 7.8%/106% 323% no-repeat;
+  filter: var(--pigment);
+  mask-image: var(--edges);
 }
 nav button:first-child {
   flex: 1.15;
@@ -395,13 +399,13 @@ canvas {
 .rail i {
   display: block;
   height: 100%;
-  background: var(--wash), #356637;
+  background: var(--wash), #206039;
   background-blend-mode: soft-light, multiply;
   border-radius: 40% 25% 30% 18%/28% 46% 31% 42%;
 }
 .vital-foe i,
 .critical i {
-  background-color: #af2d18;
+  background-color: #a11e14;
 }
 .hpMark {
   font-size: 11px;
@@ -943,7 +947,6 @@ header .token {
 .training .pill {
   border-radius: 30px;
   border: 3px double #8d5518;
-  background-color: #294b87;
   padding: 8px 14px;
 }
 @media (max-width: 360px) {
@@ -1399,16 +1402,7 @@ section .project {
 .blueprint .bill {
   font-size: 0.86rem;
 }
-/* Pigment sits beneath the lettering, letting the parchment show through. */
-nav button[aria-current] {
-  color: #162944;
-  text-shadow: none;
-}
-nav button[aria-current]:after {
-  filter: var(--pigment);
-  opacity: 0.47;
-  mask-image: var(--edges);
-}
+/* Only the brushstroke is filtered. Icons and lettering retain their own colours. */
 .relics button[aria-pressed='true'],
 .chapters .pill[aria-pressed='true'],
 .pill[aria-pressed='true']:not(.chapters *),
@@ -1421,8 +1415,8 @@ nav button[aria-current]:after {
   isolation: isolate;
   position: relative;
   background: none;
-  color: #172e50;
-  text-shadow: none;
+  color: var(--cream);
+  text-shadow: var(--letter-shadow);
   box-shadow: none;
   border: 0;
 }
@@ -1442,22 +1436,32 @@ nav button[aria-current]:after {
   z-index: -1;
   pointer-events: none;
   background: var(--ink-sheet) center 7.8%/105% 326% no-repeat;
-  opacity: 0.42;
   filter: var(--pigment);
   mask-image: var(--edges);
 }
-.chapters .pill[aria-pressed='true']:before {
+/* Vermilion marks an action. A selected choice always keeps the lapis wash. */
+:is(
+    .project button:enabled,
+    .action.gold,
+    .commission .pill:enabled,
+    .training .pill,
+    .contract button:enabled,
+    .leaf button:enabled
+  ):not([aria-pressed='true']):before {
   background-position-y: 60%;
-  opacity: 0.37;
-  filter: brightness(1.45) saturate(1.4);
+  filter: brightness(0.82) saturate(1.12);
 }
-.chapters .pill[aria-pressed='true'] {
-  color: #601f13;
-}
-.pill[aria-pressed='true'] small,
-.action.gold small,
-.project button:enabled small {
-  color: #253655;
+:is(
+    .pill[aria-pressed='true'],
+    .action.gold,
+    .project button:enabled,
+    .commission .pill:enabled,
+    .training .pill,
+    .contract button:enabled,
+    .leaf button:enabled
+  )
+  small {
+  color: var(--cream);
 }
 .pill[aria-pressed='true']:after {
   content: '';
@@ -1592,6 +1596,6 @@ nav button[aria-current]:after {
   color: var(--blue);
 }
 .relics button[aria-pressed='true'] small {
-  color: #172e50;
+  color: var(--cream);
   text-decoration: underline;
 }

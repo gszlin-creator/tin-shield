@@ -31,7 +31,7 @@ Use representative ranks behind the Chief and keep the foe in its own lane. Show
 
 ## Reading the page
 
-Keep the mobile dock on a single strip of parchment with fine ink dividers. A lapis wash marks the current destination. A red bookmark marks the active local tab. Use red headings with a narrow ruled margin for new sections, blue text and an arrow for links, and gilt edging for primary actions. Leave passive rows on paper. Blend pigment grain into health tracks and selected controls. Retain text, numbers, focus and selected states independently of colour.
+Keep the mobile dock on a single strip of parchment with fine ink dividers. Midnight lapis marks the current destination, local tab and selected choices. Deep vermilion marks primary actions. Set both in cream with a fine shadow. Use red headings with a narrow ruled margin for new sections and blue text with an arrow for links. Leave passive rows on paper. Blend pigment grain into health tracks and selected controls. Retain text, numbers, focus and selected states independently of colour.
 
 Place the Captain at the head of a grounded crowd. Share role indices between portraits, the Kin Hall and both pose sheets. Allow big bodies to rise above the back rank. Reduce the number of representatives before shrinking a bugbear to raider size. Check idle, contact and recovery with mixed roles and with a single recruit.
 
