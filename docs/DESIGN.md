@@ -1,6 +1,10 @@
 # Goblins! · The growing Codex
 
-Goblins! is the main game. Kesh is seen from below the Copper Kettle, through the eyes of a goblin who has decided to try planning ahead. The first page must make sense with one goblin, one stolen tarp and an implausibly confident grin. A player returning after founding a horde should still recognise that hillside.
+Goblins! is the main game. The Chief arrives in Kesh on the day the town crier announces a newly discovered dungeon beneath the city. Adventurers flock to the inns. The Chief takes the only free room, a cellar under the Copper Kettle. The first page must make sense with one goblin, one stolen tarp and an implausibly confident grin. A player returning after founding a horde should still recognise that hillside.
+
+## Geography and future chapters
+
+Kesh is the first city. Its dungeon connects the Drowned Cellars, Sunken Chapel and Poison Gardens. The Den is the tribe’s home beneath the inn. Keep its rooms separate from the dungeon’s floors. The Crown of Kesh is a local milestone. Rue’s shipping chart and the docks point to other cities and continents. Future journeys should extend the map through named roads and ports with a clear way home. Start each destination on a new chapter with its own local route and numbering. Preserve Kesh, its galleries and its Chronicle when travelling. Only Kesh is currently playable.
 
 ## Make growth visible
 
@@ -27,7 +31,7 @@ Use representative ranks behind the Chief and keep the foe in its own lane. Show
 
 ## Touch and release checks
 
-Use one vertical document on phones, including wide touchscreens. Keep horizontal movement inside the painting. Preserve pinch zoom, safe areas, the fixed dock and space below the last control. Restrict split scrolling to wide fine-pointer layouts. Defer disruptive redraws during gestures. Preserve reading position on updates. Verify swipes beginning on controls, long lists, changing room, returning to a chapter, reduced motion and storage reloads.
+Use one vertical document on phones, including wide touchscreens. Keep horizontal movement inside the painting. Preserve pinch zoom, safe areas, the fixed dock and space below the last control. Restrict split scrolling to wide fine-pointer layouts. Preserve live controls, focus and scroll anchors through game ticks. Wait for the final touch to lift and momentum scrolling to settle before refreshing. Native panning can cancel a pointer before the touch ends. Keep combat orders visible above the dock at 320 × 568. Preserve reading position on updates. Verify swipes beginning on controls, long lists, changing room, returning to a chapter, reduced motion and storage reloads.
 
 Follow [the release routine](../README.md). The fresh campaign test makes decisions every ten seconds and measures reachability. The browser warren test seeds late resources to inspect all 55 setting states, links and 52 leaves. Repeat with a small phone, wide touch viewport and desktop. Measure callback timing separately from the painted cadence. Emulation cannot establish battery drain, real touch feel or sustained performance on a physical phone.
 

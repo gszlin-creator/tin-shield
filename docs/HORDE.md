@@ -1,6 +1,6 @@
 # Goblins! · Founding a tribe
 
-The Chief left home to try a ridiculous idea. What if goblins planned ahead? The first rat gives up a prisoner. Pip needs a bed. The next three want supper. A place under the Copper Kettle becomes a warren, and the warren can send an army into Kesh.
+The Chief left home to try a ridiculous idea. What if goblins planned ahead? The Chief arrives in Kesh as the city announces a newly discovered dungeon beneath its streets. The first rat gives up a prisoner. Pip needs a bed. The next three want supper. A place under the Copper Kettle becomes a warren, and the warren can send an army under Kesh.
 
 ## One population
 
@@ -22,7 +22,7 @@ Pip joins on the first win. Later arrivals wait for beds and cost two food each.
 
 The Den works during fights, retreat and recovery. Gatherers supply Copper, Oak and Food. Smiths, Cooks, Brewers and Runesmiths convert supplies into Steel, Stew, Tonic and Sigils. Crafting protects the next building budget and meals. The room view shows the reserve and pauses the work animation on shortages.
 
-Adventure resolves one attack per beat. Brace, Charge and Rally modify that beat, then share two beats of cooldown. Every third enemy swing is heavy. The forecast includes queued Brace and available Tonic. Killing the enemy cancels its swing. Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
+Adventure resolves one attack per beat. Block cuts incoming damage by 80% before rounding, Charge doubles base attack damage, and Heal restores up to 30% of maximum HP before the enemy hits (50% with research). All three leave the automatic attack running. They share a six-second interval. During the two intervening turns, tap to queue the next boost, pick another to replace it or repeat the tap to cancel. A buffered boost survives a win on the same floor. Defeat, retreat or changing floors clears it. Heal is unavailable at full health. Every third enemy swing is heavy. The forecast includes the order due next turn and available Tonic. Killing the enemy cancels its swing. Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
 
 Defeat costs eight seconds. Every sixteen seconds one wounded goblin returns. An Infirmary cuts this to six seconds and each improvement treats another goblin of the same role per visit. Three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five and build the Command tent for automatic orders. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
 

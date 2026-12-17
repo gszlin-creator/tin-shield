@@ -139,13 +139,15 @@ function status() {
         g.wounded(s) +
         ' hurt',
     )
-  return `<div class="training"><div><b>${s.patrol ? (s.rest ? 'Regrouping' : g.field(s) + ' marching · ' + g.tactics[g.active(s)]) : 'At the hearth'}</b>${small(s.last)}</div>${btn('rest', s.patrol ? 'Retreat' : 'March')}<progress max="${g.beat}"></progress></div>`
+  return `<div class="training"><div><b>${s.patrol ? (s.rest ? 'Regrouping' : g.field(s) + ' marching · ' + g.tactics[g.active(s)]) : 'At the hearth'}</b>${small(s.last)}</div>${btn('rest', s.patrol ? 'Retreat' : 'March')}<progress aria-label="Next turn" max="${g.beat}"></progress></div>`
 }
 function nextStep() {
   const n = g.recruitable(s)
   if (s.pop === 1 && !s.patrol) return tip('Tap March to send the Chief down the Wet Stairs.')
   if (s.pop === 1)
-    return tip('You left the tribe to build a better home. Beat the rat to rescue Pip, your first recruit.')
+    return tip(
+      'You arrive as Kesh announces a dungeon beneath the city. Beat the rat to rescue Pip, your first recruit.',
+    )
   if (s.hungry) return action('food', 'Empty pantry · −30% power', 'Send goblins fishing at the Den')
   if (s.pop === 2 && g.free(s))
     return action('tab1', 'Pip joined the tribe!', 'Assign your first raider or worker', true)
@@ -164,10 +166,55 @@ function nextStep() {
     return action('tab1', g.free(s) + ' goblins looking for work', 'Assign to the warband or the Den')
   return ''
 }
+function ordersPanel() {
+  const order = g.nextOrder(s)
+  const hit = g.forecast(s, order)
+  const heavy = g.heavy(s) && hit.taken > 0
+  const selected = s.order >= 0 ? s.order : order
+  const timing = s.cool ? 'in ' + (s.cool + 1) + ' turns' : 'next turn'
+  const hint =
+    selected >= 0
+      ? (s.order < 0 ? 'Captain' : 'Queued') +
+        ' · ' +
+        g.orders[selected] +
+        ' ' +
+        timing +
+        (s.order < 0 ? '' : ' · tap to undo')
+      : s.cool
+        ? 'Queue now · Boost in ' + (s.cool + 1) + ' turns'
+        : 'Auto attack every 2s · Boost every 6s'
+  const foe = !hit.taken
+    ? 'Finishing blow'
+    : (heavy ? g.routes[s.zone].signature || 'Heavy hit' : 'Enemy') + ' deals ' + hit.taken
+  const effects = [
+    'Stops 80%',
+    '2× attack',
+    !g.healing(s)
+      ? 'Full HP'
+      : s.cool
+        ? (s.studies[4] ? '50%' : '30%') + ' max HP'
+        : '+' + g.healing(s) + ' HP',
+  ]
+  return (
+    `<div class="orders"><div class="warning ${heavy ? 'hot' : ''}"><b>You deal ${hit.damage}</b><b>${foe}</b></div>
+    <small role="status">${hint}</small>` +
+    group(
+      g.orders.map((o, k) =>
+        btn(
+          'order' + k,
+          icon(['crest', 'trail', 'heart'][k]) + o + small(effects[k]),
+          selected === k,
+          k === 2 && !g.healing(s) && s.order !== 2,
+        ),
+      ),
+    ) +
+    '</div>'
+  )
+}
 function adventure() {
   if (map)
     return (
-      title('Expeditions', 'Choose a floor to patrol') +
+      title('Kesh · Chapter I', 'A dungeon beneath the city. Choose a floor to patrol.') +
       btn('map', '← Back to patrol') +
       btn(
         'auto',
@@ -218,30 +265,16 @@ function adventure() {
   const r = g.routes[s.zone],
     next = g.has(s, s.zone) && s.zone < g.routes.length - 1,
     target = next ? s.zone + 1 : s.zone
-  const order = g.nextOrder(s),
-    danger = g.heavy(s),
-    fight = s.patrol && !s.rest
-  const damage = Math.ceil(g.incoming(s) * (order === 0 ? 0.2 : 1) * (danger && s.stock[5] ? 0.5 : 1))
-  const moves = ['Block 80%', '2× damage', s.studies[4] ? '+50% HP' : '+30% HP']
+  const fight = s.patrol && !s.rest
   return (
-    `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div>${btn('map', 'Map')}</div>
- <div class="rail"><i style="width:${100 * Math.min(s.wins[s.zone] / g.goals[s.zone], 1)}%"></i></div>
- <div class="facts"><span>${g.has(s, s.zone) ? '✓ Cleared' : s.wins[s.zone] + ' / ' + g.goals[s.zone] + ' wins'}</span><span>${g.power(s)} power · ${g.guard(s)} guard</span></div>` +
     (fight
-      ? `<div class="warning ${danger ? 'hot' : ''}"><b>${danger ? '! ' + (r.signature || 'Heavy strike') : 'Enemy strike'} · ${damage} HP</b><small>${s.cool ? 'Ready in ' + s.cool * 2 + 's' : order >= 0 ? (s.order < 0 ? 'Auto · ' : 'Queued · ') + g.orders[order] : 'Next beat'}</small></div>` +
-        group(
-          g.orders.map((o, k) =>
-            btn(
-              'order' + k,
-              icon(['crest', 'trail', 'heart'][k]) + o + small(moves[k]),
-              order === k,
-              !!s.cool,
-            ),
-          ),
-        )
+      ? ordersPanel()
       : s.rest
         ? tip('Recovering · ' + s.rest * 2 + 's. The Den keeps working.')
         : action('march', 'Return to the fight', 'The Den keeps working')) +
+    `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div>${btn('map', 'Map')}</div>
+ <div class="rail"><i style="width:${100 * Math.min(s.wins[s.zone] / g.goals[s.zone], 1)}%"></i></div>
+ <div class="facts"><span>${g.has(s, s.zone) ? '✓ Cleared' : s.wins[s.zone] + ' / ' + g.goals[s.zone] + ' wins'}</span><span>${g.power(s)} power · ${g.guard(s)} guard</span></div>` +
     (next
       ? action(
           'zone' + target,
@@ -253,7 +286,7 @@ function adventure() {
     (s.front === g.routes.length && s.zone === g.routes.length - 1
       ? tip(
           s.studies[5]
-            ? 'Goblindom · The Crown of Kesh is yours.'
+            ? 'The Crown of Kesh is yours. At the docks, Pip is pricing passage across the sea.'
             : 'The Orchard is clear. Raise 500 goblins and forge the Crown in Legacy → Research.',
         )
       : '') +
@@ -275,8 +308,8 @@ function adventure() {
 }
 const policies = [
   'Manual',
-  'Brace heavy hits',
-  'Rally below 45% · else Brace heavy hits',
+  'Block heavy hits',
+  'Heal below 45% · else Block heavy hits',
   'Charge at the start of each cycle',
 ]
 function units(combat: boolean, indices: number[]) {
@@ -323,7 +356,7 @@ function tribe() {
           ),
         )
         .join('') +
-      title('Captain’s orders', 'One command every three beats · tap to override') +
+      title('Captain’s orders', 'One order every 6s · manual orders take priority') +
       (g.captain(s)
         ? policies.map((x, n) => btn('policy' + n, x, s.policy === n)).join('')
         : action('buildings', 'Command tent', 'Free Fen at the Cellar King, then build the tent'))
@@ -604,6 +637,43 @@ const lane = el('.lane'),
   section = el('section')
 let artKey = '',
   previous = ''
+// Keep native focus, active touches and scroll anchors alive across idle ticks.
+const template = document.createElement('template')
+function refresh(parent: Element, html: string) {
+  template.innerHTML = html
+  reconcile(parent, template.content)
+}
+function reconcile(parent: Element, source: ParentNode) {
+  let current = parent.firstChild
+  for (const node of Array.from(source.childNodes)) {
+    if (!current) {
+      parent.append(node)
+      continue
+    }
+    const next = current.nextSibling
+    if (
+      current instanceof Element &&
+      node instanceof Element &&
+      current.tagName === node.tagName &&
+      current.getAttribute('data-id') === node.getAttribute('data-id')
+    ) {
+      for (const name of current.getAttributeNames())
+        if (!node.hasAttribute(name) && !(current instanceof HTMLProgressElement && name === 'value'))
+          current.removeAttribute(name)
+      for (const attr of Array.from(node.attributes))
+        if (current.getAttribute(attr.name) !== attr.value) current.setAttribute(attr.name, attr.value)
+      reconcile(current, node)
+    } else if (current.nodeType === Node.TEXT_NODE && node.nodeType === Node.TEXT_NODE) {
+      if (current.nodeValue !== node.nodeValue) current.nodeValue = node.nodeValue
+    } else current.replaceWith(node)
+    current = next
+  }
+  while (current) {
+    const next = current.nextSibling
+    current.remove()
+    current = next
+  }
+}
 function render(attack = false) {
   const destination = unfolded ? 'Kesh' : ['The Road', 'The Tribe', 'The Den', 'The Hoard', 'Legacy'][tab]
   const notes = entries(s)
@@ -617,19 +687,19 @@ function render(attack = false) {
     '</button>'
   if (el('.chapter').innerHTML !== chapter) {
     const grew = Number(app.dataset.leaves) < notes.length
-    el('.chapter').innerHTML = chapter
+    refresh(el('.chapter'), chapter)
     app.dataset.leaves = String(notes.length)
     if (grew) el('.scribe').classList.add('inscribed')
   }
   app.dataset.rank = String(g.rank(s))
   app.dataset.tab = String(tab)
-  el('header').innerHTML = header()
+  refresh(el('header'), header())
   el('main').classList.toggle('unfolded', unfolded)
   el('.notice').hidden = !notice && canSave
   el('.notice').textContent = canSave ? notice + ' ×' : 'Storage unavailable · progress may be lost'
-  el('.cap').innerHTML = stageTop()
+  refresh(el('.cap'), stageTop())
   el('.margin').innerHTML = '<b>' + notes[0].name + '</b><q>' + notes[0].story + '</q>'
-  el('.report').innerHTML = status()
+  refresh(el('.report'), status())
 
   const art = [
     unfolded,
@@ -655,15 +725,9 @@ function render(attack = false) {
   }
   const menu = unfolded ? tapestry() : [adventure, tribe, den, hoard, legacy][tab]()
   if (previous !== menu) {
-    const top = section.scrollTop
-    const focus = section.contains(document.activeElement)
-      ? (document.activeElement as HTMLElement).dataset.id
-      : null
-    section.innerHTML = menu
+    refresh(section, menu)
     previous = menu
     galleries(s)
-    section.scrollTop = top
-    if (focus) section.querySelector<HTMLElement>('[data-id="' + focus + '"]')?.focus({ preventScroll: true })
   }
   app
     .querySelectorAll('nav button')
@@ -816,11 +880,13 @@ app.addEventListener('click', (e) => {
       break
   }
   save()
+  pending = false
   render()
   if (id.startsWith('site')) document.getElementById('building' + (n - 3))?.scrollIntoView({ block: 'start' })
   chime()
 })
-let held = false,
+let touching = false,
+  held = false,
   quiet = 0,
   pending = false
 function delay() {
@@ -834,6 +900,16 @@ document.addEventListener(
   },
   { passive: true },
 )
+// Native panning cancels the pointer well before the finger lifts.
+for (const type of ['touchstart', 'touchend', 'touchcancel'] as const)
+  document.addEventListener(
+    type,
+    (e) => {
+      touching = e.touches.length > 0
+      delay()
+    },
+    { passive: true },
+  )
 for (const event of ['pointerup', 'pointercancel', 'touchend', 'touchcancel'])
   document.addEventListener(
     event,
@@ -844,13 +920,14 @@ for (const event of ['pointerup', 'pointercancel', 'touchend', 'touchcancel'])
     { passive: true },
   )
 window.addEventListener('blur', () => {
+  touching = false
   held = false
 })
 window.addEventListener('pagehide', save)
 function update() {
   if (document.hidden) return
   if (catchUp()) pending = true
-  if (!held && performance.now() > quiet && pending) {
+  if (!touching && !held && performance.now() > quiet && pending) {
     render(true)
     pending = false
   }

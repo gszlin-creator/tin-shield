@@ -2,11 +2,11 @@
 
 [Play the test build](https://gszlin-creator.github.io/tin-shield/)
 
-A single-player idle horde simulator in Kesh. You left your old tribe with an idea and a stolen tarp under the Copper Kettle. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
+A single-player idle horde simulator in Kesh. You arrive in Kesh just as the town crier announces a newly discovered dungeon beneath the city. A stolen tarp under the Copper Kettle becomes the start of your warren. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
 
 ## First patrol
 
-1. Open **Adventure**. The Chief fights automatically. Use Charge to finish the rat sooner. The first win brings Pip home.
+1. Open **Adventure**. The Chief fights automatically. Choose Block, Charge or Heal to boost a turn. Tap an order again to cancel it. The first win brings Pip home.
 2. Open **Tribe**. Add a Raider, then welcome more goblins. Use Workers to send one to the Mine and one to the Yard. Release a goblin with the minus button to change jobs.
 3. In **Den → Build**, spend 4 Copper, 6 Oak and 10 gold on the first bunkhouse upgrade. Fishers keep the larger tribe fed.
 4. Clear floors to fill the **Hoard**. Display a treasure for an extra bonus. **Legacy** tracks milestones and research, with a confirmed reset under Settings.

@@ -38,7 +38,7 @@ export const tacticsText = [
   'Deal 20% more damage',
   'Every third attack deals double damage',
 ]
-export const orders = ['Brace', 'Charge', 'Rally']
+export const orders = ['Block', 'Charge', 'Heal']
 export const buildings = [
   'Bunkhouse',
   'Foundry',
@@ -72,7 +72,7 @@ export const discoveries = [
   '+4 guard for the warband',
   'Double arrivals after each victory',
   '+25% warband power',
-  'Rally restores an extra 20% HP',
+  'Heal restores an extra 20% HP',
   'Double gold and lead as Goblin King',
 ]
 export const studyFloor = [2, 4, 5, 8, 12, 20]
@@ -127,7 +127,7 @@ export function found(now: number) {
     patrol: true,
     damage: 0,
     taken: 0,
-    last: 'One goblin, one plan. Find a better home.',
+    last: 'Kesh announces a new dungeon beneath the city!',
     hungry: false,
   }
 }
@@ -268,12 +268,13 @@ export function travel(s: Tribe, n: number) {
   s.patrol = true
 }
 export function command(s: Tribe, n: number) {
-  if (!s.rest && s.patrol && !s.cool && orders[n]) s.order = s.order === n ? -1 : n
+  if (!s.rest && s.patrol && orders[n] && (n !== 2 || s.hp < maxHP(s) || s.order === 2))
+    s.order = s.order === n ? -1 : n
 }
 export const captain = (s: Tribe) => s.rooms[7] && (s.army[7] || s.front >= 5)
 export function nextOrder(s: Tribe) {
   if (!s.patrol || s.rest || s.cool) return -1
-  if (s.order >= 0) return s.order
+  if (s.order >= 0 && (s.order !== 2 || s.hp < maxHP(s))) return s.order
   if (!captain(s) || !s.policy) return -1
   if (s.policy === 2 && s.hp < maxHP(s) * 0.45) return 2
   if (heavy(s)) return 0
@@ -355,7 +356,21 @@ function victory(s: Tribe) {
       ? 'Pip joined! Give your first recruit a job.'
       : r.enemy + ' beaten · +' + r.reward * (1 + s.studies[5]) + ' gold'
   if (first && s.auto && routes[n + 1] && !routes[n + 1].boss) s.zone++
+  // Carry a buffered command into another fight on the same patrol.
+  const queued = s.order
   reset(s)
+  if (n === s.zone && (queued !== 2 || s.hp < maxHP(s))) s.order = queued
+}
+
+export const healing = (s: Tribe) =>
+  Math.min(maxHP(s) - s.hp, Math.ceil(maxHP(s) * (0.3 + 0.2 * s.studies[4])))
+export function forecast(s: Tribe, order = nextOrder(s)) {
+  const damage =
+    power(s) * (order === 1 ? 2 : 1) * (active(s) === 3 && heavy(s) ? 2 : 1) +
+    (heavy(s) ? boon(s, 'skill damage') : 0)
+  const tonic = heavy(s) && s.stock[5] > 0
+  const taken = damage >= s.enemy ? 0 : Math.ceil(incoming(s) * (order === 0 ? 0.2 : 1) * (tonic ? 0.5 : 1))
+  return { damage, taken, tonic }
 }
 function tick(s: Tribe) {
   s.ticks++
@@ -369,28 +384,34 @@ function tick(s: Tribe) {
   }
   const order = nextOrder(s)
   s.lastOrder = order
-  s.order = -1
+  if (!s.cool) s.order = -1
   if (order >= 0) s.cool = 2
   else if (s.cool) s.cool--
-  if (order === 2) heal(s, Math.ceil(maxHP(s) * (0.3 + 0.2 * s.studies[4])))
+  const restored = order === 2 ? healing(s) : 0
+  heal(s, restored)
   if (heavy(s)) heal(s, s.army[3] * 3)
-  s.damage =
-    power(s) * (order === 1 ? 2 : 1) * (active(s) === 3 && heavy(s) ? 2 : 1) +
-    (heavy(s) ? boon(s, 'skill damage') : 0)
+  const hit = forecast(s, order)
+  s.damage = hit.damage
   s.enemy -= s.damage
   if (s.enemy <= 0) {
     victory(s)
     return
   }
-  const tonic = heavy(s) && s.stock[5] > 0
-  if (tonic) s.stock[5]--
-  s.taken = Math.ceil(incoming(s) * (order === 0 ? 0.2 : 1) * (tonic ? 0.5 : 1))
+  if (hit.tonic) s.stock[5]--
+  s.taken = hit.taken
   s.hp = Math.max(0, s.hp - s.taken)
   s.turn++
-  s.last = (orders[order] ?? tactics[active(s)]) + ' · ' + s.damage + ' dealt · −' + s.taken + ' HP'
+  s.last =
+    (restored ? '+' + restored + ' HP' : (orders[order] ?? 'Auto')) +
+    ' · ' +
+    s.damage +
+    ' dealt · −' +
+    s.taken +
+    ' HP'
   if (s.hp) return
   s.losses++
   s.streak++
+  s.order = -1
   s.rest = 4
   s.cool = 0
   for (let j = 0; j < s.army.length; j++) {

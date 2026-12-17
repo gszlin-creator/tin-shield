@@ -1,7 +1,7 @@
 import * as g from './tribe'
 
 const ranks = [
-  'I left home with a saucepan, a plan and one dry sock. The plan is to get the other sock dry.',
+  'I arrived in Kesh with one dry sock just as the crier announced a newly discovered dungeon beneath the city. Rooms at the Copper Kettle went up to six silver. The cellar, he said, was free.',
   'Pip has moved in. He asked which half of the fire was his. I have drawn a line through the middle of it.',
   'Six of us now. We held a vote on whether to eat the last fish. The fish abstained.',
   'We have a marching song. Those who know the words march a safe distance ahead of those who know the tune.',
@@ -29,7 +29,7 @@ const floors = [
   'The porter kept one boot full of soil. Saff planted it beside the door.',
   'A lily asked for a volunteer. We sent the minutes of the last meeting. It is still chewing.',
   'The gardener collected a toll in old copper. We found every coin planted in neat rows.',
-  'Rue gave us a seed with instructions to leave it somewhere it could be forgotten. It has been entrusted to the committee.',
+  'Rue gave us a seed wrapped in a shipping chart. Beyond Kesh there are ports, whole continents, and a small brown stain. Pip wants to go there first.',
 ]
 const buildings = [
   'We put one bed above another. Pip calls this the discovery of upstairs.',
