@@ -95,3 +95,13 @@ The existing third painting shows a living goblin with a long red cap, boots and
 On the first visit, have Sedge bar the way while his customers get clear. The fight ends when the Chief knocks the feather from his cap. He knows the Chief’s family, has his own reasons to keep the route quiet and charges for directions. The Smuggler’s plume now has a story. On return patrols face the trap he left to keep the guild out. At Lock Nine he can turn up on the opposite bank with the same sack. Leave him free to disagree with the warren.
 
 The Reliquary has a blue crab in a small chest, distinct from the red crab in the pews despite their shared label. Keep that illustration available for a river encounter if the Keeper replaces it. The current Wicker porter painting reads as terracotta. A kiln-fired nursery pot carrying soil would fit the art and Chronicle.
+
+## Two roads out of Kesh · proposed expansion
+
+The Old Gate opens the river and brings news from home. Let both directions remain available. Keep the city as the place the player can always return to for dungeon raids and the original warren.
+
+**Overland.** Three plains tribes have different reasons to field warbands. The Reed Teeth collect a toll at the ford they rebuilt. The Long Pots are moving their winter stores across the same ford and want an escort. The Chief’s old neighbours have stolen the ferry to stop either side collecting the grain the neighbours owe them. Sedge knows where they hid it. Who holds the crossing changes the price of passage and who arrives at the Kettle. An agreement can settle it without annexing a village.
+
+**Downriver.** The answering lamp leads to a port at the tidal caves. The existing river boat can reach its inner harbour. Salt and cargo leave on deep-water ships. Introduce a ship’s captain at Lock Nine with a broken rudder and a deadline. Helping her gives the tribe a first berth abroad. Other players can earn passage with the harbourmaster. A relationship offers a route without making one missed encounter close a continent.
+
+**Across the sea.** Send a small party as passengers before the warren can afford ships of its own. A letter of introduction reveals a known foreign port and the name of someone waiting there. Tap the port on the chart, inspect the fare, crew and journey time, then choose passage. Keep a labelled route home. The first return voyage opens a regular trade agreement. Leave the far coast lightly drawn until local guides fill it in. Travel adds a dotted route, trade adds a gold harbour, and only territory actually held receives the home wash.
