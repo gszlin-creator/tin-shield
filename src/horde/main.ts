@@ -626,6 +626,7 @@ function steps() {
   )
 }
 function tribe() {
+  if(page===9)return atlas.classes(s)
   if(page===8)return atlas.companions(s)
   if (page === 7) return reach(s, mapScale)
   if (page === 6) return drills.board(s, drill, overwrite)
@@ -654,7 +655,7 @@ function tribe() {
     )
   return (
     sub +
-    (!page ? census(s) + atlas.muster(s) + (bandSheet ? stats(s, false) : '') + heroLink(s) : '') +
+    (!page ? census(s) + (s.front>=3?action('page9','Hearth callings',frontier.callings[s.world.calling]?.[0]??'Teach a marching fighter'): '')+ atlas.muster(s) + (bandSheet ? stats(s, false) : '') + heroLink(s) : '') +
     (!page && s.rooms[5]
       ? action(
           'drills',
@@ -1144,7 +1145,7 @@ function render(attack = false) {
 
   const paintedJob=abroad()?-10-onSite():job
   const art = [
-    paintedJob,s.world.fight?.turn,s.world.fight?.mode,s.world.fight?.stage,s.world.escort,
+    paintedJob,s.world.calling,s.world.fight?.turn,s.world.fight?.mode,s.world.fight?.stage,s.world.escort,
     unfolded,
     panel,
     job,
@@ -1230,7 +1231,7 @@ function viewName() {
   if(abroad())return page===4?'World map':frontier.places[onSite()].name
   if (tab === 0) return map ? 'Map' : 'Adventure'
   if (tab === 1)
-    return ['Warband', 'Workers', 'Formation', 'Intake', 'Captain', 'Heroes', 'Drill yard', 'Tribe’s reach','Escort'][
+    return ['Warband', 'Workers', 'Formation', 'Intake', 'Captain', 'Heroes', 'Drill yard', 'Tribe’s reach','Escort','Callings'][
       page
     ]
   if (tab === 2)
@@ -1376,6 +1377,10 @@ app.addEventListener('click', (e) => {
       : null
   const previousDock = dockTab()
   switch (command) {
+    case 'vanguard':if(frontier.filesFor(s)[n])s.world.lead=n;break
+    case 'calling':
+      if(!s.world.fight&&s.front>=frontier.opens[n])s.world.calling=s.world.calling===n?-1:n
+      break
     case 'companions':go(1,8);break
     case 'brief':
       atlas.brief(s,n)

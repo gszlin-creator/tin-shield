@@ -1,5 +1,5 @@
 import * as g from './tribe'
-import {locked,episodes,tales,places,learned,type Mode,type Battle} from './frontier'
+import {filesFor,activeCalling as fighter,locked,episodes,tales,places,learned,type Mode,type Battle} from './frontier'
 
 export function mode(i:number):Mode{return i===1||i===2?'war':'raid'}
 export function requirement(i:number,stage:number,m:Mode){
@@ -24,12 +24,12 @@ export function begin(s:g.Tribe,i:number,m:Mode){
  const need=requirement(i,stage,m)
  const ratio=Math.min(1.6,g.strength(s)/need)
  const power=g.power(s)/g.strength(s)
- const force=Math.round(9+ratio*5+Math.min(10,power*1.6))
- const guard=Math.min(6,Math.round(g.guard(s)/g.strength(s)*4))
+ const force=Math.round(9+Number(g.active(s)===2)*2+Number(g.active(s)===3)*3+ratio*5+Math.min(10,power*1.6))
+ const guard=Math.min(7,Number(g.active(s)===1)*2+Math.round(g.guard(s)/g.strength(s)*4))
  const max=m==='siege'?175+i*3+(w.fate===1&&i>=3&&i<=5?25:0):i===2?105+stage*22:78+stage*14
  if(m==='siege')s.stock[2]-=45
  w.fight={at:i,mode:m,stage,turn:0,hp:100,enemy:max,max,reserve:m==='siege'?2:0,last:-1,log:'',force,guard,
- escort:learned(s,w.escort)?w.escort:-1,count:m==='raid'?Math.min(12,g.field(s)):g.field(s),team:s.army.map(n=>Number(n>0))}
+ condition:0,relic:s.shrine[1],tripped:false,calling:fighter(s),lead:filesFor(s)[w.lead]?w.lead:filesFor(s).indexOf(true),escort:learned(s,w.escort)?w.escort:-1,count:m==='raid'?Math.min(12,g.field(s)):g.field(s),team:s.army.map(n=>Number(n>0))}
  w.report=''
  return true
 }
@@ -44,15 +44,24 @@ export function preview(f:Battle,order:number){
  const hit=[39,26,12][t]+(f.mode==='siege'?6:f.at===2?4*f.stage:0)
  let taken=Math.max(0,hit-f.guard-(right?22:order===0?11:0)-(k===2?6:0)-(k===0&&t===1?10:0)-(order===0?a[1]*4+a[4]*2:0))
  let dealt=f.force+[0,3,8][order]+(right?10:0)
+ if(f.mode==='war'&&f.last===order&&order!==intent(f))taken+=6
+ if(f.calling===1&&t===0)taken=Math.max(0,taken-10)
  if(order===0)dealt+=a[5]*4
  if(order===1)dealt+=a[2]*4+a[0]*3
  if(order===2)dealt+=a[6]*5+a[7]*3
+ if(f.calling===0&&f.turn%2===1)dealt+=9
+ if(f.lead===0&&order===2)dealt+=5
+ if(f.lead===1&&order===0)taken=Math.max(0,taken-5)
+ if(f.lead===2&&order===1)dealt+=5
+ if(f.lead===3&&t===2)dealt+=6
  if(t===2&&order!==2)dealt=Math.floor(dealt/2)
  if(k===3&&!f.turn)dealt+=20
  if(k===4&&t===2)dealt+=18
  if(k===5&&order===2)dealt+=10
- if(order===3){taken=0;dealt=f.force+15}
- if(dealt>=f.enemy)taken=0
+ if(f.calling===2&&f.tripped&&f.last===1)taken=0
+ if(order===3){taken=0;dealt=f.force+15+Math.floor((100-f.hp)/4)}
+ if(f.condition>0&&order!==3)taken+=5
+ if(dealt>=f.enemy||(!f.turn&&f.relic===21))taken=0
  const heal=(order===0&&k===1?8:0)+(f.turn%3===2?a[3]*5:0)
  return {taken,dealt,hp:Math.min(100,Math.max(0,f.hp-taken+heal))}
 }
@@ -62,8 +71,12 @@ export function issue(s:g.Tribe,order:number){
  const i=f.at,c=w.cities[i]
  const {hp,taken,dealt}=preview(f,order)
  f.hp=hp;f.enemy=Math.max(0,f.enemy-dealt)
+ f.condition=Math.max(0,f.condition-1)
+ if((i===5||i===7)&&taken>0&&order!==intent(f)&&order!==3)f.condition=2
  f.log=intents[intent(f)]+' · dealt '+dealt+' · took '+taken
- f.turn++;f.last=order
+ const trip=f.calling===2&&!f.tripped&&order===1
+ if(trip){f.tripped=true;f.log+=' · Stun for one turn'}
+ f.turn++;f.last=f.tripped&&order===1&&!trip?4:order
  if(order===3)f.reserve--
  if(f.hp&&f.enemy)return true
  w.fight=null;w.reportAt=i

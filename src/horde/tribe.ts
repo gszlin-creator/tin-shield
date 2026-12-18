@@ -1,4 +1,4 @@
-import {emptyWorld,tribute} from './frontier'
+import {emptyWorld,tribute,activeCalling} from './frontier'
 import * as fx from './effects'
 const notebook = (enabled = true) => ({ enabled, read: [] as string[] })
 import * as civic from './civic'
@@ -596,7 +596,7 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
       fx.attack(s.effects.band) *
         fx.exposed(s.effects.foe) *
         (power(s) *
-          (s.captain >= 3 && heavy(s) ? 1.1 : 1) *
+          (activeCalling(s)===0&&heavy(s)?1.12:1)* (s.captain >= 3 && heavy(s) ? 1.1 : 1) *
           (order === 1 ? (manual ? 3 : 2) : 1) *
           (active(s) === 3 && heavy(s) ? 2 : 1) +
           (heavy(s) ? boon(s, 'skill damage') : 0)) *
@@ -606,6 +606,7 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
   const tonic = !caught && heavy(s) && s.stock[5] > 0 && !(manual && order === 0)
   let multiplier = (s.charter === 1 ? 0.85 : 1) * (1 - 0.05 * equipped(s, 1))
   if (heavy(s)) {
+    if(activeCalling(s)===1)multiplier*=.8
     if (s.zone >= 5 && s.zone < 8 && active(s) === 1) multiplier *= 0.75
     if (s.zone >= 8 && s.zone < 14 && !synergy(s)) multiplier *= 1.4
     if (s.zone >= 14 && !tonic && order !== 0) multiplier *= s.contract === 2 ? 3 : 1.5

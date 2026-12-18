@@ -30,6 +30,14 @@ export const tales=[
  ['Captain Otterby found her lost rudder in a lobster pot.','The wreck was wrapped in eight arms. The captain shook one.','The last tentacle let go. Otterby promised us passage to Veyra. She made us promise to wash.'],
  ['A bronze lizard spat water at Pip. He took this for a local greeting.','The eggs were warm. We returned them to the sunny side.','The basilisk watched her clutch hatch. Ivara’s ferrymen have offered us a return ticket.'],
 ]
+export const fronts=[
+ ['Vanguard','Raiders and Hobs add 5 to a push.'],
+ ['Shelter','Shields and Bugbears absorb 5 more on hold.'],
+ ['High ground','Archers and Shamans add 5 on a flank.'],
+ ['Siegebreakers','Fomirelins and Lords deal 6 more to fortifications.']
+]
+export const frontRoles=[[0,4],[1,5],[2,3],[6,7]]
+export function filesFor(s:Tribe){return frontRoles.map(ids=>ids.some(k=>s.army[k]>0))}
 export const teachers=[
  ['Carry the winter post','Repair the rookery','Fly the pass together','Restore the signal tower','Copy the sling','Test a clay bomb'],
  ['Pump the lower shaft','Mend a lift','Serve an apprenticeship','Survey the siege shed','Salvage a drill','Bore through granite'],
@@ -43,15 +51,26 @@ export const variants=[
  ['Breacher','A stolen drill adds 18 damage against fortified foes.'],
  ['Cragfist','Basalt knuckles add 10 damage to every push.'],
 ]
+export const callings=[
+ ['Cinder Caller','Throw hearth fire. +12% patrol power on heavy turns, +9 damage on every second field order.'],
+ ['Bell Keeper','Ring the ward. Reduce incoming heavy damage by 20% and soften charges by 10.'],
+ ['Rogue','Trip a foe once on patrol unless a striking relic takes priority. A flanking strike disrupts the next field attack once per battle.'],
+]
+export const opens=[5,7,3]
+export function activeCalling(s:Tribe){
+ const k=s.world.calling
+ return s.front>=opens[k]&&s.army.some(Boolean)?k:-1
+}
 export const relations=['Independent','Trading partner','Held territory','Hearth ally']
+export const graduates=['The postmaster gave Pip a licence to land. Taking off remains under review.','The guild has inspected the beard. A little left of centre but otherwise regulation.','Tuesday brought us flowers. We wore the pot as well.','The first signal was for lunch. The second was an apology to the cook.','The drill met a vein of cheese. Khazdrum has sent a second surveyor.','We tried knocking. Stillwake has offered to mend the door.']
 export const project=['Courier loft','Guild school','Mould nursery']
 export const emptyWorld=()=>({
  cities:places.map(()=>({clears:0,pact:0,progress:0,policy:0,raids:0})),
  fate:0, petition:0, charter:0, crossing:false, torch:false,
- escort:-1, report:'',reportAt:-1, fight:null as Battle|null,
+ calling:-1,lead:0,escort:-1, report:'',reportAt:-1, fight:null as Battle|null,
 })
 export type Mode='raid'|'war'|'siege'
-export type Battle={at:number;mode:Mode;stage:number;turn:number;hp:number;enemy:number;max:number;reserve:number;last:number;log:string;force:number;escort:number;count:number;guard:number;team:number[]}
+export type Battle={at:number;mode:Mode;stage:number;turn:number;hp:number;enemy:number;max:number;reserve:number;last:number;log:string;condition:number;relic:number;tripped:boolean;calling:number;lead:number;force:number;escort:number;count:number;guard:number;team:number[]}
 export function locked(s:Tribe,i:number){
  const w=s.world
  if(i===0)return ''
@@ -74,14 +93,16 @@ export function school(s:Tribe,i:number){
  const item=[1,4,5,0,3,6][index],cost=[60,12,8,80,18,6][index]*(step>=3?2:1)
  return {military,index,item,cost,k:i-3+(military?3:0),name:teachers[i-3][index]}
 }
+export function witness(s:Tribe){return s.world.charter===2}
 export function tribute(s:Tribe){
  if(s.ticks%30)return
  for(const [i,c] of s.world.cities.entries()){
  if(!c.pact)continue
- if(c.pact===1)s.gold+=35
+ if(c.pact===1)s.gold+=35+(witness(s)?5:0)
  const yields=c.pact===2?(c.policy?0:3):1
  s.stock[places[i].goods]+=yields
  if(c.pact===2&&c.policy)s.salvage+=8
+ if(c.pact===2&&c.progress===6)s.gold+=10
  }
 }
 export function decide(s:Tribe,i:number,choice:number){
@@ -103,8 +124,8 @@ export function decide(s:Tribe,i:number,choice:number){
  if(c.pact!==2)return false
  c.policy=1-c.policy
  }else if(choice===5){
- if(i!==6||w.crossing||c.clears<3||s.stock[2]<60)return false
- s.stock[2]-=60;w.crossing=true
+ if(i!==6||w.crossing||c.clears<3||(!w.torch&&s.stock[2]<60))return false
+ if(!w.torch)s.stock[2]-=60;w.crossing=true
  }else if(choice===6||choice===7){
  if(i!==0||!s.front||w.petition)return false
  w.petition=choice-5
@@ -116,7 +137,7 @@ export function decide(s:Tribe,i:number,choice:number){
  if(choice===8)s.gold+=50
  else s.stock[1]+=35
  }else if(choice===10){
- if(i!==6||w.torch||!w.fate||s.stock[1]<80)return false
+ if(i!==0||w.torch||s.front<8||s.stock[1]<80)return false
  w.torch=true;s.stock[1]-=80
  }else return false
  w.report=''
@@ -130,11 +151,13 @@ export function history(s:Tribe){
  if(w.charter)add(0,'The second copy',w.charter===1?'The inn stands surety. Our crew sails under a publican’s flag.':'The boat crew filed its own account. A laundress stood witness.')
  for(const [i,c] of w.cities.entries()){
  for(let j=0;j<c.clears;j++)add(i,episodes[i][j],tales[i][j])
+ if(i===5&&c.clears===3&&w.cities[4].clears===3)add(5,'A birth certificate','The guild came to claim a missing tool. Tuesday offered to sign for the hammer. The dwarf drew a little flower beside the name.')
  if(c.pact)add(i,places[i].name+' · '+relations[c.pact],c.pact===2?'Our banner flies over the town. The keys are ours. Trust takes longer.':c.pact===1?'Two signatures, one copy apiece. A third copy for the goat.':'Their chief has a place at our fire.')
- if(i>=3&&i<=5)for(const k of [i-3,i])if(learned(s,k))add(i,variants[k][0],variants[k][1])
+ if(i>=3&&i<=5)for(const k of [i-3,i])if(learned(s,k))add(i,variants[k][0],graduates[k])
  }
  if(w.fate)add(2,'The empty throne',w.fate===1?'Gormund walked into exile. His old guard still haunts the passes.':'We executed Gormund. The mountain chiefs sent their children away before they came to sign.')
+ if(w.torch)add(0,'The borrowed rudder','Otterby signed for eighty lengths of oak. I hope the first seventy-nine were practice.')
  if(w.crossing)add(6,'Across the salt sea','Captain Otterby kept her word. We saw Veyra at first light.')
  return book
 }
-export function tradeCost(s:Tribe,i:number){return s.world.fate===2&&i>=3&&i<=5?300:200}
+export function tradeCost(s:Tribe,i:number){return (s.world.fate===2&&i>=3&&i<=5?300:200)-(s.world.charter===1?50:0)}

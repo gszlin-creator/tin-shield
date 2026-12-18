@@ -1,3 +1,4 @@
+import {activeCalling} from './frontier'
 import type { Tribe } from './tribe'
 export const ailments = {
   Poison: 'Extra damage each turn equal to 1% of maximum HP.',
@@ -61,6 +62,7 @@ export function exchange(s: Tribe, exposed: boolean) {
   // Rotate the opening relic between occupied slots. Never stun during a wind-up.
   if (s.turn % 3 === 0 && s.damage) {
     const list = s.shrine.flatMap((i) => (strikes[i] ? [strikes[i]!] : []))
+    if(!s.turn&&activeCalling(s)===2&&!list.length)e.foe=apply('Stun')
     if (list.length) e.foe = apply(list[Math.floor(s.turn / 3) % list.length])
   }
 }

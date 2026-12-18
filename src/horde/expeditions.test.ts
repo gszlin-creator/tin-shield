@@ -61,3 +61,38 @@ test('The first visit has a route home, no free unlocks and no enemy turns while
  expect(s.front).toBe(8)
  expect(g.has(s,7)).toBe(true)
 })
+test('Hearth disciplines keep their promises and never consume extra beds',()=>{
+ const s=home()
+ s.army[0]=30
+ const free=g.free(s)
+ s.turn=2
+ s.enemy=1e6
+ s.zone=14
+ const normal=g.forecast(s,-1)
+ s.world.calling=0
+ expect(g.forecast(s,-1).damage).toBeGreaterThan(normal.damage)
+ s.world.calling=1
+ expect(g.forecast(s,-1).taken).toBeLessThan(normal.taken)
+ s.world.calling=2
+ expect(x.begin(s,0,'raid')).toBe(true)
+ x.issue(s,1)
+ expect(x.preview(s.world.fight!,0).taken).toBe(0)
+ x.issue(s,1)
+ expect(x.preview(s.world.fight!,0).taken).toBeGreaterThan(0)
+ expect(g.free(s)).toBe(free)
+})
+test('The seal on the ledger changes pay, and a favour buys passage only once',()=>{
+ const s=home()
+ expect(f.decide(s,0,7)).toBe(true)
+ expect(f.decide(s,0,9)).toBe(true)
+ s.world.cities[0].clears=3
+ expect(f.decide(s,0,2)).toBe(true)
+ const gold=s.gold
+ s.ticks=30;f.tribute(s)
+ expect(s.gold-gold).toBe(40)
+ expect(f.decide(s,0,10)).toBe(true)
+ s.world.cities[6].clears=3;s.stock[2]=0
+ expect(f.decide(s,6,5)).toBe(true)
+ expect(f.decide(s,6,5)).toBe(false)
+ expect(s.stock[2]).toBe(0)
+})

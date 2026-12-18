@@ -113,6 +113,7 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
   if(!f)return ['towns','march','visitors']
   const needs:Sheet[]=['caverns','visitors','march','folk','action']
   if(!f.at)needs.push('beasts')
+  if(f.calling>=0)needs.push('hearth')
   if(f.escort>=0)needs.push(f.escort>=3?'seized':'taught')
   return needs
  }
@@ -121,7 +122,7 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
       ...(s.heroes.banner >= 0 ? ['colours' as const] : s.captain ? ['standards' as const] : []),
       'brace',
       'counter',
-      'lands',
+      'lands',...(s.world.calling>=0?['hearth' as const]:[]),
       'chief',
       'march',
       'beasts',...(s.zone===11||s.zone===19?['visitors' as const]:[]),
@@ -687,6 +688,7 @@ function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
   const x = base + (k < 0 ? 85 * k : m.dx + close)
   if (group && s.heroes.banner < 0) standard(c, s, base - 42, 226, 216)
   if (group) pack(c, s, t, k)
+  if(group&&s.world.calling>=0)stamp(c,'hearth',s.world.calling+(k<.74&&k>.18?3:0),194,213,142)
   if (!group || s.heroes.banner >= 0) standard(c, s, base - 28, 220, 218)
   shadow(c, x, 232, h)
   if (role === 7) stamp(c, m.pose, 7, x, 232 + m.dy, h * (m.pose === 'brace' ? guardScale[7] : 1))
@@ -832,6 +834,7 @@ function expedition(c:Brush,s:g.Tribe,t:number,i:number){
  stamp(c,'visitors',i===2?2:id,x,y,90)
  }
  stamp(c,'march',motion>.75?1:0,321+motion*32,246,130)
+ if(f.calling>=0)stamp(c,'hearth',f.calling+(motion>.45?3:0),136,242,137)
  if(f.escort>=0){
  const k=f.escort,h=k%3===2?160:124
  stamp(c,k>=3?'seized':'taught',k%3+(motion>.6?3:0),230+motion*29,k%3===0?143+wave(t*.48)*8:247,h)

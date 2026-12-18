@@ -2273,3 +2273,5 @@ header button[data-id='settings'] {
 .pupil.seized{background-image:url(./plates/seized.webp)}
 
 @media(max-width:809px){.mapOpen .lane,.mapOpen .cap,.mapOpen .report{display:none}.mapOpen .chapter{height:70px}.mapOpen .routeChart{height:clamp(314px,52dvh,420px)}}
+
+.pupil.tribal{background-image:url(./plates/hearth.webp)}
