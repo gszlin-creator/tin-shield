@@ -1,0 +1,120 @@
+import {tradeCost,places,relations,locked,variants,school,learned,episodes,tales,project} from './frontier'
+import {blocked,mode,target,intent,intents,preview} from './expeditions'
+import * as g from './tribe'
+import {group,btn,title,action,small,tip} from './markup'
+import {portrait} from './fireside'
+
+const hints=[
+ ['Reading the chart','Tap a place to visit. Blue means we govern, gold means trade and green means kin. A road tells you how to reach the next stop.'],
+ ['Two sorts of trouble','Patrol runs by itself. A raid waits for orders. We pause the patrol while you lead. The cooks carry on. They were very firm about that.'],
+ ['Pick the moment','Hold against a charge, flank a volley and push through a fortification. The numbers show what this order will do. Finish them and they can’t hit back.'],
+ ['The Law of the Hearth','A defeated tribe gets a place at our fire, chief included. I hope somebody has counted the spoons. Bring Shields to hold the front and Archers for the flanks.'],
+ ['Two signatures','Trade pays gold and goods. Invading costs food and takes the city if we win. Both roads can teach us both traditions. Neither signature washes off.'],
+ ['The last line','Two reserve companies. A fresh one absorbs a blow. Spend both early and nobody is left to catch the last one.'],
+ ['Learning the other half','Complete three projects for our first specialist. Three more open the other tradition. A treaty leads to joint defence. An occupied school needs rebuilding.'],
+ ['Beyond Kesh','Follow the river to the Outer Light. At Saltwick help the captain, pack Food and ask for passage. The way home is free.'],
+]
+export function help(s:g.Tribe,k:number){
+ const [name,text]=hints[k]
+ const show=s.guide.read.includes('open:'+name)||(!s.guide.read.includes(name)&&s.guide.enabled)
+ return show?'<aside class="pipNote"><div>'+portrait(0)+'<b>Pip · '+name+'</b></div><q>'+text+'</q>'+btn('brief'+k,'Got it')+'</aside>':btn('brief'+k,'Ask Pip · '+name)
+}
+export function brief(s:g.Tribe,k:number){
+ const name=hints[k][0]
+ const open=s.guide.read.includes('open:'+name)||(!s.guide.read.includes(name)&&s.guide.enabled)
+ s.guide.read=s.guide.read.filter(x=>x!==name&&x!=='open:'+name)
+ s.guide.read.push(open?name:'open:'+name)
+}
+const xy=[[52,60],[23,72],[21,43],[26,13],[60,18],[55,39],[81,65],[79,89]]
+export const scale=['Independent','Trade','Ours','Allied']
+export function chart(s:g.Tribe){
+ const w=s.world
+ const roads=[[0,1],[1,2],[2,3],[2,4],[2,5],[0,6],[6,7]]
+ const map=`<div class="routeChart"><svg aria-hidden="true" viewBox="0 0 320 340" preserveAspectRatio="none">
+ <path fill="#748f9e" d="M0 0H320V340H0Z"/>
+ <path fill="#ecc584" stroke="#67391c" stroke-width="2" d="M-5 0H320L298 31 302 61 270 106 289 144 264 161 275 202 260 229 239 212 213 240 173 221 150 244 102 240 84 263 33 252 -4 289Z"/>
+ <path fill="#afbb6b" stroke="#67391c" d="M104 345L148 286 178 295 192 270 238 283 287 266 322 275V345Z"/>
+ <path fill="#a6a25d88" d="M0 101L75 109 118 168 193 151 238 196 157 221 100 212 67 248 0 233Z"/>
+ <path stroke="#548396" stroke-width="7" fill="none" d="M-4 224Q73 246 95 208T165 208T262 220"/>
+ ${Array.from({length:23},(_,n)=>`<path transform="translate(${8+n*11} ${25+Math.sin(n*1.3)*12+n*2})" stroke="#61391b" fill="#bb845b" d="M-16 14 0-22 17 14 1 5Z"/>`).join('')}
+ ${roads.map(([a,b])=>`<line x1="${xy[a][0]}%" y1="${xy[a][1]}%" x2="${xy[b][0]}%" y2="${xy[b][1]}%" stroke="${locked(s,b)?'#7d5840':'#8e3021'}" stroke-width="3" stroke-dasharray="4 4"/>`).join('')}
+ <text x="8" y="99">Crownspine</text><text x="25" y="310">Salt Sea</text></svg>
+ ${places.map((p,i)=>`<button class="pin pact${w.cities[i].pact}" style="left:${xy[i][0]}%;top:${xy[i][1]}%" data-id="visit${i}">${p.name}${small(locked(s,i)?'Route ›':scale[w.cities[i].pact])}</button>`).join('')}</div>`
+ return title('Brackenreach',w.cities.filter(c=>c.pact===2).length+' held · '+w.cities.filter(c=>c.pact===1).length+' partners · '+w.cities.filter(c=>c.pact===3).length+' allies')+map+group([btn('tab0','← Patrol'),btn('reach','Tribe’s reach')])+help(s,0)
+}
+export function schoolMenu(s:g.Tribe,i:number){
+ const t=school(s,i),c=s.world.cities[i]
+ if(i<3||i>5)return ''
+ return title(project[i-3],c.progress+' of 6 projects')+'<div class="rail"><i style="width:'+100*c.progress/6+'%"></i></div>'+
+ [i-3,i].map(k=>specialist(s,k)).join('')+
+ (!c.pact?tip('Trade or take the city to open a workshop. Both paths can train both specialists.'):
+ t?tip(c.progress>=3?(t.military?'Joint defence · Our partners have invited us to train with the guard.':'Reconciliation · Restore the school. The teachers are coming home.'):t.military?'Field study · Rebuild what the army found.':'Apprenticeship · Learn beside our hosts.')+
+ btn('cityChoice3',t.name+small(t.cost+' '+g.supplies[t.item]+' · have '+s.stock[t.item]),false,s.stock[t.item]<t.cost)+help(s,6):tip('Both traditions now teach in our warren.'))
+}
+function specialist(s:g.Tribe,k:number){
+ const ready=learned(s,k)
+ return `<div class="special"><i class="pupil ${k>=3?'seized':''}" style="background-position:${(k%3)*50}% 0"></i><div><b>${variants[k][0]}</b>${small(variants[k][1])}</div></div>`+(ready?btn('escort'+k,s.world.escort===k?'✓ Leading expeditions':'Assign '+variants[k][0],s.world.escort===k):'')
+}
+export function muster(s:g.Tribe){
+ const known=variants.flatMap((_,k)=>learned(s,k)?[k]:[])
+ return known.length?action('companions','Crownspine escort · '+(s.world.escort<0?'Choose':variants[s.world.escort][0]),known.length+' / 6 available'):''
+}
+export function companions(s:g.Tribe){
+ return btn('page0','← Warband')+title('Crownspine escort','Choose one for future expeditions.')+variants.flatMap((_,k)=>learned(s,k)?[specialist(s,k)]:[]).join('')
+}
+export function clash(s:g.Tribe){
+ const f=s.world.fight!
+ const names=f.mode==='war'?['Hold centre','Sweep flank','Push line']:f.mode==='raid'?['Hold','Flank','Push']:['Hold gate','Flank walls','Push breach']
+ return title(target(f),'Round '+(f.turn+1)+' · '+f.count+' deployed · patrol paused')+
+ tip('Next · '+intents[intent(f)]+(f.escort===0?' → '+intents[intent(f,1)]:'')+' · '+['A heavy rush','Arrows from cover','Shields lock'][intent(f)])+
+ group(names.map((name,j)=>{const v=preview(f,j);return btn('issue'+j,name+small('Deal '+v.dealt)+small(v.hp?'End '+v.hp+' HP':'Defeat'))}))+
+ (f.mode==='siege'?btn('issue3','Commit reserve · '+f.reserve+' left'+small('Deal '+preview(f,3).dealt+' · absorb this blow'),false,!f.reserve):'')+
+ small(f.log||'Choose when ready. The enemy waits for your order.')+
+ help(s,f.mode==='siege'?5:2)+
+ small('Field strength '+f.force+' · guard '+f.guard+(f.escort>=0?' · '+variants[f.escort][0]:''))+
+ btn('withdraw','Withdraw to '+places[f.at].name)
+}
+export function city(s:g.Tribe,i:number,view:number,pending:number){
+ const w=s.world,c=w.cities[i],p=places[i],m=mode(i),next=Math.min(c.clears,2),closed=locked(s,i)
+ const back=btn('worldMap','← Brackenreach')
+ if(closed)return back+title(p.name,p.folk)+tip(closed)+action(i===6?(s.front>=8?'quay':'map'):i===1?'tab0':'visit'+(i===2?1:i===7?6:2),'Follow the route',i===6?(s.front>=8?'River quay':'Open the Old Gate first'):i===1?'Kesh patrol':places[i===2?1:i===7?6:2].name)
+ const labels=['Explore','Relations',...(i>=3&&i<=5?['School']:[])]
+ const top=group([back,btn('tab0','Patrol')])+group(labels.map((name,j)=>btn('cityTab'+j,name,j===view)))+
+ (w.report&&w.reportAt===i?tip(w.report):'')
+ if(view===2)return top+schoolMenu(s,i)
+ if(view===1)return top+relationsPage(s,i,pending)
+ const reason=blocked(s,i,m)
+ const story=i===0&&w.petition&&s.front>=8&&!w.charter?action('cityTab1','The second copy','Choose who speaks for the crew.',true):i===0&&!w.petition&&s.front?action('cityTab1','Pip’s bounty','The guild has declined to pay us.',true):
+ i===1&&c.clears===3?action('visit2','Follow the ferry crew','The road to Cragkin is open.'):i===2&&c.clears===3&&!w.fate?action('cityTab1','Hear the king’s demand','Exile or execution',true):
+ i===6&&!w.crossing&&c.clears===3?btn('cityChoice5','Sail to Veyra · 60 Food',false,s.stock[2]<60):''
+ return top+story+(i===2&&c.clears<3?tip(['The guard of Gormund, King under the Mountain, demands you bow.','Gormund has risen. The sceptre is a warhammer.','He drops the court accent. The last rush will break an unguarded line.'][c.clears]):'')+small(i===6&&w.charter===1?'Otterby squints. “Why is a respectable crew flying a publican’s flag?”':i===6&&w.charter===2?'“You sign for yourselves? Good.” Otterby slides the ship’s log across.':p.story)+(i===0?small('Win a raid at the frontier to open its floor for patrol. Older clears still count.'): '')+title(p.site,c.clears+'/3 · '+(m==='raid'?'Raid':'Warband'))+
+ (c.clears===3&&m==='war'?action('cityTab1','Tribal council',relations[c.pact]):
+ btn('raid', (c.clears===3?'Repeat · ':m==='war'?'Challenge · ':'Raid · ')+episodes[i][next]+small(reason||'Take command · '+g.strength(s)+' marching slots'),false,!!reason))+
+ (reason&&reason.startsWith('Assign')?btn('tab1','Assign troops ›'):'')+
+ (i===0?action('map','Dungeon patrol',s.front+' / 20 floors clear'):'')+
+ (c.clears===3&&m==='raid'&&!c.pact?action('cityTab1','Choose trade or invasion','Decide the future of '+p.name,true):'')+
+ (i===6&&w.crossing?btn('visit7','Cross the sea · Ivara ›'):'')+
+ (w.escort>=0?action('companions','Escort · '+variants[w.escort][0],'Review expedition specialists'):'')+help(s,i===6?7:m==='war'?3:1)+
+ tales[i].slice(0,c.clears).map((t,k)=>title('✓ '+episodes[i][k],t)).join('')
+}
+function relationsPage(s:g.Tribe,i:number,pending:number){
+ const w=s.world,c=w.cities[i],p=places[i]
+ const confirm=(k:number,label:string,note:string)=>pending===k?tip('Last word · '+note)+group([btn('cityChoice'+k,'Confirm · '+label),btn('cancelPact','Cancel')]):action('consider'+k,label,note)
+ let text=title(p.name,relations[c.pact])
+ if(i===0){
+ if(!w.petition)return text+tip('The clerk accepts the rat tail. Pip is on the same bounty sheet.')+(s.front?group([btn('cityChoice6','Use the innkeeper · 20 gold'),btn('cityChoice7','Ask for a receipt · 6 salvage')]):btn('tab0','Rescue Pip first'))
+ if(w.charter)text+=small(w.charter===1?'The Copper Kettle stands surety.':'The crew signs its own receipts.')
+ text+=tip(w.petition===1?'The innkeeper claimed our pay.':'Pip has a receipt bearing his name.')
+ if(!w.charter&&s.front>=8)text+=title('The second copy','Who speaks for the boat crew?')+group([btn('cityChoice8','Inn surety · 50 gold'),btn('cityChoice9','Crew account · 35 Oak')])
+ }
+ if(i===2&&c.clears===3&&!w.fate)return text+tip(tales[2][2])+confirm(0,'Grant exile','The guard follows him. More opposition in mountain sieges.')+confirm(1,'Execute','The chiefs remember. Mountain trade costs 100 more gold.')
+ if(i===1||i===2)return text+(i===2&&w.fate?group([3,4,5].map(j=>btn('visit'+j,places[j].name))):'')+(c.pact?small('Hearth tribute · 1 '+g.supplies[p.goods]+' per minute'):'')+tip(!c.pact?'Win the three challenges to unite the tribe.':i===1?'The ferry crew has opened the Crownspine.':w.fate===1?'Gormund went into exile. His guard stalks the passes.':'The king is dead. Three mountain cities insist on a surety.')
+ if(c.clears<3)return text+action('cityTab0','Complete the local raids',c.clears+' / 3 won')
+ if(!c.pact){
+ text+=small('Trade and invasion are permanent alternatives. Only an invasion victory changes ownership.')
+ const cost=tradeCost(s,i),why=blocked(s,i,'siege')
+ text+= (s.gold>=cost?confirm(2,'Sign trade pact',cost+' gold · earn 35 gold and 1 '+g.supplies[p.goods]+' every minute. Permanent.'):small('Trade requires '+cost+' gold'))+
+ (why?tip('Invasion · '+why):confirm(11,'Invade','Spend 45 Food. Victory permanently absorbs the city. Collect 3 '+g.supplies[p.goods]+' or 8 salvage per minute.'))+help(s,4)
+ }else text+=tip('Each minute · '+(c.pact===1?'35 gold + 1 '+g.supplies[p.goods]:c.policy?'8 salvage':'3 '+g.supplies[p.goods]))+(c.pact===2?btn('cityChoice4',c.policy?'Restore production':'Collect salvage instead'):'')+(i>=3&&i<=5?action('cityTab2','Visit '+project[i-3],c.progress+' / 6 projects'):'')
+ return text
+}

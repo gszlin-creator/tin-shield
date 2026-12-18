@@ -81,7 +81,7 @@ export function reach(s: g.Tribe, level: number) {
     (level === 0
       ? tip('One fleck of gold per goblin. Pip has counted himself twice. We have taken one off.')
       : small(
-          'Blue marks the growing warren beneath Kesh. The city and its trading partners remain independent.',
+          'Blue marks the warren. Open Brackenreach for borders · '+s.world.cities.filter(c=>c.pact===2).length+' territories held.',
         )) +
     title('Copper Kettle Inn', s.depths.length + ' galleries · ' + s.front + ' floors cleared') +
     title('River connections', visits + ' ports · ' + runs(s) + ' trips') +
@@ -91,6 +91,6 @@ export function reach(s: g.Tribe, level: number) {
         .map((p) => p.name)
         .join(' · '),
     ) +
-    group([btn('tab1', 'Tribe'), btn('map', 'Dungeon map')])
+    group([btn('worldMap','Brackenreach'), btn('map', 'Dungeon map')])
   )
 }

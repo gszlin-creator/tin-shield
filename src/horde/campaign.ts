@@ -22,7 +22,7 @@ export const routes = [
   {
     plate: 2,
     name: 'Smuggler Traps',
-    enemy: 'Drowned smuggler',
+    enemy: 'Sedge the Smuggler',
     dungeon: 'The Drowned Cellars',
     region: 0,
     boss: false,
@@ -112,7 +112,7 @@ export const routes = [
   {
     plate: 11,
     name: 'The Reliquary',
-    enemy: 'Pew crab',
+    enemy: 'Keeper of the Rolls',
     dungeon: 'The Sunken Chapel',
     region: 3,
     boss: false,
@@ -162,7 +162,7 @@ export const routes = [
   {
     plate: 16,
     name: 'Hanging Nursery',
-    enemy: 'Wicker porter',
+    enemy: 'Clay porter',
     dungeon: 'Poison Gardens',
     region: 4,
     boss: true,
@@ -192,7 +192,7 @@ export const routes = [
   {
     plate: 19,
     name: 'Mother of Rue',
-    enemy: 'Mother of Rue',
+    enemy: 'Briar surge',
     dungeon: 'Poison Gardens',
     region: 5,
     boss: true,

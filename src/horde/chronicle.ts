@@ -1,3 +1,4 @@
+import {history} from './frontier'
 import { records } from './civic'
 import { leaves } from './river'
 import { group, btn, tip } from './markup'
@@ -18,7 +19,7 @@ const ranks = [
 const floors = [
   'The rat had a little nest of stolen things. Tucked beneath a button was a list of our names. Pip has added his.',
   'We bottled the wobble. The bottle now needs a lid at both ends.',
-  'The smuggler offered to show us a secret way in. We were on our way out. We bought the feather.',
+  '“Does your mum know you’re down here?” Sedge has used this newly discovered tunnel for years. We knocked the plume off his cap. He sold us directions to the back door.',
   'The chest bit the key. By the time we got it open, both had lost interest in the money.',
   'Fen came out of the king’s cellar carrying six sets of orders. Five were for cheese. We made Fen captain.',
   'A spark jumped from the eel to my spoon. Breakfast was ready a good deal earlier than expected.',
@@ -35,7 +36,7 @@ const floors = [
   'The porter kept one boot full of soil. Saff planted it beside the door.',
   'A lily asked for a volunteer. We sent the minutes of the last meeting. It is still chewing.',
   'The gardener collected a toll in old copper. We found every coin planted in neat rows.',
-  'Rue gave us a seed wrapped in a shipping chart. Beyond Kesh there are ports, whole continents, and a small brown stain. Pip wants to go there first.',
+  'We fought the poisoned roots beside Rue. She gave us a seed wrapped in a shipping chart. Beyond Kesh there are ports, whole continents, and a small brown stain. Pip wants to go there first.',
 ]
 const buildings = [
   'We put one bed above another. Pip calls this the discovery of upstairs.',
@@ -117,7 +118,7 @@ function unlocked(s: g.Tribe) {
     ),
     ...stories(s),
     ...leaves(s),
-    ...records(s),
+    ...records(s),...history(s),
   ]
 }
 // New leaves and galleries are append-only, even when a worker moves away.
@@ -134,8 +135,8 @@ export function chronicle(s: g.Tribe, filter = 0) {
       (filter === 1
         ? /^(hero|tale|letter)/.test(e.id)
         : filter === 2
-          ? e.id.startsWith('find')
-          : !/^(hero|tale|letter|find)/.test(e.id)),
+          ? /^(find|visit)/.test(e.id)
+          : !/^(hero|tale|letter|find|visit)/.test(e.id)),
   )
   return (
     group(['All', 'Heroes', 'Road', 'Den'].map((name, i) => btn('journalFilter' + i, name, filter === i))) +

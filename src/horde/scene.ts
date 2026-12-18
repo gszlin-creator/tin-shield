@@ -1,3 +1,11 @@
+import {opponent} from './expeditions'
+import {places} from './frontier'
+import towns from './plates/towns.webp'
+import caverns from './plates/caverns.webp'
+import visitors from './plates/visitors.webp'
+import taught from './plates/taught.webp'
+import seized from './plates/seized.webp'
+import hearth from './plates/hearth.webp'
 import quay from './plates/quay.webp'
 import brace from './plates/brace.webp'
 import counter from './plates/counter.webp'
@@ -24,7 +32,7 @@ import march from './plates/march.webp'
 import props from './plates/props.webp'
 const chief = import.meta.env.BASE_URL + 'folio/poses.webp'
 
-const sources = {
+const sources = {towns,caverns,visitors,taught,seized,hearth,
   quay,
   brace,
   counter,
@@ -50,7 +58,7 @@ const sources = {
   chief,
 }
 type Sheet = keyof typeof sources
-const grids: Record<Sheet, number[]> = {
+const grids: Record<Sheet, number[]> = {towns:[2,4],caverns:[2,4],visitors:[4,4],seized:[3,2],taught:[3,2],hearth:[3,2],
   quay: [1, 5],
   brace: [3, 3],
   counter: [3, 3],
@@ -100,6 +108,14 @@ function roomSheet(i: number, level: number): Sheet {
   return (['outpost', 'camp', i >= 8 ? 'districts' : 'den', 'hallsOfTrade', 'citadel'] as const)[level]
 }
 function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
+ if(!tab&&job<=-10){
+  const f=s.world.fight
+  if(!f)return ['towns','march','visitors']
+  const needs:Sheet[]=['caverns','visitors','march','folk','action']
+  if(!f.at)needs.push('beasts')
+  if(f.escort>=0)needs.push(f.escort>=3?'seized':'taught')
+  return needs
+ }
   if (tab === 0 && s.patrol && !s.rest)
     return [
       ...(s.heroes.banner >= 0 ? ['colours' as const] : s.captain ? ['standards' as const] : []),
@@ -108,7 +124,7 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
       'lands',
       'chief',
       'march',
-      'beasts',
+      'beasts',...(s.zone===11||s.zone===19?['visitors' as const]:[]),
       'tokens',
       ...(g.field(s) > 1 || s.studies[5] ? (['folk', 'action'] as const) : []),
     ]
@@ -207,6 +223,10 @@ function stamp(
     c.drawImage(img, (i % 3) * 418 + 2, y0[row] + 2, 414, y0[row + 1] - y0[row] - 4, x - w / 2, y - h, w, h)
     return
   }
+  if(key==='towns'||key==='caverns'){
+ c.drawImage(img,(i%2)*sw+sw*.12,Math.floor(i/2)*sh+3,sw*.76,sh-6,0,0,768,256)
+ return
+ }
   const pad = rows === 6 ? 6 : key === 'districts' ? 8 : key === 'march' ? 5 : key === 'action' ? 6 : 2
   if (mirror) {
     c.save()
@@ -680,10 +700,11 @@ function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
     if (order === 2) stamp(c, 'tokens', 6, x + 44, 211, 61)
   } else stamp(c, 'chief', t % 4 > 3.5 ? 1 : 0, x, 232, h)
   const boss = g.routes[s.zone].boss,
-    size = boss ? 223 : 177
+    size = s.zone===2||s.zone===18 ? 129 : boss ? 223 : 177
   const reach = brace ? arc((k - 0.14) / 0.72) : s.taken ? arc((k - 0.66) / 0.4) : 0
   const recoil = brace ? -(group ? 105 : 185) * reach : force * (counter ? 35 : 19) - 54 * reach
-  stamp(c, 'beasts', g.routes[s.zone].plate, 568 + recoil, 236 - Math.max(0, wave(t)) * 4, size)
+  if(s.zone===19) stamp(c,'beasts',19,700,199,133)
+  stamp(c, s.zone===11||s.zone===19?'visitors':'beasts',s.zone===11?14:s.zone===19?15:g.routes[s.zone].plate, 568 + recoil, 236 - Math.max(0, wave(t)) * 4, size)
   if (hit) {
     c.fillStyle = '#ffcd45'
     c.strokeStyle = '#763e14'
@@ -783,7 +804,45 @@ function waterfront(c: Brush, s: g.Tribe, t: number, level = s.river.level) {
   if (level === 4 && s.river.beacon) fire(c, 405, 47, t, false)
   if (level >= 3) stamp(c, 'folk', 1, 133, 219, 82)
 }
+function expedition(c:Brush,s:g.Tribe,t:number,i:number){
+ const f=s.world.fight
+ stamp(c,f?'caverns':'towns',i,384,256,768,256)
+ if(!f){
+  const x=520+wave(t*.13)*6
+  shadow(c,x,244,143)
+  stamp(c,'visitors',places[i].host,x,244,143)
+  shadow(c,245,246,115)
+  stamp(c,'march',t%4>3.5?1:0,245,246,115)
+  return
+ }
+ const motion=reduced.matches?0:Math.max(0,wave(t*.44))
+ const rows=f.mode==='siege'?3:f.mode==='war'?2:1
+ const roles=f.team.flatMap((n,k)=>n?[k]:[])
+ const id=opponent(f)
+ for(let j=0;j<Math.min(rows*5,f.count-1);j++){
+ const col=j%5,r=rows-1-Math.floor(j/5)
+ const x=27+col*60+r*13+motion*18,y=236-r*44+offsets[j%9]
+ const role=roles[j%roles.length]??0
+ const h=(heights[role]??95)*(1-r*.14)
+ shadow(c,x,y,h)
+ stamp(c,motion>.83?'action':'folk',role,x,y,h,h,false,j%3)
+ }
+ if(rows>1)for(let j=0;j<(rows-1)*6;j++){
+ const x=488+(j%6)*49,y=180-38*Math.floor(j/6)+offsets[j%9]
+ stamp(c,'visitors',i===2?2:id,x,y,90)
+ }
+ stamp(c,'march',motion>.75?1:0,321+motion*32,246,130)
+ if(f.escort>=0){
+ const k=f.escort,h=k%3===2?160:124
+ stamp(c,k>=3?'seized':'taught',k%3+(motion>.6?3:0),230+motion*29,k%3===0?143+wave(t*.48)*8:247,h)
+ }
+ const h=i===2&&f.stage?218:168
+ if(i===0&&f.stage===2)stamp(c,'beasts',19,99,155,128)
+ shadow(c,562,246,h)
+ stamp(c,i===0&&f.stage===0?'beasts':'visitors',i===0&&f.stage===0?7:id,562-motion*29,246,h)
+}
 function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: number) {
+  if(!tab&&job<=-10)return expedition(c,s,t,-10-job)
   if (tab === 0 && s.patrol && !s.rest) return combat(c, s, t, k)
   if (tab === 2 && job === 11) return waterfront(c, s, t)
   if (tab === 0 || tab === 2) return room(c, s, job + 1, t)
@@ -813,7 +872,7 @@ function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: 
   }
 }
 export function scene(s: g.Tribe, tab: number, job: number, attack: boolean) {
-  const battle = tab === 0 && s.patrol && !s.rest
+  const battle = job>-10 && tab === 0 && s.patrol && !s.rest
   const body = battle && g.active(s) ? 4 + g.active(s) : 0
   return `<div class="window articulated" data-body="${body}" ${job >= 0 && job < 7 && g.output(s, job) ? 'data-working' : ''}><div class="world" style="--place:${tab}">${Array.from({ length: 5 }, (_, i) => `<canvas width="768" height="256" data-crew="${i === tab ? job : -1}"></canvas>`).join('')}</div>${battle && attack && s.damage ? `<b class="hit">${s.damage}</b>${s.taken ? `<b class="hurt">−${s.taken}</b>` : ''}` : ''}</div>`
 }

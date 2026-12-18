@@ -1,3 +1,4 @@
+import {emptyWorld,tribute} from './frontier'
 import * as fx from './effects'
 const notebook = (enabled = true) => ({ enabled, read: [] as string[] })
 import * as civic from './civic'
@@ -106,6 +107,7 @@ export function found(now: number) {
     heroes: heroes.roll(),
     river: harbour(),
     guide: notebook(),
+    world: emptyWorld(),
     effects: fx.clean(),
     civic: civic.town(),
     drills: drillBook(),
@@ -578,6 +580,12 @@ function victory(s: Tribe) {
   reset(s)
 }
 
+export function clearRaid(s:Tribe,stage:number){
+ const n=[7,13,19][stage]
+ if(s.front!==n||has(s,n))return
+ travel(s,n)
+ victory(s)
+}
 export const healing = (s: Tribe) =>
   Math.min(maxHP(s) - s.hp, Math.ceil(maxHP(s) * (0.3 + 0.2 * s.studies[4])))
 export function forecast(s: Tribe, order = nextOrder(s)) {
@@ -626,10 +634,12 @@ function advance(s: Tribe, made?: number[]) {
   s.ticks++
   arrive(s)
   produce(s, made)
+  tribute(s)
   if (s.river.order && !s.river.trip) repeat(s, feast(s), protectedStock)
   const host = heroes.people[s.heroes.posts[1]]
   heroes.shift(s, !!host && !!s.crew[host.job])
   s.damage = s.taken = 0
+  if(s.world.fight){s.last="Patrol paused · expedition in progress";return}
   if (s.rest || !s.patrol) {
     if (s.rest) s.rest = Math.max(s.rest - 1, s.drills.wait && wounded(s) ? 1 : 0)
     heal(s, Math.ceil(maxHP(s) / 4))

@@ -1,0 +1,109 @@
+import { chromium } from 'playwright'
+import { resolve } from 'node:path'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({ executablePath: process.env.PLAYTEST_CHROME })
+try {
+  for (const width of [320,1280,390]) {
+    const phone = width < 500
+    const p = await browser.newPage({
+      viewport: { width, height: phone ? (width === 320 ? 568 : 844) : 800 },
+      hasTouch: phone,
+      isMobile: phone,
+      reducedMotion: 'reduce',
+      offline: true,
+    })
+    p.setDefaultTimeout(4500)
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    const base = 'https://kesh.test/tin-shield/'
+    await p.route(base + '**', (r) =>
+      r.fulfill({ path: resolve('dist', r.request().url().slice(base.length) || 'index.html') }),
+    )
+    await p.clock.setFixedTime(new Date(100000))
+    await p.goto(base)
+    const key = 'goblins-tribe-v1'
+    const read = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).tribe, key)
+    const use = async (id) => {
+      const b = p.locator((id.startsWith('tab') ? 'nav ' : '') + '[data-id="' + id + '"]').first()
+      await b.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      if (phone) await b.tap()
+      else await b.click()
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width)
+    }
+    await p.evaluate(() => document.fonts.ready)
+    await use('tab2')
+    assert.equal(await p.locator('.riverGate').count(), 0)
+    const s = await read()
+    Object.assign(s, {
+      front: 20,
+      patrol: false,
+      pop: 600,
+      army: [100, 100, 150, 0, 50, 0, 20, 0],
+      kin: [1, 1, 1, 1],
+      rooms: [8, 1, 1, 1, 1, 1, 1, 1],
+      gold: 9000,
+      stock: Array(7).fill(3500),
+      crew: [0, 0, 5, 0, 0, 0, 0],
+    })
+    s.heroes.joined.fill(true)
+    s.captain = 3
+    s.salvage = 500
+    s.river.visits.fill(3)
+    s.river.level = 4
+    s.river.imports.fill(5)
+    s.studies[5] = 1
+    await p.addInitScript(
+      ([key, s]) => {
+        if (sessionStorage.once) return
+        localStorage.setItem(key, JSON.stringify({ tribe: s, muted: true }))
+        sessionStorage.once = 'yes'
+      },
+      [key, s],
+    )
+    await p.reload()
+ const shot=async name=>{
+   if(!process.env.SHOTS)return
+   await p.waitForFunction(()=>document.querySelector('.world canvas').getContext('2d').getImageData(230,90,1,1).data[3]>0 || document.querySelector('.mapOpen'))
+   await p.screenshot({path:resolve(process.env.SHOTS,width+name+'.png')})
+ }
+ await use('worldMap')
+ await shot('world')
+ await use('visit1')
+ await shot('ford')
+ const win=async ()=>{
+  for(let j=0;j<12;j++){
+   const f=(await read()).world.fight
+   if(!f)return
+   const intent=await p.locator('.hint').first().innerText()
+   const choice=['Charge','Volley','Fortify'].findIndex(x=>intent.includes(x))
+   assert(choice>=0,intent)
+   await use('issue'+choice)
+  }
+  assert.fail('Unresolved encounter')
+ }
+ for(const i of [1,2]){
+ if(i===2){await use('worldMap');await use('visit2')}
+ for(let k=0;k<3;k++){
+  await use('raid')
+  if(i===2&&k===2){await p.reload();await shot('king')}
+  await win()
+  assert.equal((await read()).world.cities[i].clears,k+1)
+ }
+ }
+ await use('cityTab1')
+ await use('consider0');await use('cityChoice0')
+ await use('worldMap');await use('visit3')
+ for(let k=0;k<3;k++){await use('raid');await win()}
+ await use('cityTab1')
+ if(width===320){await use('consider11');await use('cityChoice11');await shot('siege');await use('issue3');await win();await use('cityTab1')}
+ else{await use('consider2');await use('cityChoice2')}
+ await use('cityTab2')
+ for(let k=0;k<6;k++)await use('cityChoice3')
+ await shot('academy')
+ await p.reload()
+ assert.equal((await read()).world.cities[3].progress,6)
+ assert.deepEqual(errors,[])
+ console.log(width,'Brackenreach passed')
+ await p.close()
+ }
+}finally{await browser.close()}
