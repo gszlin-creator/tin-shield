@@ -1,98 +1,200 @@
 import * as g from './tribe'
 import { ports, runs } from './river'
-import { btn, group, title, small, tip } from './markup'
+import { btn, group, title, small, action } from './markup'
+import { places, locked } from './frontier'
 
-// Schematic map. No pixels are used for hit testing or for calculating ownership.
-const sea =
-  'M296 -8q-33 36 2 51l-12 14 23 18 43 4-13 24-33 7 19 21 43-4 4 16-30 17-28-8-23 26-22 2 7 14-43 1-6 30 29 16-5 28-30 7-7 27H435V-8Z'
-const river = 'M-9 44Q58 48 72 83T145 134Q179 113 212 133T270 148L316 157'
-const road = 'M122 144Q159 158 137 192T183 238L207 264'
-const berths = [
-  [145, 134],
-  [180, 125],
-  [216, 135],
-  [256, 149],
-  [291, 152],
-  [332, 164],
+// Pin coordinates follow the buildings in the painting. Each camera has fixed bounds.
+const xy = [
+  [51, 53],
+  [21, 64],
+  [18, 32],
+  [24, 10],
+  [64, 14],
+  [60, 32],
+  [81, 57],
+  [82, 81],
 ]
-const districts = [
-  'M107 127l11-10 16 5 6 17-20 6-14-6Z',
-  'M106 139l14 6-6 18-25-4-3-16Z',
-  'M107 127l-1 12-20 4-8-23 13-10Z',
-  'M91 110l16 17 11-10-2-23-12-4Z',
-  'M116 94l2 23 16 5 17-21-12-14Z',
-  'M134 122l6 17 19-6 6-21-14-11Z',
-  'M120 145l20-6 7 18-15 18-18-12Z',
+const cameras = [
+  { name: 'All', zoom: 1, x: 0, y: 0, sites: [0, 1, 2, 3, 4, 5, 6, 7] },
+  { name: 'Peaks', zoom: 1.55, x: 9, y: 0, sites: [2, 3, 4, 5] },
+  { name: 'Plains', zoom: 1.7, x: 5, y: 27, sites: [0, 1, 2] },
+  { name: 'Coast', zoom: 1.6, x: 37.5, y: 37.5, sites: [0, 6, 7] },
 ]
-function atlas(s: g.Tribe, level: number) {
-  const held = 1 + Math.min(6, Math.floor((s.depths.length + s.upgrades[0]) / 2))
-  const routes = s.river.visits.filter(Boolean).length
-  const trees = Array.from({ length: 42 }, (_, j) => {
-    const x = [13, 178, 212, 30, 165, 65][j % 6] + ((j * 29) % 38),
-      y = [121, 36, 153, 218, 75, 181][j % 6] + ((j * 31) % 32)
-    return (
-      '<path transform="translate(' +
-      x +
-      ' ' +
-      y +
-      ')" d="M0 5V1m-4 0 4-10 4 10Z" fill="#65703c" stroke="#583717" stroke-width=".9"/>'
+const folk = ['Guilds', 'Plains tribes', 'Goblins', 'Corvids', 'Dwarves', 'Golems', 'Pilots', 'Reef clans']
+export function owner(s: g.Tribe, i: number) {
+  const pact = s.world.cities[i].pact
+  return pact === 2 ? 'Your tribe' : i === 2 && !s.world.fate ? 'King Gormund' : places[i].folk
+}
+const status = ['Independent', 'Trade partner', 'Governed', 'Ally']
+const roads = [
+  [0, 1],
+  [1, 2],
+  [2, 3],
+  [2, 4],
+  [2, 5],
+  [0, 6],
+  [6, 7],
+]
+const borders = [
+  'M119 165L192 161L225 196L172 222L150 243L112 238Z',
+  'M0 181L42 185L119 165L112 238L84 263L33 252L0 282Z',
+  'M0 110L53 77L117 90L119 165L42 185L0 181Z',
+  'M0 0H125L117 90L53 77L0 110Z',
+  'M125 0H295L269 85L216 98L117 90Z',
+  'M117 90L216 98L252 134L192 161L119 165Z',
+  'M192 161L252 134L286 145L264 161L275 202L260 229L239 212L214 237L172 222L225 196Z',
+  'M209 288L246 277L274 255L309 280L302 303L240 322L211 307Z',
+]
+function painting(s: g.Tribe, camera: number, showReach: boolean) {
+  const frame = cameras[camera]
+  const { zoom, x, y, sites } = frame
+  const regions = borders
+    .map((d, i) => {
+      const city = s.world.cities[i],
+        p = city.pact
+      return p || (showReach && city.clears)
+        ? '<path d="' +
+            d +
+            '" fill="' +
+            ['#77522c', '#f5a210', '#1739a2', '#476928'][p] +
+            '" fill-opacity="' +
+            (showReach ? '.51' : '.31') +
+            '" stroke="#532b12" stroke-width="1.3" stroke-dasharray="' +
+            (p === 2 ? 'none' : '4 3') +
+            '"/>'
+        : ''
+    })
+    .join('')
+  const trails = roads
+    .map(
+      ([a, b]) =>
+        '<line x1="' +
+        xy[a][0] +
+        '%" y1="' +
+        xy[a][1] +
+        '%" x2="' +
+        xy[b][0] +
+        '%" y2="' +
+        xy[b][1] +
+        '%" stroke="' +
+        (locked(s, b) ? '#53351c' : '#8b230d') +
+        '" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="1 4"/>',
     )
-  }).join('')
-  const dots = Array.from({ length: s.pop }, (_, j) => {
-    const radius = Math.sqrt(j) * 1.35,
-      angle = j * 2.39996
-    return (
-      'M' +
-      (122 + radius * Math.cos(angle)).toFixed(1) +
-      ' ' +
-      (131 + radius * Math.sin(angle)).toFixed(1) +
-      'h.1'
-    )
-  }).join('')
-  return `<svg viewBox="0 0 420 282" class="atlasInk focus${level}" role="img" aria-label="Kesh, one home, ${s.front} floors explored and ${routes} trade partners">
- <defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".17" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="5"/></filter></defs>
- <g class="camera">
- <g filter="url(#grain)" stroke="#864723" stroke-width="1.3" stroke-linejoin="round">
- <path fill="#bc944833" d="M-5 -6H430V290H-5Z"/>
- <path fill="#82925240" d="M-5 49L66 63 103 93 84 139 41 148 12 187-4 175ZM259 120l-12-51 24-47 69 33Z"/>
- <path fill="none" stroke-dasharray="5 2" d="M-8 186l42-11 16 8 37-32 49 22 51-25 26-27 1-41 27-28-1-61M50 183l34 27-15 27 22 56M187 148l35 51 51 41M103 93l-2-37 32-16 32-48"/>
- <path d="${sea}" fill="#669eac88"/>
- <path d="${river}" stroke="#477488" stroke-width="6" fill="none"/>
- <path d="${river}" stroke="#cae3cf" stroke-width="2" fill="none"/>
- ${trees}
- ${[22, 43, 58, 78, 98, 126, 167, 240, 262].map((x, j) => '<path transform="translate(' + x + ' ' + (25 + ((j * 47) % 34)) + ')" fill="#b67f49" d="M-17 5 0-21 6-7 11-11 21 7 0 3Z M0-21l-5 14 5-3 4 6Z"/>').join('')}
- ${districts.map((d, j) => '<path d="' + d + '" stroke="' + (j < held ? '#182e64' : '#95582f') + '" fill="' + (j < held ? '#254998' : '#a97e4d39') + '"/>').join('')}
- </g>
- <path d="${dots}" stroke="#ffe19d" stroke-width="1.5" stroke-linecap="round" class="residents"/>
- ${s.front ? `<path d="${road}" stroke="#962615" stroke-width="3" stroke-linecap="round" fill="none" pathLength="200" stroke-dasharray="${'1 9 '.repeat(s.front)}0 201"/>` : ''}
- ${berths.map(([x, y], j) => (s.river.visits[j] ? '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#ffbf29" stroke="#60330c" stroke-width="2"/>' : '')).join('')}
- <path d="M123 131V101l20 4-5 5 4 6-19-4" fill="#be3526" stroke="#572613" stroke-width="1.8"/>
- <g class="mapNames"><text x="6" y="97">Plains</text><text x="79" y="78">Kesh</text>${routes ? '<text x="202" y="113">River trade</text>' : ''}${s.front ? '<text x="136" y="215">Below Kesh</text>' : ''}<text x="297" y="236">Beyond</text></g>
- <g transform="translate(379 39)" fill="#8c391d" stroke="#79311a"><circle r="16" fill="none"/><path d="M0-26 4-4 21 0 4 4 0 22-4 4-21 0-4-4Z"/></g>
- </g></svg>`
+    .join('')
+  const pins = places
+    .map((p, i) => {
+      const city = s.world.cities[i]
+      const code = city.pact
+      const left = (xy[i][0] - x) * zoom,
+        top = (xy[i][1] - y) * zoom + 3
+      const text =
+        code === 2
+          ? 'Your tribe'
+          : (code === 1 ? '◆ ' : code === 3 ? '⚑ ' : '') + (i === 2 && !s.world.fate ? 'Gormund' : folk[i])
+      return (
+        '<button data-id="visit' +
+        i +
+        '" aria-label="' +
+        p.name +
+        ' · ' +
+        owner(s, i) +
+        ' · ' +
+        status[code] +
+        '" class="pin pact' +
+        code +
+        '" style="left:' +
+        left +
+        '%;top:' +
+        top +
+        '%" ' +
+        (sites.includes(i) ? '' : 'hidden') +
+        '><b>' +
+        p.name +
+        '</b>' +
+        small(text) +
+        '</button>'
+      )
+    })
+    .join('')
+  return (
+    '<div class="routeChart atlasInk focus' +
+    camera +
+    '"><div class="cartography" style="transform:translate(' +
+    -x * zoom +
+    '%,' +
+    -y * zoom +
+    '%) scale(' +
+    zoom +
+    ')"><svg aria-hidden="true" viewBox="0 0 320 340" preserveAspectRatio="none">' +
+    regions +
+    trails +
+    '</svg></div>' +
+    pins +
+    '</div>'
+  )
+}
+export function dominion(s: g.Tribe) {
+  return (
+    '<div class="key">' +
+    [2, 1, 3]
+      .map(
+        (k) =>
+          '<b class="pact' +
+          k +
+          '">' +
+          s.world.cities.filter((c) => c.pact === k).length +
+          ' ' +
+          ['', 'trade', 'held', 'allied'][k] +
+          '</b>',
+      )
+      .join('') +
+    '</div>'
+  )
+}
+export function terrainMap(s: g.Tribe, camera: number, reach = false) {
+  const placesHere = cameras[camera].sites
+  return (
+    '<div class="mapControls">' +
+    group(cameras.map((c, i) => btn('focusMap' + i, c.name, camera === i))) +
+    '</div>' +
+    painting(s, camera, reach) +
+    dominion(s) +
+    '<div class="indexCities">' +
+    placesHere
+      .map((i) => {
+        const city = s.world.cities[i]
+        const route = locked(s, i)
+        return action(
+          'visit' + i,
+          places[i].name + ' · ' + owner(s, i),
+          status[city.pact] +
+            ' · ' +
+            (route || city.clears + ' / 3 cleared') +
+            (city.pact === 2 ? ' · ' + places[i].folk : ''),
+          city.pact === 2,
+        )
+      })
+      .join('') +
+    '</div>'
+  )
 }
 export function reach(s: g.Tribe, level: number) {
   const visits = s.river.visits.filter(Boolean).length
   return (
-    title('Tribe’s reach', g.ranks[g.rank(s)] + ' · ' + s.pop + ' residents') +
-    group(['Warren', 'Kesh', 'World'].map((x, k) => btn('focusMap' + k, x, k === level))) +
-    atlas(s, level) +
-    '<div class="legend"><span><i class="ink0"></i>Home</span><span><i class="ink3"></i>Explored</span><span><i class="tradeDot"></i>Trade</span></div>' +
-    (level === 0
-      ? tip('One fleck of gold per goblin. Pip has counted himself twice. We have taken one off.')
-      : small(
-          'Blue marks the warren. Open Brackenreach for borders · ' +
-            s.world.cities.filter((c) => c.pact === 2).length +
-            ' territories held.',
-        )) +
+    title('Tribe’s reach', g.ranks[g.rank(s)] + ' · ' + s.pop + (s.pop === 1 ? ' resident' : ' residents')) +
+    small('Home · Kesh. Blue marks land we govern, gold our trading partners and green our allies.') +
+    terrainMap(s, level, true) +
     title('Copper Kettle Inn', s.depths.length + ' galleries · ' + s.front + ' floors cleared') +
-    title('River connections', visits + ' ports · ' + runs(s) + ' trips') +
+    title(
+      'River connections',
+      visits + (visits === 1 ? ' port · ' : ' ports · ') + runs(s) + (runs(s) === 1 ? ' trip' : ' trips'),
+    ) +
     small(
       ports
         .filter((_, i) => s.river.visits[i])
         .map((p) => p.name)
         .join(' · '),
     ) +
-    group([btn('worldMap', 'Brackenreach'), btn('map', 'Dungeon map')])
+    group([btn('worldMap', 'World map'), btn('map', 'Dungeon floors')])
   )
 }

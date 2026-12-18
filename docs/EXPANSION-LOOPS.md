@@ -1,6 +1,6 @@
 # Brackenreach · expansion log
 
-Each numbered change was followed by an automated campaign sweep of all eight core troop types, both fates and trade and conquest. These use seeded late armies and choose responses to visible intent. The sweep checks reachability and catches regressions. Separate browser checks cover layout and actual taps. They are not sixty manual playthroughs.
+For loops one through three, each numbered change was followed by an automated campaign sweep of all eight core troop types, both fates and trade and conquest. These use seeded late armies and choose responses to visible intent. The sweep checks reachability and catches regressions. Separate browser checks cover layout and actual taps. They are not sixty manual playthroughs.
 
 ## One · from the inn to Ivara
 
@@ -101,3 +101,30 @@ Changes and checks were grouped across simulations, browser passes and the relea
 18. Give Pip a field lesson and add hazard-specific victory and fallback messages.
 19. Pay route-specific Copper or Oak at 60 resolve on repeat contracts. Check payout once.
 20. Compare equal-cost parties across six sites. The preferred party changes between Kesh and Highrook. See [the audit](COMBAT-REVIEW.md#after-the-field-rebuild).
+
+## Five · finding your way
+
+The release tests exercise connected journeys. See [Review 1](REVIEW-LOOPS.md) for the subsequent refinement pass.
+
+1. Group activities under five stable homes and give the current activity a separate heading.
+2. Keep the return path visible while scrolling.
+3. Record page and reading position when following shortcuts.
+4. Group the page index by purpose and search across groups.
+5. Explain prerequisites in the index and withhold undiscovered cities.
+6. Add desktop keys with equivalent touch controls.
+7. Put the most common Tribe and Den destinations beside their parent activities.
+8. Group boat trips and port work under Council.
+9. Separate committed actions, links and current selections through ink, shape and wash.
+10. Explain population, food and treasure on the current page.
+11. Put patrol and field numbers beside the decision they affect.
+12. Share the painted chart between travel and the tribe’s political view.
+13. Frame four regions with guided camera movement and reduced motion support.
+14. Distinguish inhabitants, governing authority, treaties and access.
+15. Give all eight settlements distinct painted settings.
+16. Bind local activities to 22 named landmarks in the paintings.
+17. Connect the Copper Kettle to visitors and return to the Inn after a visit.
+18. Give Settings clear language for progress, tips, sound and reset.
+19. Have Pip point out real controls during a replayable lesson.
+20. Rewrite key introductions, route notices and choices to explain the practical stakes before the joke.
+
+The new city panoramas and Pip illustration in src/horde/plates were generated for this game with the existing watercolour work as reference. The landmark labels and lesson text are live controls.

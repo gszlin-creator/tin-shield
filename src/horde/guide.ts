@@ -1,5 +1,4 @@
 import type { Tribe } from './tribe'
-import { portrait } from './fireside'
 import { btn, group, small, title } from './markup'
 
 type Lesson = {
@@ -14,8 +13,8 @@ export const lessons: Lesson[] = [
   {
     name: 'Behind the rat',
     ready: () => true,
-    text: 'Psst. Behind the rat. You swing on your own, Chief. When it winds up, tap Brace to stop the blow or Counter to hit harder and risk the reply. You can leave the timing to the band.',
-    destination: 'Tribe · Formation',
+    text: 'I’m Pip. Yes, the one behind the rat. Your goblins attack automatically. Before a heavy hit, tap Brace to stop the blow or Counter to hit harder and risk the reply. You can leave the timing to the band.',
+    destination: 'Tribe · Tactics',
     tab: 1,
     page: 2,
   },
@@ -55,14 +54,14 @@ export const lessons: Lesson[] = [
     name: 'Complaints in writing',
     ready: (s) => s.pop >= 6,
     text: 'Someone has invented a petition. Hear both sides before you sign. Customs stick. Comfort lifts morale, which helps the workers bring in more each supper.',
-    destination: 'Chief’s Desk · Society',
+    destination: 'Council · Society',
     tab: 2,
     page: 6,
   },
   {
     name: 'A better basket',
     ready: (s) => s.front >= 2,
-    text: 'Deep baskets doubles what our miners, woodcutters and fishers carry. That feeds more mouths without pulling another fighter off patrol.',
+    text: 'The Deep Baskets study doubles what our miners, woodcutters and fishers carry. That feeds more mouths without pulling another fighter off patrol.',
     destination: 'Research · Industry',
     tab: 4,
     page: 0,
@@ -102,8 +101,8 @@ export const lessons: Lesson[] = [
   {
     name: 'The plug goes inside',
     ready: (s) => s.front >= 8,
-    text: 'The sluice leads to a quay. Leave a hand free and pack Food for the laundry. The crew comes back with gold, salvage and linen. Your patrol carries on.',
-    destination: 'Den · River quay',
+    text: 'The sluice leads to a quay. Keep a goblin free to crew the boat. Send Food to the laundry dock. The crew comes back with gold, salvage and linen. Your patrol carries on.',
+    destination: 'Council · River',
     tab: 2,
     page: 5,
   },
@@ -111,14 +110,14 @@ export const lessons: Lesson[] = [
     name: 'Regular customers',
     ready: (s) => s.river.visits[0] > 0,
     text: 'A repeat order sends the boat back out. Keep hands and Food ashore first. Use imports for buyers who improve our fares, or save them for permanent fittings.',
-    destination: 'Chief’s Desk · Trade',
+    destination: 'Council · Trade',
     tab: 2,
     page: 6,
   },
   {
     name: 'An indoor garden',
     ready: (s) => s.front >= 14,
-    text: 'The pollen gets into everything. Even the pollen. Brewers turn Oak and Food into Tonic to soften heavy blows. A well-timed Brace saves a bottle.',
+    text: 'The gardens are poisonous. The flowers are very pretty. These facts are related. Brewers turn Oak and Food into Tonic to soften heavy blows. A well-timed Brace saves a bottle.',
     destination: 'Den · Still',
     tab: 2,
     page: 0,
@@ -139,22 +138,96 @@ function card(i: number, live: boolean) {
   const l = lessons[i]
   return (
     '<aside class="pipNote"><div>' +
-    portrait(0) +
+    '<i class="spoonPip" aria-hidden="true"></i>' +
     '<b>Pip · ' +
     l.name +
     '</b></div><q>' +
     l.text +
     '</q>' +
-    btn('explain' + i, 'Visit ' + l.destination + ' ›') +
+    btn('explain' + i, 'Show me · ' + l.destination + ' ›') +
     (live ? group([btn('understood' + i, 'Got it'), btn('quietPip', 'Hide tips')]) : '') +
     '</aside>'
   )
 }
 export function library(s: Tribe) {
   return (
-    title('Pip’s field notes', 'New pages open as the warren grows') +
-    btn('quietPip', 'Patrol tips · ' + (s.guide.enabled ? 'On' : 'Off'), s.guide.enabled) +
-    small('Read any unlocked note here, even with tips off.') +
-    lessons.map((_, i) => (available(s, i) ? card(i, false) : '')).join('')
+    title('Replay a lesson', 'Pip will take you to the control') +
+    (s.guide.enabled
+      ? '<aside class="pipNote"><div><i class="spoonPip"></i><b>Pip · Your guide</b></div><q>Pick a lesson. I’ll point at the button. You do the pressing. My contract is quite specific.</q></aside>'
+      : small('Replay any unlocked lesson, even with tips off.')) +
+    lessons
+      .map((l, i) => (available(s, i) ? btn('explain' + i, l.destination + small(l.name + ' ›')) : ''))
+      .join('')
   )
+}
+const pointers = [
+  [
+    'policy2',
+    'Pick how the tribe responds to a heavy hit. It answers heavy attacks while you are away. Yes, even when you close the game.',
+  ],
+  [
+    'plus0',
+    'That little + sends a free goblin out as a Raider. The − brings one home. Neither button makes more goblins.',
+  ],
+  ['plus2', 'Use + beside Fishers. Watch Food rise every two seconds. Try to look surprised when we eat it.'],
+  ['display', 'Display a trophy here. Everyone gets its effect. The shelf has been promoted above me.'],
+  [
+    'build0',
+    'This is where you buy beds. Grey writing lists what we still need. Six goblins in five beds is how the revolution started.',
+  ],
+  ['ruling', 'Read both outcomes before you sign. I have the pen. You have the consequences.'],
+  [
+    'study0',
+    'This is research. Tap an available study to spend the listed resources. You can also pin the cost for later.',
+  ],
+  ['hero0', 'Choose a portrait to invite someone or change their job. That handsome fellow is me.'],
+  ['intake', 'Set the targets first. Then switch on Auto jobs to put new arrivals to work.'],
+  ['drill0', 'Choose a drill to preview it. Check who changes jobs before you refit.'],
+  [
+    'recipe',
+    'Pick a recipe and compare the ingredients with your supplies. We have very high standards for rubbish.',
+  ],
+  ['port', 'Pick a port. Check food and crew before you launch. Leave somebody here to wave.'],
+  ['desk2', 'Open Orders to arrange repeat trips. Keep enough Food ashore for the tribe.'],
+  ['job6x', 'The Still makes Tonic from Oak and Food. Assign a Brewer here to keep it running.'],
+]
+export function point(root: DocumentFragment, i: number) {
+  const [id, words] = pointers[i]
+  const direct =
+    root.querySelector<HTMLElement>('[data-id="' + id + '"]') ??
+    root.querySelector<HTMLElement>('[data-id^="' + id + '"]')
+  const fallback: Record<string, [string, string]> = {
+    build0: ['#building0', 'All 600 beds are built. Any further expansion will require a longer hill.'],
+    recipe: [
+      '[data-id^="source"]',
+      'We need a rare find before we have a recipe. Investigate this rumour to see where it drops.',
+    ],
+    ruling: [
+      '[data-id="desk1"]',
+      'There’s no petition waiting. This is where you’ll find the next one when more goblins move in.',
+    ],
+    study0: ['.schools', 'Pick a branch, then a study. Completed studies show a tick.'],
+    display: [
+      '[data-id="page1"]',
+      'Choose Hunt for a lead on treasure. Return to Collection to display a find.',
+    ],
+  }
+  const alt = fallback[id]
+  const first = direct ?? (alt ? root.querySelector<HTMLElement>(alt[0]) : null)
+  if (!first) return
+  first.classList.add('pointed')
+  const shelf =
+    first.closest('.assignment,.choices,.leaf,.doors,.portraits,.project,.proposal,.picks') ?? first
+  const aside = document.createElement('aside')
+  aside.id = 'pointing'
+  aside.className = 'lessonPointer'
+  aside.innerHTML =
+    '<i aria-hidden="true"></i><div><b>Pip · ' +
+    lessons[i].destination +
+    '</b><p>' +
+    (direct ? words : alt[1]) +
+    '</p>' +
+    btn('endTour', 'Got it') +
+    '</div>'
+  shelf.after(aside)
 }

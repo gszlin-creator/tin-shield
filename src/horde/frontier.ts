@@ -62,7 +62,7 @@ export const places = [
     host: 10,
     goods: 4,
     story:
-      'The answering lamp belongs to a port built in tidal caves. Here a goblin signature is good tender. The harbourmaster is less certain about publicans.',
+      'Saltwick’s beacon guides ships past the tidal caves. A goblin can sign for cargo here. An innkeeper needs two witnesses. There was an incident with a barrel.',
   },
   {
     name: 'Ivara',
@@ -359,7 +359,7 @@ export function history(s: Tribe) {
         c.pact === 2
           ? 'Our banner flies over the town. The keys are ours. Trust takes longer.'
           : c.pact === 1
-            ? 'Two signatures, one copy apiece. A third copy for the goat.'
+            ? 'Both sides signed the trade agreement. We kept a copy. Kesh has taught us the value of keeping a copy.'
             : 'Their chief has a place at our fire.',
       )
     if (i >= 3 && i <= 5) for (const k of [i - 3, i]) if (learned(s, k)) add(i, variants[k][0], graduates[k])

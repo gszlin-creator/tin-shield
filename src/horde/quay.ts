@@ -21,7 +21,7 @@ export function news(s: g.Tribe) {
   if (t) return r.ports[t.port].name + ' · ' + t.remaining * 2 + 's to return'
   if (s.river.unread) return 'Unloaded · ' + goods(s.river.receipts[0])
   if (pending(s)) return 'Letters waiting · ' + pending(s)
-  if (!r.runs(s)) return 'A river runs under the inn. Find a crew for the tub.'
+  if (!r.runs(s)) return 'Send your first voyage. Keep a goblin free to crew the boat.'
   return r.stages[s.river.level] + ' · ' + trips(r.runs(s))
 }
 export function quayLink(s: g.Tribe, paint = false) {
@@ -47,13 +47,12 @@ function register(s: g.Tribe) {
   )
 }
 function beacon(s: g.Tribe) {
-  if (s.river.beacon)
-    return title('The answering lamp', 'Lit · New journeys take 20% less time before rounding.')
+  if (s.river.beacon) return title('River beacon', 'Lit · New journeys take 20% less time before rounding.')
   const lock = r.beaconLock(s)
   const i = s.river.visits.findIndex((v) => v < 3)
   return (
     title(
-      'The answering lamp',
+      'River beacon',
       'Earn three seals and visit each stop three times. Cut future voyage times by 20%.',
     ) +
     tip('Gold ' + s.gold + '/1,800 · Salvage ' + s.salvage + '/240 · Sigils ' + s.stock[6] + '/60') +

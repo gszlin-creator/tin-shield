@@ -85,11 +85,11 @@ function today(s: g.Tribe) {
   })
   return (
     note(
-      title('On the blotter', 'Copper Kettle Inn') +
+      title('Today’s decisions', 'Copper Kettle Inn') +
         action('reach', 'Tribe’s reach', s.pop + ' residents · ' + s.front + ' floors explored') +
         (i >= 0
           ? action('desk1', c.petitions[i].title, 'Hear the complaint')
-          : action('desk1', 'Life under the inn', moods(s))) +
+          : action('desk1', 'Society and customs', moods(s))) +
         (s.front < 8
           ? ''
           : (t
@@ -114,7 +114,7 @@ function today(s: g.Tribe) {
         (!pin ? action('buildings', 'Track a project', 'Mark ☆ beside a building or upgrade') : ''),
     ) +
     note(
-      title('Shift sheet', g.free(s) + ' free · ' + s.waiting + ' waiting') +
+      title('Worker assignments', g.free(s) + ' free · ' + s.waiting + ' waiting') +
         action(
           'staff',
           'New arrivals · ' + (s.intake ? 'Auto' : 'Manual'),
@@ -133,7 +133,7 @@ function today(s: g.Tribe) {
         action('stores', 'Stock ledger', 'Next supper · ' + g.feast(s) + ' Food'),
     ) +
     note(
-      title('Field orders', g.pairs(s) + ' hob and bear pairs · +' + g.pairs(s) + ' guard') +
+      title('Warband readiness', g.pairs(s) + ' hob and bear pairs · +' + g.pairs(s) + ' guard') +
         (target
           ? action('map', 'Floor ' + (s.front + 1) + ' · ' + target.enemy, target.dungeon)
           : action('contracts', 'Boss contracts', s.seals.filter(Boolean).length + ' of 3 seals')) +
@@ -283,7 +283,7 @@ function orders(s: g.Tribe) {
             )),
     ) +
     note(
-      title('Keep ashore', 'Repeat sailings only') +
+      title('Food and crew to keep at home', 'Repeat sailings only') +
         controls('Free hands', 'hands', r.reserveHands, v.hands) +
         controls('Food above supper', 'pantry', r.reserveFood, v.pantry) +
         btn(

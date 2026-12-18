@@ -44,7 +44,7 @@ export function census(s: g.Tribe) {
         level +
         (level < 50 ? ' · ' + (16 * level * level - s.xp) + ' XP to next level' : ' · Highest level'),
     ) +
-    group([btn('bandSheet', 'Warband stats'), btn('reach', 'Tribe’s reach')]) +
+    group([btn('bandSheet', 'Warband stats'), btn('inspect0', 'Explain slots')]) +
     '</article>'
   )
 }

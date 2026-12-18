@@ -135,3 +135,31 @@ Before departure show the actual time to finish each task with the selected troo
 Layer translucent moving water, wind or debris on the painted scene. Thin it as the squad works, then remove it. Freeze motion under reduced motion preferences. The text announces the clear independently of the artwork. Keep orders available when the force has enough power to finish but the way is still blocked.
 
 See [field rules](HORDE.md#field-objectives) and [the paired-party audit](COMBAT-REVIEW.md#after-the-field-rebuild).
+
+## Navigating the painted world
+
+The five dock tabs are stable homes. The strip above the chapter names the current activity. Back restores a view and reading position, never resources or an old confirmation. Find opens a page index grouped by home, with task search across all five. Inspect explains the current numbers in place. Use 1–5 for dock homes, slash for search and Escape to close or return. Every keyboard action also has a touch path.
+
+Style expresses what a control does. The illuminated page is the place. A named landmark is an activity. The blue wash means selected, ochre ink marks movement, a strong painted action spends or commits and a red warning identifies a destructive choice. On maps the explicit legend governs political colours. Keep ownership, access, field progress and contact separate. Camera positions are authored per region. Buttons always use screen-sized touch targets independent of map scale.
+
+Pip speaks to the player directly. Give the real verb, object and outcome before a joke. A name from the fiction needs a description the first time it matters. Put lore in the mouths of people with interests of their own. Let humour come from the tribe's material needs, the affection between residents and the absurdity of local institutions. Keep prices, risks and confirmations literal.
+
+### Reference shelf
+
+These are design references, not a checklist of features to reproduce.
+
+| Reference | Principle to adapt |
+| --- | --- |
+| Persona series, especially Persona 5 | Let composition, type, colour and motion signal intent and make navigation enjoyable. Our vocabulary is ink, paper, heraldry and painted scenery. |
+| Crusader Kings III | Follow related explanations while keeping the original screen available. |
+| Factorio | Inspect the production math, offer keyboard shortcuts and keep overlays optional. |
+| RimWorld | Explain contributions, assignments and priorities beside what the player selected. |
+| Oxygen Not Included | Show one layer of a place at a time. |
+| Football Manager | Organise large rosters around the questions a manager needs to answer. |
+| Against the Storm | Show inputs and dependencies as the player learns a chain. |
+| Dwarf Fortress, Steam edition | Preserve simulation depth while clarifying everyday actions. |
+| Disco Elysium | Give choices context and reveal relevant modifiers in the conversation. |
+| Baldur’s Gate 3 | Make outcomes inspectable and design directly for the input device. |
+| Into the Breach | Put the next threat and consequences before the action. |
+| Darkest Dungeon | Give locations and roles distinct silhouettes even under pressure. |
+| Fire Emblem Fates | Make a unit's job legible within a very large roster. |

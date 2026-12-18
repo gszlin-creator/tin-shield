@@ -6,24 +6,26 @@ A single-player idle horde simulator in Kesh. You arrive in Kesh just as the tow
 
 ## Play Brackenreach
 
-Open **Adventure → World map**. Tap a destination to read its route or enter the settlement. **Explore** starts field encounters. **Relations** handles stories, trade, invasion and governance. Three mountain schools teach both traditions through different histories. **Ask Pip** replays help beside the relevant controls.
+Use **Find** to search by task, such as “recruit” or “send a boat”. Tap a resource for its breakdown. Back returns to the activity you left. On a keyboard, use 1–5 for the main tabs, / for Find and Escape to close or go back.
 
-1. In Kesh, rescue Pip and take the bounty dispute to Relations. Open **Tribe → Warband → Hearth callings** after floor 3. The Rogue, Cinder Caller and Bell Keeper become available on floors 3, 5 and 7. Keep a fighter assigned.
+Open **Adventure → World map**. Choose All, Peaks, Plains or Coast to move the camera. Tap a city, then a landmark in its painting. Kesh has the Gate for raids, the Guild for local politics and the Inn for visits and introductions.
+
+1. In Kesh, rescue Pip and take the bounty dispute to the Guild. Open **Tribe → Warband → Hearth callings** after floor 3. The Rogue, Cinder Caller and Bell Keeper become available on floors 3, 5 and 7. Keep a fighter assigned.
 2. Patrol to floors 7, 13 and 19 for the three Kesh raids. Win at the frontier to open the next floor, or revisit the story on an established save. A field battle waits for orders while the warren works.
 3. After the Old Gate, take 21 residents to the plains. Bring enough marching slots to each challenge. Unite the ferry tribes and challenge Gormund to open Highrook, Khazdrum and Stillwake.
 4. Follow the river to the Outer Light, then visit Saltwick. Recover the captain’s ship and take passage to Ivara on Veyra.
 
-[Campaign rules](docs/HORDE.md) · [Expansion Ideas](docs/EXPANSION-IDEAS.md) · [60 refinements](docs/EXPANSION-LOOPS.md) · [Combat review](docs/COMBAT-REVIEW.md)
+[Campaign rules](docs/HORDE.md) · [Expansion Ideas](docs/EXPANSION-IDEAS.md) · [Expansion loops](docs/EXPANSION-LOOPS.md) · [Review loops](docs/REVIEW-LOOPS.md) · [Combat review](docs/COMBAT-REVIEW.md)
 
-Open **Tribe → Warband → Tribe’s reach** or use the shortcut on the Council Desk. Tap Warren, Kesh or World for three fixed views. Blue shows the warren, the dotted trail counts dungeon floors and gold circles mark ports you have reached.
+Search for **Tribe’s reach** to see your home, river connections and political influence on the same map. Check the named ruler before setting out. A trade partner still runs its own city.
 
 **Council → Desk** gathers requests, receipts, supply gaps and field orders. Hear the first complaint at six residents in **Society**. After the Old Gate, **Trade** lets you repeat a route, meet Kesh buyers and fit out the boat. You can also reach the Desk from Den.
 
-**[The river beneath Kesh](docs/RIVER.md)** opens after the Old Gate. Use **Den → River quay** to trade, read letters and grow a harbour. Under **Tribe → Warband → Drill yard**, compare four drills or save two exact lineups. **Tribe → Formation** offers a longer regroup for wounded fighters.
+**[The river beneath Kesh](docs/RIVER.md)** opens after the Old Gate. Use **Council → River** to trade, read letters and grow a harbour. Under **Tribe → Warband → Drill yard**, compare four drills or save two exact lineups. **Tribe → Tactics** offers a longer regroup for wounded fighters.
 
 **[Fireside Council](docs/FIRESIDE.md)** — After rescuing Pip, open **Tribe → Heroes**. Give two friends different posts and follow their story in **Bonds**.
 
-Pip offers skippable tips on patrol for a new tribe. Use the gear to read unlocked notes or turn tips on for an existing save. Open **Adventure → Tactics** for enemy and troop statistics, or **Tribe → Warband stats** for the roster. Follow a shortcut and use the labelled return button to get back to your previous page.
+Use the gear for **Settings**. Replay a lesson and Pip points to the control on its own page. You can turn his tips off. Reset save asks for confirmation and erases this device’s progress if accepted.
 
 ## First patrol
 

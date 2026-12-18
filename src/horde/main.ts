@@ -1,3 +1,5 @@
+import { inspect } from './inspect'
+import { directory, indexPage, sections as tabs, type Leaf } from './directory'
 import { draft } from './terrain'
 import * as atlas from './atlas'
 import * as frontier from './frontier'
@@ -37,7 +39,6 @@ let riverPage = 0,
 const key = 'goblins-tribe-v1'
 const app = document.querySelector<HTMLElement>('#app')!
 const builtHere = new Set<number>()
-const tabs = ['Adventure', 'Tribe', 'Den', 'Hoard', 'Council']
 
 const jobIcons = ['pick', 'tree', 'fish', 'hammer', 'pot', 'oil', 'star']
 let s = g.found(Date.now()),
@@ -111,7 +112,7 @@ function catchUp() {
 }
 const menuTabs = (list: string[]) =>
   '<div class="choices chapters">' +
-  list.map((t, k) => btn('page' + k, t, k === (tab === 2 && page >= 4 ? 0 : page))).join('') +
+  list.map((t, k) => btn('page' + k, t, k === (tab === 2 && page === 4 ? 0 : page))).join('') +
   '</div>'
 const tally = () => g.ranks[g.rank(s)] + ' · ' + s.pop + ' / ' + g.beds(s) + ' beds'
 const art = (n: number) =>
@@ -122,8 +123,8 @@ const art = (n: number) =>
       : `<i class="relic" style="background-position:${(n % 5) * 25}% ${(Math.floor(n / 5) * 100) / 3}%"></i>`
 function header() {
   const stat = (name: string, value: string, id: string, desc: string) =>
-    `<button data-id="${id}" aria-label="${desc} ${value}">${icon(name)}${value}</button>`
-  return `${stat('tribe', s.pop + '/' + g.beds(s), 'tab1', 'Population')}${stat('food', compact.format(s.stock[2]), 'food', 'Food')}${stat('coin', compact.format(s.gold), 'goldLibrary', 'Gold · Research')}<button data-id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path stroke-width="3" d="M12 0v4m0 16v4M0 12h4m16 0h4M3.5 3.5l3 3m11 11 3 3m-17 0 3-3m11-11 3-3"/></svg></button>`
+    `<button data-id="${id}" title="Inspect ${desc}" aria-label="Inspect ${desc} · ${value}">${icon(name)}${value}</button>`
+  return `${stat('tribe', s.pop + '/' + g.beds(s), 'inspect0', 'Population')}${stat('food', compact.format(s.stock[2]), 'inspect1', 'Food')}${stat('coin', compact.format(s.gold), 'inspect1', 'Gold')}<button data-id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path stroke-width="3" d="M12 0v4m0 16v4M0 12h4m16 0h4M3.5 3.5l3 3m11 11 3 3m-17 0 3-3m11-11 3-3"/></svg></button>`
 }
 function meter(label: string, v: number, max: number, foe = false) {
   return `<div class="vital ${foe ? 'vital-foe' : ''} ${v <= max * 0.25 ? 'critical' : ''}"><div class="vitalLabel"><b>${label}</b><span>${v}<em>/${max}</em></span></div><div class="vitalTrack" role="meter" aria-label="${label} health" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${(v * 100) / max}%"></i></div>${fx.tag(foe ? s.effects.foe : s.effects.band)}</div>`
@@ -158,7 +159,7 @@ function stageTop() {
       ? river.stages[s.river.level]
       : job === 10
         ? 'Kin Hall'
-        : job >= 0
+        : page === 0 && job >= 0
           ? g.sites[job + 1]
           : tab === 2
             ? page === 6
@@ -191,19 +192,20 @@ function status() {
       : ''
   if (tab === 2 && page === 6)
     return title(
-      'Chief’s Desk',
+      ['Chief’s Desk', 'Society', 'Repeat orders', 'River buyers', 'Boat fittings'][deskPage],
       g.free(s) + ' free · ' + civic.morale(s) + '/3 morale · ' + civic.standing(s) + ' standing',
     )
   if (job === 11) return title('Kesh · River quay', news(s))
   if (tab === 1 && page === 5)
     return title(
-      'The fireside council',
+      'Heroes · Assigned posts',
       heroes.posts
         .map((post, j) => post + ' · ' + (heroes.people[s.heroes.posts[j]]?.name ?? 'Open'))
         .join(' / '),
     )
 
-  if (job === 9) return title('Boss orders', s.rooms[7] ? 'Fen’s map table' : 'Build the Command tent')
+  if (job === 9)
+    return title('Boss orders', s.rooms[7] ? 'Set reinforcements and retries' : 'Build the Command tent')
   if (job === 10)
     return title('Kin Hall · ' + (1 + s.kin.filter(Boolean).length) + '/5', 'Each alliance expands the hall')
   if (tab === 4 && page === 0)
@@ -211,7 +213,7 @@ function status() {
   if (tab === 3) return title(num(s.salvage) + ' salvage', s.lastFind || 'Defeat enemies to gather materials')
   if (tab === 2 && page === 1)
     return title(
-      'Works under the hill',
+      'Building materials',
       num(s.stock[0]) + ' Copper · ' + num(s.stock[1]) + ' Oak · ' + num(s.stock[3]) + ' Steel',
     )
   if (tab === 2 && job >= 0 && !g.available(s, job + 1))
@@ -245,7 +247,7 @@ function nextStep() {
     )
   if (s.hungry) return action('food', 'Empty pantry · −30% power', 'Send goblins fishing at the Den')
   if (s.pop === 2 && g.free(s))
-    return action('tab1', 'Pip joined the tribe!', 'Assign your first raider or worker', true)
+    return action('tab1', 'Your first recruit is ready', 'Assign your first raider or worker', true)
   if (n)
     return action(
       'recruit',
@@ -355,11 +357,12 @@ function onSite() {
   return s.world.fight?.at ?? (page === 5 ? locationId : 0)
 }
 let mapScale = 0
+let tour = -1
 let bandSheet = false
 let asked = -1
 function adventure() {
   if (s.world.fight) return atlas.clash(s)
-  if (page === 4) return atlas.chart(s)
+  if (page === 4) return atlas.chart(s, mapScale)
   if (page === 5) return atlas.city(s, locationId, cityPage, pact)
   if (map && page === 3) return contractBoard()
   if (map)
@@ -428,14 +431,15 @@ function adventure() {
       : s.rest
         ? tip('Recovering · ' + g.regroup(s) * 2 + 's. The Den keeps working.')
         : action('march', 'Return to the fight', 'The Den keeps working')) +
+    '<div class="choices chapters expeditions">' +
+    btn('map', 'Floors') +
+    btn('visit0', 'Kesh raids') +
+    btn('worldMap', 'World map') +
+    '</div>' +
     (!details ? pip.lesson(s) : '') +
-    `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div>${btn('map', 'Floors')}</div>
+    `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div></div>
  <div class="rail"><i style="width:${100 * Math.min(s.wins[s.zone] / g.goals[s.zone], 1)}%"></i></div>
  <div class="facts"><span>${g.has(s, s.zone) ? '✓ Cleared' : s.wins[s.zone] + ' / ' + g.goals[s.zone] + ' wins'}</span><span>${g.power(s)} power · ${g.guard(s)} guard</span></div>` +
-    group([
-      btn('worldMap', 'World map'),
-      btn('visit0', s.front && !s.world.petition ? 'Pip’s bounty' : 'Kesh · Raids'),
-    ]) +
     tracker(s) +
     drills.report(s) +
     (s.contract >= 0
@@ -492,8 +496,8 @@ function adventure() {
     (s.contract < 0 && s.front === g.routes.length && s.zone === g.routes.length - 1
       ? tip(
           s.studies[5]
-            ? 'The Crown of Kesh is yours. At the docks, Pip is pricing passage across the sea.'
-            : 'The Orchard is clear. Raise 500 goblins and forge the Crown in Research.',
+            ? 'Kesh’s dungeon is clear. Visit Saltwick on the world map to arrange passage to Ivara.'
+            : 'The Orchard is clear. Raise 500 goblins and forge the Crown in Council → Research.',
         )
       : '') +
     (s.river.unread || s.front === 20 || (s.front === 8 && !s.river.visits[0]) ? quayLink(s) : '') +
@@ -544,7 +548,7 @@ function contractLink() {
 }
 function contractBoard() {
   return (
-    btn('backMap', '← Expeditions') +
+    btn('backMap', '← Dungeon floors') +
     title('Boss contracts', s.seals.filter(Boolean).length + ' of 3 seals') +
     tip(
       'One rematch at 150% HP. Earn a permanent seal or rest for 8s without wounds. Patrol continues on that floor.',
@@ -661,7 +665,7 @@ function tribe() {
   if (page === 7) return reach(s, mapScale)
   if (page === 6) return drills.board(s, drill, overwrite)
   if (page === 5) return fireside(s, hero, tale, pendingChoice)
-  const sub = menuTabs(['Warband', 'Workers', 'Formation', 'Intake'])
+  const sub = menuTabs(['Warband', 'Workers', 'Tactics', 'Intake'])
   if (page === 4) return sub + captain(s) + flags(s) + btn('page0', 'Back to warband')
   if (page === 3) return sub + intake()
   if (page === 2)
@@ -685,6 +689,13 @@ function tribe() {
     )
   return (
     sub +
+    (!page
+      ? '<div class="rosterLinks">' +
+        btn('heroes', 'Heroes' + small(s.heroes.joined.filter(Boolean).length + ' / 4')) +
+        btn('captain', 'Captain' + small(s.captain ? w.standards[s.captain - 1].name : 'Upgrades')) +
+        btn('reach', 'Reach' + small('Territory')) +
+        '</div>'
+      : '') +
     (!page
       ? census(s) +
         (s.front >= 3
@@ -713,13 +724,6 @@ function tribe() {
         : s.waiting && s.stock[2] < 2
           ? action('food', 'Need food', 'Assign fishers at the Den')
           : '') +
-    (!page
-      ? action(
-          'captain',
-          'Captain · ' + (s.captain ? w.standards[s.captain - 1].name : 'No standard'),
-          s.captain === 3 ? 'Review upgrades' : 'Next · ' + w.standards[s.captain].name,
-        )
-      : '') +
     (!page && s.front >= 5
       ? title(
           g.field(s) + ' fighting · ' + g.strength(s) + ' slots',
@@ -865,7 +869,7 @@ function tapestry() {
     '<div class="atlas">' +
     planning(s, plot) +
     '<div class="cutaway">' +
-    title('Under the hill', s.depths.length + ' galleries') +
+    title('Warren rooms', s.depths.length + ' galleries') +
     warren() +
     quayLink(s, true) +
     action('kinhall', 'Kin Hall', 'New allies and experiments') +
@@ -875,8 +879,8 @@ function tapestry() {
 function councilTabs(current: number) {
   return (
     '<div class="choices chapters councilTabs">' +
-    ['Desk', 'Society', 'Trade', 'Research']
-      .map((x, i) => btn(i === 3 ? 'library' : 'desk' + i, x, i === current))
+    ['Desk', 'Society', 'Trade', 'Research', ...(s.front >= 8 ? ['River'] : [])]
+      .map((x, i) => btn(i === 4 ? 'quay' : i === 3 ? 'library' : 'desk' + i, x, i === current))
       .join('') +
     '</div>'
   )
@@ -884,7 +888,7 @@ function councilTabs(current: number) {
 function den() {
   const sub = menuTabs(['Rooms', 'Build', 'Stores', 'Kin Hall'])
   if (page === 6) return councilTabs(Math.min(2, deskPage)) + desk(s, deskPage, ruling)
-  if (page === 5) return councilTabs(2) + quay(s, riverPage, letterPick)
+  if (page === 5) return councilTabs(4) + quay(s, riverPage, letterPick)
   if (page === 4) return sub + tent(s)
   if (page === 3) return sub + hall(s)
   if (page === 1) return sub + construction()
@@ -893,11 +897,10 @@ function den() {
   return (
     sub +
     (job < 0
-      ? deskLink(s) +
-        action('unroll', 'Plan the warren', 'Specialisation and landmarks') +
-        quayLink(s, true) +
-        commandLink(s) +
-        warren()
+      ? '<div class="rosterLinks">' +
+        btn('unroll', icon('den') + 'Warren plan') +
+        btn('command', icon('crest') + 'Boss orders') +
+        '</div>'
       : '') +
     '<div class="doors burrows">' +
     doors
@@ -923,7 +926,11 @@ function den() {
             ' food. Gather Oak and Copper to build more beds.',
         ) +
         nextStep() +
-        action('page1', 'Expand the Den', 'Bunks, workshops and training')
+        action('page1', 'Expand the Den', 'Bunks, workshops and training') +
+        warren() +
+        title('Council links', 'Trade and requests') +
+        deskLink(s) +
+        quayLink(s, true)
       : steps() +
         units(false, [job]) +
         requests(s, job) +
@@ -972,7 +979,7 @@ function shrine() {
     .join('')
   if (!chosen)
     return (
-      title('The first shelf', 'Pip has dusted it twice.') +
+      title('Your shrine', 'Clear a patrol floor to earn a trophy.') +
       tip(
         'Clear the Wet Stairs to bring home a trophy. It helps everyone, even in storage. Display it to awaken its other trick.',
       ) +
@@ -1064,7 +1071,7 @@ function shrine() {
 }
 function research() {
   return (
-    (page === 0 ? councilTabs(3) : menuTabs(['Research', 'Chronicle', 'Settings'])) +
+    (page === 0 ? councilTabs(3) : page === 1 ? menuTabs(['Research', 'Chronicle', 'Settings']) : '') +
     (page === 1
       ? chronicle(s, journalFilter) +
         title(
@@ -1080,18 +1087,22 @@ function research() {
         heroLink(s)
       : page === 0
         ? library(s, branch)
-        : title('Your tribe', s.losses + ' defeats · ' + s.xp + ' Chief XP') +
-          tip(
-            'Saved on this device. The tribe works for up to eight hours away. Defeat costs eight seconds, never a life. Three defeats send the warband back a floor.',
-          ) +
-          btn('sound', muted ? 'Turn sound on' : 'Turn sound off') +
-          btn('reset', 'Reset this tribe') +
+        : title('Settings', 'Saved on this device · up to 8 hours offline') +
+          group([
+            btn('sound', 'Sound · ' + (muted ? 'Off' : 'On'), !muted),
+            btn('quietPip', 'Pip’s tips · ' + (s.guide.enabled ? 'On' : 'Off'), s.guide.enabled),
+          ]) +
+          '<div class="resetZone">' +
+          small('Reset removes this tribe, its cities and all progress from this device.') +
+          btn('reset', 'Reset save…') +
+          '</div>' +
+          small('Keyboard · 1–5 open tabs · / finds a page · Esc goes back') +
           pip.library(s))
   )
 }
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
 app.innerHTML =
-  '<header></header><button hidden class="notice" data-id="dismiss"></button><main><div class="stage"><div class="chapter"></div><div class="cap"></div><div class="lane"></div><div class="report"></div><button class="margin" data-id="journal"></button></div><section></section></main><nav>' +
+  '<header></header><dialog class="finder breakdown" aria-labelledby="readTitle"><div class="finderTop"><div><b id="readTitle">How it adds up</b><button data-id="closeRead" autofocus>Close ×</button></div></div><div class="numbers"></div></dialog><div class="way"></div><dialog class="finder indexDialog" aria-labelledby="finderTitle"><div class="finderTop"><div><b id="finderTitle">Find a page</b><button data-id="closeIndex" autofocus>Close ×</button></div><input type="search" aria-label="Find a page or task" placeholder="Try recruit, trade or food…" autocomplete="off"><div class="finderTabs"></div></div><div class="pages"></div></dialog><button hidden class="notice" data-id="dismiss"></button><main><div class="stage"><div class="chapter"></div><div class="cap"></div><div class="lane"></div><div class="report"></div><button class="margin" data-id="journal"></button></div><section></section></main><nav>' +
   tabs
     .map(
       (x, i) =>
@@ -1115,6 +1126,7 @@ let artKey = '',
 const template = document.createElement('template')
 function refresh(parent: Element, html: string) {
   template.innerHTML = html
+  if (parent === section && tour >= 0) pip.point(template.content, tour)
   reconcile(parent, template.content)
 }
 function reconcile(parent: Element, source: ParentNode) {
@@ -1153,19 +1165,17 @@ function render(attack = false) {
     ? 'The Warren'
     : [
         abroad() ? 'The Atlas' : 'The Road',
-        heroes.colours[s.heroes.banner] ?? 'The Tribe',
+        'The Tribe',
         page === 6 ? 'Council' : page === 5 ? 'River quay' : 'The Den',
         'The Hoard',
         ['Research', 'Chronicle', 'Settings'][page],
       ][tab]
   const notes = entries(s)
   const chapter =
-    `<h1><button class="unroll" data-id="unroll" aria-expanded="${unfolded}">` +
-    destination +
-    '<small>' +
+    `<h1><span>${destination}<button class="unroll" data-id="unroll" aria-expanded="${unfolded}"><small>` +
     (unfolded ? 'Close plan ▴' : 'Warren plan ▾') +
-    '</small></button></h1><button data-id="journal" aria-label="Read the chronicle" class="scribe">' +
-    (notes.length === 1 ? '1 leaf' : notes.length + ' leaves') +
+    '</small></button></span></h1><button data-id="journal" aria-label="Read the chronicle" class="scribe">' +
+    'Journal' +
     '</button>'
   if (el('.chapter').innerHTML !== chapter) {
     const grew = Number(app.dataset.leaves) < notes.length
@@ -1174,7 +1184,11 @@ function render(attack = false) {
     if (grew) el('.scribe').classList.add('inscribed')
   }
   app.classList.toggle('fieldOpen', abroad() && !!s.world.fight)
+  app.classList.toggle('cityOpen', abroad() && page === 5 && !s.world.fight)
+  app.classList.toggle('settingsOpen', tab === 4 && page === 2 && !unfolded)
+  app.classList.toggle('reachOpen', tab === 1 && page === 7 && !unfolded)
   app.classList.toggle('mapOpen', abroad() && page === 4 && !s.world.fight)
+  app.dataset.home = String(dockTab())
   app.dataset.rank = String(g.rank(s))
   const panel = tab === 2 && page === 6 ? 4 : tab
   app.dataset.tab = String(panel)
@@ -1228,12 +1242,15 @@ function render(attack = false) {
     artKey = art
     if (!unfolded) animate(el('.window'), s, panel, paintedJob, attack)
   }
+  refresh(el('.way'), wayfinding())
   const menu =
-    (s.world.fight && tab ? btn('tab0', 'Resume · ' + expeditions.target(s.world.fight)) : '') +
-    (!abroad() && trail.length ? btn('returnHere', '← Back to ' + trail[trail.length - 1].label) : '') +
+    (s.world.fight && tab && !(tab === 1 && page === 7)
+      ? btn('tab0', 'Resume · ' + expeditions.target(s.world.fight))
+      : '') +
     (unfolded
       ? tracker(s) + tapestry()
-      : (tab ? tracker(s) : '') + [adventure, tribe, den, hoard, research][tab]())
+      : (tab && !(tab === 1 && page === 7) ? tracker(s) : '') +
+        [adventure, tribe, den, hoard, research][tab]())
   if (previous !== menu) {
     refresh(section, menu)
     previous = menu
@@ -1261,6 +1278,8 @@ function chime() {
   tone.stop(audio.currentTime + 0.12)
 }
 function go(t: number, p = 0) {
+  tour = -1
+  planReturn = null
   atlas.edit(-1)
   pact = -1
   asked = -1
@@ -1275,31 +1294,32 @@ function go(t: number, p = 0) {
   section.scrollTop = 0
 }
 function dockTab() {
+  if (unfolded) return 2
   return tab === 2 && (page === 5 || page === 6) ? 4 : tab
 }
 function viewName() {
   if (unfolded) return 'Warren plan'
-  if (abroad()) return page === 4 ? 'World map' : frontier.places[onSite()].name
-  if (tab === 0) return map ? 'Floors' : 'Adventure'
+  if (abroad()) return s.world.fight ? 'Battle' : page === 4 ? 'World map' : frontier.places[onSite()].name
+  if (tab === 0) return page === 3 ? 'Contracts' : map ? 'Floors' : 'Patrol'
   if (tab === 1)
     return [
       'Warband',
       'Workers',
-      'Formation',
+      'Tactics',
       'Intake',
       'Captain',
       'Heroes',
       'Drill yard',
       'Tribe’s reach',
       'Escort',
-      'Callings',
+      'Hearth callings',
     ][page]
   if (tab === 2)
     return page === 6
-      ? ['Desk', 'Society', 'Orders', 'Buyers', 'Fittings'][deskPage]
+      ? ['Desk', 'Society', 'Trade orders', 'Buyers', 'Fittings'][deskPage]
       : page === 5
         ? ['Voyages', 'Shipyard', 'Letters'][riverPage]
-        : job >= 0
+        : page === 0 && job >= 0
           ? g.sites[job + 1]
           : ['Rooms', 'Build', 'Stores', 'Kin Hall', 'Command'][page]
   if (tab === 3) return ['Craft', 'Hunt', 'Collection'][page]
@@ -1327,6 +1347,8 @@ function bookmark() {
     details,
     journalFilter,
     asked,
+    mapScale,
+    bandSheet,
   }
   const y = window.scrollY,
     top = section.scrollTop
@@ -1353,8 +1375,15 @@ function bookmark() {
         details,
         journalFilter,
         asked,
+        mapScale,
+        bandSheet,
       } = view)
-      pendingChoice = letterPick = overwrite = ruling = -1
+      pendingChoice = letterPick = overwrite = ruling = pact = -1
+      atlas.edit(-1)
+      builtHere.clear()
+      tour = -1
+      planReturn = null
+      previous = ''
       render()
       window.scrollTo(0, y)
       section.scrollTop = top
@@ -1362,11 +1391,104 @@ function bookmark() {
   }
 }
 const trail: ReturnType<typeof bookmark>[] = []
+let planReturn: ReturnType<typeof bookmark> | null = null
+const finder = el('.indexDialog') as HTMLDialogElement
+const query = el('.indexDialog input') as HTMLInputElement
+let listed: Leaf[] = []
+let indexGroup = 0
+function updateIndex() {
+  const filter = query.value.trim()
+  refresh(
+    el('.finderTabs'),
+    tabs.map((t, i) => btn('indexGroup' + i, t, !filter && i === indexGroup)).join(''),
+  )
+  el('.pages').innerHTML = indexPage(listed, indexGroup, filter)
+  finder.scrollTop = 0
+}
+query.addEventListener('input', updateIndex)
+document.addEventListener('keydown', (event) => {
+  if (
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.repeat ||
+    document.querySelector('dialog[open]') ||
+    event.target instanceof HTMLInputElement
+  )
+    return
+  const button =
+    event.key === '/'
+      ? '.way [data-id="findPage"]'
+      : /^[1-5]$/.test(event.key)
+        ? 'nav [data-id="tab' + (Number(event.key) - 1) + '"]'
+        : event.key === 'Escape'
+          ? '.way [aria-label^="Back to"]'
+          : ''
+  if (!button) return
+  event.preventDefault()
+  app.querySelector<HTMLButtonElement>(button)?.click()
+  if (event.key === '/') query.focus()
+})
+function showIndex() {
+  listed = directory(s)
+  indexGroup = dockTab()
+  query.value = ''
+  updateIndex()
+  finder.showModal()
+}
+function remember(from: ReturnType<typeof bookmark>) {
+  const seen = trail.findIndex((mark) => mark.label === viewName())
+  if (seen >= 0) trail.splice(seen)
+  else if (trail.at(-1)?.label !== from.label) trail.push(from)
+  if (trail.length > 10) trail.shift()
+}
+function jump(r: Leaf) {
+  go(r.tab, r.page)
+  if ((!tab && page === 4) || (tab === 1 && page === 7)) mapScale = 0
+  if (!tab) {
+    map = page === 3 || (!page && r.sub === 1)
+    if (page === 5) {
+      locationId = r.sub
+      cityPage = 0
+    }
+  } else if (tab === 2) {
+    if (page === 6) deskPage = r.sub
+    else if (page === 5) riverPage = r.sub
+    else if (page === 0 && r.sub === 1) unfolded = true
+  }
+  letterPick = ruling = pendingChoice = overwrite = -1
+}
+function wayfinding() {
+  const here = viewName()
+  const group = tabs[dockTab()]
+  const prev = trail.at(-1)
+  const isRoot = here === ['Patrol', 'Warband', 'Rooms', 'Collection', 'Desk'][dockTab()] || here === 'Battle'
+  const back = unfolded && planReturn ? 'unroll' : prev ? 'returnHere' : !isRoot ? 'up' : ''
+  const label =
+    back === 'unroll' ? planReturn?.label : (prev?.label ?? (tab === 0 && page === 5 ? 'World map' : group))
+  return (
+    (back
+      ? '<button title="Return to previous page" data-id="' +
+        back +
+        '" aria-label="Back to ' +
+        label +
+        '">← Back</button>'
+      : '') +
+    '<b><span>' +
+    group +
+    ' › </span>' +
+    here +
+    '</b><button data-id="inspect" title="Inspect numbers" aria-label="Inspect numbers">ⓘ</button><button data-id="findPage" aria-haspopup="dialog">Find ›</button>'
+  )
+}
+
 function openLesson(i: number) {
   const l = pip.lessons[i]
   if (!l || !pip.available(s, i)) return
   if (!s.guide.read.includes(l.name)) s.guide.read.push(l.name)
   go(l.tab, l.page)
+  tour = i
+  previous = ''
   if (tab === 4) branch = 0
   if (tab === 1 && page === 5) {
     hero = 0
@@ -1391,15 +1513,79 @@ app.addEventListener('click', (e) => {
   catchUp()
   let scrollId = ''
   const command = id.replace(/\d+x?$/, '')
+  if (command === 'inspect' || command === 'closeRead') {
+    const paper = el('.breakdown') as HTMLDialogElement
+    if (command === 'closeRead') paper.close()
+    else {
+      const topic = Number.isFinite(n)
+        ? n
+        : s.world.fight
+          ? 2
+          : tab === 2 || tab === 3
+            ? 1
+            : tab === 1
+              ? 0
+              : 2
+      refresh(el('.numbers'), inspect(s, topic))
+      if (!paper.open) paper.showModal()
+      paper.scrollTop = 0
+    }
+    return
+  }
+  if (command === 'findPage') {
+    showIndex()
+    return
+  }
+  if (command === 'indexGroup') {
+    indexGroup = n
+    query.value = ''
+    updateIndex()
+    return
+  }
+  if (command === 'closeIndex') {
+    finder.close()
+    return
+  }
+  if (command === 'jump') {
+    const leaf = listed[n]
+    if (!leaf || leaf.gate) return
+    finder.close()
+    const here = bookmark()
+    jump(leaf)
+    if (here.label !== viewName()) remember(here)
+    render()
+    return
+  }
+  if (command === 'up') {
+    if (unfolded) go(2)
+    else if (tab === 0 && page === 5) go(0, 4)
+    else if (tab === 0 && page === 3) {
+      go(0)
+      map = true
+    } else if (dockTab() === 4) {
+      deskPage = 0
+      go(2, 6)
+    } else go(tab, tab === 3 ? 2 : 0)
+    render()
+    return
+  }
   if (command === 'returnHere') {
     trail.pop()?.open()
     return
   }
   const direct = (e.target as HTMLElement).closest('nav')
-  if (direct || ['zone', 'farm', 'march', 'trial', 'tab'].includes(command)) trail.length = 0
+  if (direct) {
+    ruling = pendingChoice = letterPick = overwrite = -1
+  }
+  if (direct || ['zone', 'farm', 'march', 'trial', 'raid', 'withdraw'].includes(command)) trail.length = 0
   const from =
     !direct &&
     [
+      'tab',
+      'worldMap',
+      'visit',
+      'page',
+      'design',
       'companions',
       'teach',
       'reach',
@@ -1475,12 +1661,15 @@ app.addEventListener('click', (e) => {
       atlas.brief(s, n)
       break
     case 'worldMap':
-      trail.length = 0
+      if (page !== 5 && !(tab === 1 && page === 7)) mapScale = 0
+      if (page === 5 && !tab && trail.at(-1)?.label === 'World map') {
+        trail.pop()?.open()
+        return
+      }
       pact = -1
       go(0, 4)
       break
     case 'visit':
-      trail.length = 0
       locationId = n
       cityPage = 0
       pact = -1
@@ -1501,7 +1690,10 @@ app.addEventListener('click', (e) => {
       if (n === 11 && pact === 11) expeditions.begin(s, locationId, 'siege')
       else if (n > 2 || pact === n) frontier.decide(s, locationId, n)
       pact = -1
-      if (s.world.fight) go(0, 5)
+      if (s.world.fight) {
+        trail.length = 0
+        go(0, 5)
+      }
       break
     case 'raid':
       expeditions.begin(s, locationId, expeditions.mode(locationId))
@@ -1527,7 +1719,7 @@ app.addEventListener('click', (e) => {
       if (frontier.learned(s, n)) s.world.escort = n
       break
     case 'reach':
-      mapScale = 0
+      if (tab !== 0 || page !== 4) mapScale = 0
       go(1, 7)
       break
     case 'focusMap':
@@ -1540,8 +1732,13 @@ app.addEventListener('click', (e) => {
     case 'library':
       go(4)
       break
+    case 'endTour':
+      tour = -1
+      previous = ''
+      break
     case 'explain':
       openLesson(n)
+      scrollId = 'pointing'
       break
     case 'understood':
       if (pip.lessons[n] && !s.guide.read.includes(pip.lessons[n].name))
@@ -1788,7 +1985,7 @@ app.addEventListener('click', (e) => {
     case 'heroes':
     case 'hero':
       if (tab !== 1 || page !== 5) go(1, 5)
-      scrollId = 'council'
+      if (command === 'hero') scrollId = 'council'
       hero = heroes.people[n] ? n : hero
       tale = pendingChoice = -1
       break
@@ -1850,6 +2047,7 @@ app.addEventListener('click', (e) => {
       go(3, w.known(s, n) ? 0 : 1)
       break
     case 'design':
+      tour = -1
       plot = n
       unfolded = true
       window.scrollTo(0, 0)
@@ -1890,6 +2088,21 @@ app.addEventListener('click', (e) => {
       go(2, 1)
       break
     case 'unroll':
+      if (tour >= 0) {
+        tour = -1
+        previous = ''
+      }
+      if (unfolded && !planReturn && trail.length) {
+        trail.pop()?.open()
+        return
+      }
+      if (unfolded && planReturn) {
+        const prev = planReturn
+        planReturn = null
+        prev.open()
+        return
+      }
+      if (!unfolded) planReturn = bookmark()
       if (!unfolded && s.charter >= 0) plot = s.charter
       section.scrollTop = 0
       unfolded = !unfolded
@@ -1921,7 +2134,11 @@ app.addEventListener('click', (e) => {
       muted = !muted
       break
     case 'reset':
-      if (confirm('Start again with one goblin? All progress in this tribe will be lost.')) {
+      if (
+        confirm(
+          'Reset this save? All residents, items, city decisions and progress will be erased. This cannot be undone.',
+        )
+      ) {
         locationId = cityPage = 0
         pact = -1
         s = g.found(Date.now())
@@ -2104,6 +2321,8 @@ app.addEventListener('click', (e) => {
   }
   if (
     from &&
+    !(command === 'page' && n < 4 && previousDock === dockTab()) &&
+    !(command === 'worldMap' && previousDock === 0 && !['Patrol', 'Floors'].includes(from.label)) &&
     !(command === 'job' && previousDock === 2 && !unfolded && job >= 0 && from.label !== 'Stores') &&
     !(command === 'map' && previousDock === 0 && from.label !== 'Kesh') &&
     from.label !== viewName() &&
@@ -2113,8 +2332,7 @@ app.addEventListener('click', (e) => {
       from.label === 'Buyers' ||
       from.label === 'Fittings')
   ) {
-    trail.push(from)
-    if (trail.length > 10) trail.shift()
+    remember(from)
   }
   if (s.pin && !progress(s)) s.pin = null
   save()

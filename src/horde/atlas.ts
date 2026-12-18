@@ -1,3 +1,4 @@
+import { terrainMap, owner } from './reach'
 import { draft, grounds, routes, verbs, work } from './terrain'
 import { face } from './markup'
 import type { Mode } from './frontier'
@@ -21,12 +22,11 @@ import {
 import { contract, jobs, blocked, mode, target, intent, intents, preview } from './expeditions'
 import * as g from './tribe'
 import { group, btn, title, action, small, tip } from './markup'
-import { portrait } from './fireside'
 
 const hints = [
   [
     'Reading the chart',
-    'Tap a place to visit. Blue means we govern, gold means trade and green means kin. A road tells you how to reach the next stop.',
+    'Those names on the painting are buttons. Tap one. Blue land is ours, yellow trades with us and green is allied. I asked for a colour for “owes me lunch”.',
   ],
   [
     'Two sorts of trouble',
@@ -78,7 +78,7 @@ export function help(s: g.Tribe, k: number) {
   const show = s.guide.read.includes('open:' + name) || (!s.guide.read.includes(name) && s.guide.enabled)
   return show
     ? '<aside class="pipNote"><div>' +
-        portrait(0) +
+        '<i class="spoonPip" aria-hidden="true"></i>' +
         '<b>Pip · ' +
         name +
         '</b></div><q>' +
@@ -94,63 +94,11 @@ export function brief(s: g.Tribe, k: number) {
   s.guide.read = s.guide.read.filter((x) => x !== name && x !== 'open:' + name)
   s.guide.read.push(open ? name : 'open:' + name)
 }
-const xy = [
-  [52, 60],
-  [23, 72],
-  [21, 43],
-  [26, 13],
-  [60, 18],
-  [55, 39],
-  [81, 65],
-  [79, 83],
-]
-export const scale = ['Independent', 'Trade', 'Ours', 'Allied']
-export function chart(s: g.Tribe) {
-  const w = s.world
-  const roads = [
-    [0, 1],
-    [1, 2],
-    [2, 3],
-    [2, 4],
-    [2, 5],
-    [0, 6],
-    [6, 7],
-  ]
-  const borders = [
-    'M119 165L192 161L225 196L172 222L150 243L112 238Z',
-    'M0 181L42 185L119 165L112 238L84 263L33 252L0 282Z',
-    'M0 110L53 77L117 90L119 165L42 185L0 181Z',
-    'M0 0H125L117 90L53 77L0 110Z',
-    'M125 0H295L269 85L216 98L117 90Z',
-    'M117 90L216 98L252 134L192 161L119 165Z',
-    'M192 161L252 134L286 145L264 161L275 202L260 229L239 212L214 237L172 222L225 196Z',
-    'M209 288L246 277L274 255L309 280L302 303L240 322L211 307Z',
-  ]
-  const map = `<div class="routeChart"><svg aria-hidden="true" viewBox="0 0 320 340" preserveAspectRatio="none">
- ${borders
-   .map((d, i) => {
-     const p = w.cities[i].pact
-     return p
-       ? `<path d="${d}" fill="${['', '#da9423', '#254998', '#567631'][p]}" fill-opacity=".52" stroke="#613513" stroke-dasharray="${p === 2 ? 'none' : '5 3'}"/>`
-       : ''
-   })
-   .join('')}
- ${roads.map(([a, b]) => `<line x1="${xy[a][0]}%" y1="${xy[a][1]}%" x2="${xy[b][0]}%" y2="${xy[b][1]}%" stroke="${locked(s, b) ? '#7d5840' : '#8e3021'}" stroke-width="3" stroke-dasharray="4 4"/>`).join('')}
- <text x="8" y="99">Crownspine</text><text x="80" y="308">Salt Sea</text></svg>
- ${places.map((p, i) => `<button class="pin pact${w.cities[i].pact}" style="left:${xy[i][0]}%;top:${xy[i][1]}%" data-id="visit${i}">${p.name}${small(locked(s, i) ? 'Route ›' : w.cities[i].pact ? scale[w.cities[i].pact] : w.cities[i].clears + ' / 3')}</button>`).join('')}</div>`
+export function chart(s: g.Tribe, level: number) {
   return (
-    title(
-      'Brackenreach',
-      w.cities.filter((c) => c.pact === 2).length +
-        ' held · ' +
-        w.cities.filter((c) => c.pact === 1).length +
-        ' partners · ' +
-        w.cities.filter((c) => c.pact === 3).length +
-        ' allies',
-    ) +
-    map +
-    small('Blue · governed   /   Ochre · trade   /   Green · hearth allies') +
-    group([btn('tab0', '← Patrol'), btn('reach', 'Tribe’s reach')]) +
+    title('Brackenreach', 'Tap a settlement to visit') +
+    terrainMap(s, level) +
+    group([btn('tab0', 'Patrol'), btn('reach', 'Tribe’s reach')]) +
     help(s, 0)
   )
 }
@@ -484,6 +432,126 @@ export function clash(s: g.Tribe) {
     )
   )
 }
+// Positions are landmarks on the four western and four eastern town paintings.
+const landmarks = [
+  ['Gate', 'Guild', 'Inn'],
+  ['Ferry', 'Council'],
+  ['Arena', 'Palace'],
+  ['Belfry', 'Aviary', 'School'],
+  ['Foundry', 'Guild', 'School'],
+  ['Quarry', 'Council', 'School'],
+  ['Caves', 'Beacon', 'Harbour'],
+  ['Temple', 'Council', 'Return'],
+]
+const spots = [
+  [
+    [17, 67],
+    [52, 18],
+    [82, 58],
+  ],
+  [
+    [23, 61],
+    [80, 48],
+  ],
+  [
+    [18, 68],
+    [80, 41],
+  ],
+  [
+    [16, 41],
+    [83, 50],
+    [47, 19],
+  ],
+  [
+    [17, 63],
+    [83, 57],
+    [49, 22],
+  ],
+  [
+    [16, 49],
+    [83, 50],
+    [49, 17],
+  ],
+  [
+    [16, 55],
+    [83, 22],
+    [58, 59],
+  ],
+  [
+    [17, 40],
+    [83, 47],
+    [50, 70],
+  ],
+]
+export function districtMap(s: g.Tribe, i: number, view: number, closed: boolean) {
+  const x = (i % 2) * 100,
+    y = Math.floor((i % 4) / 2) * 100
+  const buttons = landmarks[i]
+    .map((name, j) => {
+      const [left, top] = spots[i][j]
+      const id = j === 2 && i === 7 ? 'visit6' : 'cityTab' + j
+      return (
+        '<button style="left:' +
+        left +
+        '%;top:' +
+        top +
+        '%" data-id="' +
+        id +
+        '" aria-pressed="' +
+        (j === view) +
+        '">' +
+        name +
+        '</button>'
+      )
+    })
+    .join('')
+  const town = places[i].name
+  return (
+    '<div class="townVisit">' +
+    '<div class="townName">' +
+    btn('worldMap', '← Map') +
+    '<div><b>' +
+    town +
+    '</b>' +
+    small(
+      owner(s, i) +
+        ' · ' +
+        (s.world.cities[i].pact === 2 ? 'Governing ' + places[i].folk : relations[s.world.cities[i].pact]),
+    ) +
+    '</div></div>' +
+    '<div class="landmarks ' +
+    (i < 4 ? 'western' : 'eastern') +
+    '" style="background-position:' +
+    x +
+    '% ' +
+    y +
+    '%" role="group" aria-label="' +
+    town +
+    ' destinations">' +
+    (closed ? '' : buttons) +
+    '</div></div>'
+  )
+}
+function outing(i: number, view: number) {
+  const verb =
+    view === 0
+      ? mode(i) === 'war'
+        ? 'Warband'
+        : 'Raid'
+      : view === 1
+        ? i === 1 || i === 2
+          ? 'Tribal council'
+          : 'Agreements'
+        : i === 0
+          ? 'Copper Kettle Inn'
+          : i === 6
+            ? 'Sea passage'
+            : 'Training'
+  return (
+    '<div class="outing">' + (view === 2 && i === 0 ? verb : landmarks[i][view] + ' · ' + verb) + '</div>'
+  )
+}
+
 export function city(s: g.Tribe, i: number, view: number, pending: number) {
   const w = s.world,
     c = w.cities[i],
@@ -491,11 +559,11 @@ export function city(s: g.Tribe, i: number, view: number, pending: number) {
     m = mode(i),
     next = Math.min(c.clears, 2),
     closed = locked(s, i)
-  const back = btn('worldMap', '← Brackenreach')
+  const back = districtMap(s, i, view, !!closed)
   if (closed)
     return (
       back +
-      title(p.name, p.folk) +
+      title('Route unavailable', p.site) +
       tip(closed) +
       action(
         i === 6
@@ -515,19 +583,41 @@ export function city(s: g.Tribe, i: number, view: number, pending: number) {
             : places[i === 2 ? 1 : i === 7 ? 6 : 2].name,
       )
     )
-  const labels = ['Explore', 'Relations', ...(i >= 3 && i <= 5 ? ['School'] : [])]
-  const top =
-    group([back, btn('tab0', 'Patrol')]) +
-    group(labels.map((name, j) => btn('cityTab' + j, name, j === view))) +
-    (w.report && w.reportAt === i ? tip(w.report) : '')
+  const top = back + outing(i, view) + (w.report && w.reportAt === i ? tip(w.report) : '')
+  if (view === 2 && i === 0)
+    return (
+      top +
+      tip(
+        'The innkeeper rents us the cellar. His ledger lists us under pest control. We have decided to take it as a compliment.',
+      ) +
+      action('heroes', 'Meet heroes', 'Invite someone or assign a post') +
+      action('cityTab1', 'Visit the guild', 'Bounties, permits and city agreements') +
+      action('map', 'Go downstairs', 'Choose a floor for automatic patrol') +
+      action('journal', 'Read the journal', 'Stories and decisions')
+    )
+  if (view === 2 && i === 6)
+    return (
+      top +
+      action('quay', 'River voyages', 'Choose a destination and load the boat') +
+      (w.crossing
+        ? action('visit7', 'Sail to Ivara', 'Passage arranged')
+        : c.clears < 3
+          ? action('cityTab0', 'Clear the tidal caves', 'Win three local raids for passage')
+          : btn(
+              'cityChoice5',
+              w.torch ? 'Use Otterby’s favour · sail free' : 'Book passage · 60 Food',
+              false,
+              !w.torch && s.stock[2] < 60,
+            ))
+    )
   if (view === 2) return top + schoolMenu(s, i)
   if (view === 1) return top + relationsPage(s, i, pending)
   const reason = blocked(s, i, m)
   const story =
     i === 0 && w.petition && s.front >= 8 && !w.charter
-      ? action('cityTab1', 'The second copy', 'Choose who speaks for the crew.', true)
+      ? action('cityTab1', 'Register the crew', 'Choose who speaks for the crew.', true)
       : i === 0 && !w.petition && s.front
-        ? action('cityTab1', 'Pip’s bounty', 'The guild has declined to pay us.', true)
+        ? action('cityTab1', 'Collect the rat bounty', 'The guild has declined to pay us.', true)
         : i === 1 && c.clears === 3
           ? action('visit2', 'Follow the ferry crew', 'The road to Cragkin is open.')
           : i === 2 && c.clears === 3 && !w.fate
@@ -561,7 +651,9 @@ export function city(s: g.Tribe, i: number, view: number, pending: number) {
           : p.story,
     ) +
     (i === 0
-      ? small('Win a raid at the frontier to open its floor for patrol. Older clears still count.')
+      ? small(
+          'Patrol the dungeon to open raids at floors 7, 13 and 19. Each raid can clear the next boss for you.',
+        )
       : '') +
     (!reason ? deployment(s, i, m) : '') +
     title(p.site, c.clears + '/3 · ' + (m === 'raid' ? 'Raid' : 'Warband')) +
@@ -607,19 +699,21 @@ function relationsPage(s: g.Tribe, i: number, pending: number) {
     p = places[i]
   const confirm = (k: number, label: string, note: string) =>
     pending === k
-      ? tip('Last word · ' + note) +
+      ? tip('Confirm your choice · ' + note) +
         group([btn('cityChoice' + k, 'Confirm · ' + label), btn('cancelPact', 'Cancel')])
       : action('consider' + k, label, note)
-  let text = title(p.name, relations[c.pact])
+  let text = ''
   if (i === 0) {
     if (!w.petition)
       return (
         text +
-        tip('The clerk accepts the rat tail. Pip is on the same bounty sheet.') +
+        tip(
+          'The guild pays for dead rats. It also pays for dead goblins. The clerk is struggling with a form that makes Pip both the claimant and the claim.',
+        ) +
         (s.front
           ? group([
-              btn('cityChoice6', 'Use the innkeeper · 20 gold'),
-              btn('cityChoice7', 'Ask for a receipt · 6 salvage'),
+              btn('cityChoice6', 'Let the innkeeper collect · Gain 20 gold'),
+              btn('cityChoice7', 'Claim in our own name · Gain 6 salvage'),
             ])
           : btn('tab0', 'Rescue Pip first'))
       )
@@ -633,11 +727,15 @@ function relationsPage(s: g.Tribe, i: number, pending: number) {
             s.stock[1] < 80,
           )
     if (w.charter)
-      text += small(w.charter === 1 ? 'The Copper Kettle stands surety.' : 'The crew signs its own receipts.')
+      text += small(
+        w.charter === 1
+          ? 'The innkeeper guarantees our debts. He has started counting the cutlery.'
+          : 'The crew signs its own receipts.',
+      )
     text += tip(w.petition === 1 ? 'The innkeeper claimed our pay.' : 'Pip has a receipt bearing his name.')
     if (!w.charter && s.front >= 8)
       text +=
-        title('The second copy', 'Who speaks for the boat crew?') +
+        title('Register the crew', 'Who speaks for the boat crew?') +
         group([
           btn('cityChoice8', 'Inn surety · 50 gold and 50 off treaties'),
           btn('cityChoice9', 'Crew account · 35 Oak and +5 trade gold/min'),
