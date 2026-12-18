@@ -65,7 +65,7 @@ try {
     stock: Array(7).fill(30000),
     gold: 1000000,
     rooms: [8, 1, 1, 1, 1, 1, 1, 1],
-    army: [50, 60, 100, 10, 50, 50, 80, 40],
+    army: [50, 60, 100, 10, 50, 50, 20, 30],
     crew: [8, 3, 4, 2, 3, 2, 2],
     studies: Array(6).fill(1),
     formation: 3,

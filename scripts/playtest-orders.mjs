@@ -44,7 +44,7 @@ try {
       wins: Array(20).fill(40),
       pop: 600,
       rooms: [8, 1, 1, 1, 1, 1, 1, 1],
-      army: [0, 0, 0, 0, 0, 0, 550, 0],
+      army: [0, 0, 1, 0, 0, 0, 183, 0],
       stock: Array(7).fill(5000),
       gold: 100000,
       finds: [9, 9, 9],
@@ -114,6 +114,9 @@ try {
     await use('page0')
     await use('minus0')
     await use('plus4')
+    assert.equal((await read()).army[4], 1)
+    assert.ok(await p.locator("[data-id=plus4]").isDisabled())
+    await use("minus0")
     await use('tab2')
     await use('page3')
     await use('meet3')

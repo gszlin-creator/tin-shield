@@ -101,24 +101,6 @@ it('requires thirty shared turns, remembers a choice and ties its effect to that
       ).toEqual([t.ends[d]])
     }
 })
-it('scouts a boss without spending supplies and matches the real outcome', () => {
-  for (const n of [4, 7, 10, 13, 16, 19]) {
-    const s = village()
-    s.zone = n - 1
-    s.front = n
-    s.army[0] = n * 3
-    s.hp = g.maxHP(s)
-    s.stock[5] = 2
-    const before = structuredClone(s)
-    const prediction = g.scout(s, n)
-    expect(s).toEqual(before)
-    g.travel(s, n)
-    g.settle(s, 2000 * prediction.turn)
-    expect(s.hp).toBe(prediction.hp)
-    expect(s.losses > 0).toBe(prediction.result === 'loss')
-    expect(s.wins[n] > 0).toBe(prediction.result === 'win')
-  }
-})
 it('charges for each personal request once, with persistent benefits after rotation', () => {
   const s = village()
   for (const [i, a] of h.gifts.entries()) {

@@ -1,3 +1,4 @@
+import { free, slots } from './roster'
 import type { Tribe } from './tribe'
 import { routes } from './campaign'
 
@@ -165,6 +166,8 @@ export function price(s: Tribe, kind: Project, k: number): Bill {
     else if (k === 2 && !s.rooms[4]) bill.lock = 'Build the Scriptorium'
     else if (k === 1 && !s.rooms[5]) bill.lock = 'Build the Drill yard'
     else if (k === 3 && !s.army[4]) bill.lock = 'Assign a hobgoblin'
+    else if (k === 3 && free(s) < slots[6] - slots[4])
+      bill.lock = 'Free one more goblin to help the Fomirelin'
   }
   return bill
 }

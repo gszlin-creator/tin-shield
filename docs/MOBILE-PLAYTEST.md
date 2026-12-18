@@ -1,6 +1,14 @@
 # Kesh mobile playtest
 
-## Fireside Council
+## Warband slots and hero reports
+
+A fresh 390 × 844 Chromium touch run cleared all 20 floors in 17m 30s of accelerated game time with 540 residents, three defeats, 459 taps, all three captain standards, three displayed crafts and three shared stories. The first version of weighted recruitment stalled at the Candle Choir. Helpers now count toward endurance and post-fight recovery. Large attackers gained power and enemy health ramps more slowly past the Cellars.
+
+Two additional runs changed automatic intake after the Drill yard. Always choosing archers stalled at the Candle Choir with 88 residents. Choosing shields whenever they made up less than one third of the marching fighters and archers otherwise cleared all 20 floors in 16m 42s with 506 residents, 496 taps and no defeats. The pilot did not adjust its tactics after repeated losses. The result illustrates why the slot target alone cannot predict a fight.
+
+The earlier rotating council run below took 15m 30s with no defeats. Both the pilot and the balance changed. The new pilot reads a second opinion when available, waits for the visible slot recommendation on manual boss entries and delegates the Wicker porter. A single route checks reachability, not average human completion time.
+
+## Earlier Fireside Council runs
 
 These are fresh saves using the same 390 × 844 Chromium touch setup, fixed starting time and accelerated game clock. The pilot checks progress at 24-second intervals after the opening. It buys all three standards and equips the three crafted relics. No manual Brace or Counter. Time includes recovery.
 
@@ -15,7 +23,7 @@ The first hero run repeatedly challenged the Abbess too early. Consulting the fo
 
 Two perfect clears under identical starting conditions leave an open tuning question. A player who always follows the suggested response may avoid much of the risk. Try varied seeds, interrupted sessions and blind human play before changing boss health or damage. These are reproducible examples. Player win rates remain unknown.
 
-Run `HEROES=1 COMMAND_TENT=1 HOLD_GUARD=1 AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` after a build. Add `SCOUT=1` to consult the boss forecast and `ROTATE=1` to change posts as later heroes join. The regular playtest includes a separate mature-save tour at 320 and 1024 pixels in `scripts/playtest-fireside.mjs`.
+Run `HEROES=1 COMMAND_TENT=1 HOLD_GUARD=1 AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` after a build. Add `SCOUT=1` to consult the new hero reports and `ROTATE=1` to change posts as later heroes join. The regular playtest includes a separate mature-save tour at 320 and 1024 pixels in `scripts/playtest-fireside.mjs`.
 
 ## Stores and the Copper Kettle
 

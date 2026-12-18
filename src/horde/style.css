@@ -182,7 +182,7 @@ main {
   max-width: 650px;
 }
 .chapter {
-  height: clamp(65px, 17vw, 96px);
+  height: clamp(79px, 20vw, 112px);
   position: relative;
 }
 .chapter h1 {
@@ -795,7 +795,7 @@ h2 {
     position: static;
   }
   .chapter {
-    height: 62px;
+    height: 85px;
   }
   .chapter h1 {
     font-size: 38px;
@@ -854,9 +854,11 @@ h2 {
   width: fit-content;
   color: var(--cream);
   font:
-    850 clamp(14px, 3.8vw, 18px)/1.55 'Alegreya Variable',
+    850 clamp(17px, 4.6vw, 22px)/1.6 'Alegreya Variable',
     serif;
-  padding: 1px 16px;
+  padding: 4px clamp(19px, 6vw, 34px);
+  min-width: min(42vw, 210px);
+  text-align: center;
   text-shadow: var(--letter-shadow);
   white-space: nowrap;
   margin: 0;
@@ -1084,7 +1086,7 @@ html {
     font-size: 0.8rem;
   }
   .chapter {
-    height: 59px;
+    height: 71px;
   }
   .chapter h1:before {
     width: 46px;
@@ -1895,20 +1897,34 @@ section .project {
     width: min(85%, 62px);
   }
 }
-.scout .heading {
-  background: linear-gradient(90deg, #ad753026, transparent);
+
+.scout {
+  padding: 9px 4px;
+  border-block: 3px double var(--gold);
+  display: grid;
+  gap: 8px;
 }
-.scout.win .heading {
-  background: linear-gradient(90deg, #7e9c394f, transparent);
+.scout > div:first-child {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
-.scout.win .heading b {
-  color: #38561a;
+.scout b {
+  color: var(--blue);
 }
-.scout.loss .heading {
-  background: linear-gradient(90deg, #be352d32, transparent);
+.scout q {
+  display: block;
+  font-style: italic;
+  line-height: 1.24;
+  margin-top: 3px;
+}
+.scout small {
+  margin: 0;
+  color: var(--red);
+  font-weight: 700;
 }
 .scout .pill {
-  width: 100%;
+  padding-inline: 4px;
 }
 .colours {
   display: flex;

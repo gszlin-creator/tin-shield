@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { resolve } from 'node:path'
+const strength = s => s.army.reduce((a,b,i) => a + b * [1,1,1,1,2,2,3,2][i], 1)
 const browser = await chromium.launch({ executablePath: process.env.PLAYTEST_CHROME })
 try {
   const p = await browser.newPage({
@@ -238,18 +239,27 @@ try {
       await tap('tab0')
     }
     const training =
-      !delegate && process.env.HOLD_GUARD && s.front === 16 && s.army.reduce((sum, n) => sum + n, 1) < 250
+      !delegate && process.env.HOLD_GUARD && s.front === 16 && strength(s) < 250
     if (training && s.farm < 0) await tap('farm15')
     if (!training && s.farm === 15) await tap('stopFarm')
     if (s.front > s.zone && !s.rest && !training && !delegate) {
-      const danger = p.locator('.scout.loss')
-      if (process.env.SCOUT && (await danger.count())) {
-        const switchTo = danger.locator('[data-id^=policy]')
-        if (await switchTo.count()) {
-          await switchTo.tap()
+      if (process.env.SCOUT && (await p.locator('.scout').count())) {
+        const report = p.locator('.scout')
+        assert.doesNotMatch(await report.innerText(), /defeat|win in|forecast|switch to/i)
+        if (await report.locator('[data-id^=askScout]').count()) {
+          const quote = await report.locator('q').innerText()
+          await report.locator('[data-id^=askScout]').tap()
           taps++
+          assert.notEqual(await report.locator('q').innerText(), quote)
         }
-        if (await danger.count()) {
+        // A cautious player waits for the visible suggested slot count.
+        const advice = await p
+          .locator('[data-id="zone' + s.front + '"]')
+          .first()
+          .innerText()
+        const target = Number(advice.match(/(\d+) slots recommended/)?.[1])
+        assert.ok(target)
+        if (strength(s) < target) {
           console.log('Training before', s.front + 1)
           continue
         }

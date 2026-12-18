@@ -1,5 +1,10 @@
 # Fireside Council · first playable pass
 
+## Scouting on the road
+
+Pip counts free hands and reads the formation. Fen weighs injuries and the standing order. Brindle checks the cupboard. Saff weighs relics and Tonic. The posted patrol leader speaks first, followed on request by the other recruited voices. A question never moves a hero or spends supplies. This replaces the older predictive scouting experiments in passes 11 and 12 below.
+
+
 Find **Tribe → Heroes** above the recruitment controls. Try Pip on Patrol after the first rescue. Move him to the Hearth once there is a woodcutter. When Fen joins, put Fen on Patrol. Open Bonds to see their story develop. A second tap on an assigned post lets that hero rest.
 
 | Heroes at phone width | A decision in Bonds |

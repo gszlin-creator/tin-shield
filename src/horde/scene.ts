@@ -1,3 +1,5 @@
+import brace from './plates/brace.webp'
+import counter from './plates/counter.webp'
 import colours from './plates/colours.webp'
 import * as g from './tribe'
 import { host, kin } from './works'
@@ -22,6 +24,8 @@ import props from './plates/props.webp'
 const chief = import.meta.env.BASE_URL + 'folio/poses.webp'
 
 const sources = {
+  brace,
+  counter,
   outpost,
   camp,
   hallsOfTrade,
@@ -45,6 +49,8 @@ const sources = {
 }
 type Sheet = keyof typeof sources
 const grids: Record<Sheet, number[]> = {
+  brace: [3, 3],
+  counter: [3, 3],
   outpost: [2, 6],
   camp: [2, 6],
   hallsOfTrade: [2, 6],
@@ -94,6 +100,8 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
   if (tab === 0 && s.patrol && !s.rest)
     return [
       ...(s.heroes.banner >= 0 ? ['colours' as const] : s.captain ? ['standards' as const] : []),
+      'brace',
+      'counter',
       'lands',
       'chief',
       'march',
@@ -394,76 +402,158 @@ function crowd(s: g.Tribe, limit: number) {
   }
   return roles.sort((a, b) => heights[b] - heights[a])
 }
+// Each painted pose has a ground contact. Heavy roles wind up later and stay low.
+// Roles follow troop order. The last column is the Chief.
+const stride = [58, 40, 5, 8, 48, 51, 30, 13, 75]
+const lift = [19, 3, 3, 6, 7, 9, 4, 2, 14]
+const windup = [0.08, 0.05, 0.03, 0.06, 0.13, 0.17, 0.19, 0.09, 0.08]
+const guardScale = [0.85, 0.88, 0.86, 0.85, 0.91, 0.79, 0.9, 0.84, 0.88]
+const arc = (p: number) => (p > 0 && p < 1 ? Math.sin(Math.PI * p) : 0)
+function motion(role: number, order: number, time: number) {
+  const brace = order === 0,
+    counter = order === 1
+  const t = time < 0 ? 2 : time
+  const u = (t - windup[role]) / (counter ? 1 : 0.8)
+  const prepare = arc(t / 0.26),
+    swing = arc(u),
+    slam = arc((t - 0.41) / 0.32)
+  const dx = brace ? -slam * 10 : stride[role] * swing * (counter ? 1.35 : 1) - 8 * prepare
+  const dy = brace ? 0 : -lift[role] * swing * (counter ? 1.65 : 1)
+  const pose: Sheet =
+    brace && t < 0.86
+      ? 'brace'
+      : counter && t < 0.23
+        ? 'brace'
+        : counter && u < 0.73
+          ? 'counter'
+          : u > 0.14 && u < 0.82
+            ? 'action'
+            : 'folk'
+  return { dx, dy, pose }
+}
+function fighter(
+  c: Brush,
+  role: number,
+  order: number,
+  time: number,
+  x: number,
+  y: number,
+  h: number,
+  ground?: number,
+) {
+  const m = motion(role, order, time)
+  const stacked = ground === undefined
+  const px = x + (stacked ? 0 : m.dx),
+    py = y + (stacked ? 0 : m.dy)
+  const size = m.pose === 'brace' ? h * guardScale[role] : h
+  if (ground !== undefined) shadow(c, px, ground, h)
+  stamp(c, m.pose, role, px, py, size)
+  return { x: px, y: py, size }
+}
+// One arrow or sunbolt per represented ranged role keeps large formations readable.
+function missile(c: Brush, role: number, x: number, y: number, t: number, counter: boolean) {
+  const p = (t - (counter ? 0.26 : 0.19)) / 0.39
+  if (p <= 0 || p >= 1) return
+  const rise = role === 2 ? 69 : 28
+  c.save()
+  c.translate(x + (485 - x) * p, y + (145 - y) * p - 4 * rise * p * (1 - p))
+  c.rotate(Math.atan2(145 - y - 4 * rise * (1 - 2 * p), 485 - x))
+  c.strokeStyle = '#502812'
+  c.lineWidth = 3
+  c.beginPath()
+  c.moveTo(-28, 0)
+  c.lineTo(0, 0)
+  c.stroke()
+  if (role === 2) {
+    c.fillStyle = '#fff0be'
+    c.lineWidth = 1.6
+    c.beginPath()
+    c.moveTo(7, 0)
+    c.lineTo(-4, -4)
+    c.lineTo(-4, 4)
+    c.closePath()
+    c.fill()
+    c.stroke()
+  } else {
+    c.fillStyle = '#ffcb39'
+    c.beginPath()
+    c.arc(0, 0, counter ? 10 : 7, 0, 7)
+    c.fill()
+    c.stroke()
+    c.fillStyle = '#ffface'
+    c.beginPath()
+    c.arc(1, -2, 3, 0, 7)
+    c.fill()
+  }
+  c.restore()
+}
 function pack(c: Brush, s: g.Tribe, t: number, elapsed: number) {
   const line = g.active(s)
   const roles = crowd(s, [6, 6, 8, 9][line])
-  const pile = line === 1 && roles.length >= 2
-  const top = pile ? roles.pop() : undefined
+  const top = line === 1 && roles.length >= 2 ? roles.pop() : undefined
   const n = roles.length
-  const shove = line === 3 ? 89 : line === 2 ? 66 : 38
+  const order = s.lastOrder
+  const shots = new Map<number, [number, number]>()
   for (let j = 0; j < n; j++) {
-    const role = roles[j]
-    const back = n > 4 && j < n - 4
+    const role = roles[j],
+      back = n > 4 && j < n - 4
     const lane = back ? j : Math.max(0, j - (n - 4))
     const x0 = back ? 80 + j * (n === 9 ? 49 : 61) : 63 + lane * 68
     const y0 = back ? 201 + (j % 2) * 10 : 232 + (j % 2) * 9
     const h = heights[role] * (back ? 0.91 : 1)
-    const u = Math.max(0, Math.min(1, (elapsed - (j % 4) * 0.06) / 0.84))
-    const push = Math.sin(u * Math.PI)
-    const skip = Math.max(0, wave(t * 1.13 + j * 0.31))
-    const x = x0 + push * shove + wave(t * 0.42 + j * 0.6) * 4
-    const y = y0 - skip * 4 - push * 8
-    shadow(c, x, y0, h)
-    const tumble = line >= 2 && j === n - 1 && role < 4 && u > 0 && u < 1
-    c.save()
-    c.translate(x, y - h * 0.5)
-    c.rotate(tumble ? u * Math.PI * 2 : push * 0.13 + wave(t * 0.74 + j) * 0.034)
-    stamp(c, push > 0.45 ? 'action' : 'folk', role, 0, h * 0.5, h)
-    c.restore()
+    const delay = order === 0 ? 0 : (j % 4) * 0.034
+    const time = elapsed >= 0 ? Math.max(0, elapsed - delay) : 2
+    const advance =
+      order === 0 || role === 2 || role === 3 ? 0 : arc(time / 0.91) * (line === 3 ? 43 : line === 2 ? 21 : 0)
+    const x = x0 + advance + wave(t * 0.42 + j) * 3
+    const y = y0 - (order === 0 && time < 0.86 ? 0 : Math.max(0, wave(t * 1.13 + j * 0.31)) * 3)
+    const body = fighter(c, role, order, time, x, y, h, y0)
+    if (role === 2 || role === 3) shots.set(role, [body.x + h * 0.33, body.y - h * 0.62])
     if (j === 0 && top !== undefined) {
-      const rider = Math.min(heights[top], Math.max(75, y - 0.69 * h))
-      const lean = wave(t * 0.52) * 0.1 + 0.3 * push
-      c.save()
-      c.translate(x + 7, y - h * 0.69)
-      c.rotate(lean)
-      stamp(c, push > 0.45 ? 'action' : 'folk', top, 0, 0, rider)
-      c.restore()
+      const contact = body.y - body.size * 0.69
+      const rider = Math.min(heights[top], Math.max(70, contact))
+      fighter(c, top, order, time, body.x + 7, contact, rider)
+      if (top === 2 || top === 3) shots.set(top, [body.x + rider * 0.3, contact - rider * 0.46])
     }
   }
+  if (order !== 0) for (const [role, [x, y]] of shots) missile(c, role, x, y, elapsed, order === 1)
 }
 function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
   const region = g.routes[s.zone].region
   stamp(c, 'lands', region, 384, 256, 768, 256)
   if (region < 2) drop(c, 468, 208, 2, t * 0.55)
-  const k = elapsed,
-    hit = k > 0.22 && k < 0.56
-
+  const k = elapsed
+  const order = s.lastOrder,
+    brace = order === 0,
+    counter = order === 1
+  const impact = brace ? 0.47 : counter ? 0.54 : 0.42
+  const force = arc((k - impact + 0.08) / 0.29)
+  const hit = force > 0
   const group = g.field(s) > 1
   const base = group ? 353 : 270
-  const x = base + (k < 0 ? 85 * k : k < 0.84 ? Math.sin((k * Math.PI) / 0.84) * 67 : 0)
+  const role = s.studies[5] ? 7 : 8
   const h = group ? 137 : 155
+  const m = motion(role, order, k)
+  const close = group || brace || order === 2 ? 0 : 85 * arc((k - windup[role]) / (counter ? 1 : 0.8))
+  const x = base + (k < 0 ? 85 * k : m.dx + close)
   if (group && s.heroes.banner < 0) standard(c, s, base - 42, 226, 216)
   if (group) pack(c, s, t, k)
   if (!group || s.heroes.banner >= 0) standard(c, s, base - 28, 220, 218)
   shadow(c, x, 232, h)
-  if (s.studies[5]) stamp(c, hit ? 'action' : 'folk', 7, x, 232, h)
+  if (role === 7) stamp(c, m.pose, 7, x, 232 + m.dy, h * (m.pose === 'brace' ? guardScale[7] : 1))
   else if (k < 0) {
     const step = Math.floor((k + 1) * 8)
     stamp(c, 'chief', [6, 5, 8, 7][step % 4], x, 232 - 4 * (step % 2), h)
-  } else if (k < 0.85) {
-    stamp(
-      c,
-      'march',
-      s.lastOrder === 2 ? 2 : s.lastOrder === 0 ? 0 : k < 0.22 ? 0 : k < 0.57 ? 1 : 2,
-      x,
-      232,
-      h,
-    )
-    if (s.lastOrder === 0 || s.lastOrder === 2) stamp(c, 'tokens', s.lastOrder === 0 ? 4 : 6, x + 44, 211, 61)
+  } else if (m.pose === 'brace' || m.pose === 'counter') {
+    stamp(c, m.pose, 8, x, 232 + m.dy, h * (m.pose === 'brace' ? guardScale[8] : 1))
+  } else if (k < 0.88) {
+    stamp(c, 'march', order === 2 ? 2 : k < 0.19 ? 0 : k < 0.62 ? 1 : 2, x, 232 + m.dy, h)
+    if (order === 2) stamp(c, 'tokens', 6, x + 44, 211, 61)
   } else stamp(c, 'chief', t % 4 > 3.5 ? 1 : 0, x, 232, h)
   const boss = g.routes[s.zone].boss,
     size = boss ? 223 : 177
-  const recoil = hit ? 21 : s.taken && k > 0.65 && k < 0.94 ? -47 : 0
+  const reach = brace ? arc((k - 0.14) / 0.72) : s.taken ? arc((k - 0.66) / 0.4) : 0
+  const recoil = brace ? -(group ? 105 : 185) * reach : force * (counter ? 35 : 19) - 54 * reach
   stamp(c, 'beasts', g.routes[s.zone].plate, 568 + recoil, 236 - Math.max(0, wave(t)) * 4, size)
   if (hit) {
     c.fillStyle = '#ffcd45'
@@ -471,9 +561,9 @@ function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
     c.lineWidth = 2
     for (let j = 0; j < 5; j++) {
       const a = (j - 2) * 0.55,
-        r = (k - 0.22) * 234
+        r = (k - impact + 0.08) * 209
       c.beginPath()
-      c.ellipse(487 + Math.cos(a) * r, 163 + Math.sin(a) * r, 13, 4, a, 0, 7)
+      c.ellipse((brace ? base + 50 : 487) + Math.cos(a) * r, 163 + Math.sin(a) * r, 13, 4, a, 0, 7)
       c.fill()
       c.stroke()
     }

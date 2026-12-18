@@ -26,6 +26,23 @@ Adventure resolves one attack every two seconds. Every third swing of a survivin
 
 The standing tactic handles unattended heavy attacks. Guard blocks 80% of incoming damage before rounding. Balanced, the default, does the same unless below 45% HP, when it heals 30% of maximum HP before the hit (50% with research). Bold doubles base attack damage. Tactics opens the three-turn forecast. Each projection advances a copy of the actual save, including production, wounds, healing and the loot seed. Deal and Take show damage for that exchange alone.
 
+### Warband slots
+
+The Chief takes one slot. Every other slot comes from an existing resident, so meals and beds already cover helpers. One slot contributes two base HP after the Chief and counts toward post-fight recovery, boss recommendations and Command tent targets. A wounded unit keeps its helpers until recovery. A released unit frees all of its slots. Intake can pool single arrivals to form a full team while respecting the free reserve. Previously overfilled saves release only enough advanced assignments to fit, retaining population and workers.
+
+| Fighter | Slots | Power | Additional benefit |
+| --- | ---: | ---: | --- |
+| Raider | 1 | 3 | Available at the start |
+| Shield | 1 | 1 | 2 guard and 4 HP |
+| Archer | 1 | 5 | Highest power per slot |
+| Shaman | 1 | 1 | Heal 3 on heavy turns |
+| Hobgoblin | 2 | 7 | 2 guard |
+| Bugbear | 2 | 8 | 6 HP |
+| Fomirelin | 3 | 14 | 10 HP |
+| Goblin Lord | 2 | 6 | 3 guard |
+
+The first Fomirelin needs a marching hobgoblin and one free helper. Formations count only the Chief and actual fighters. Three archers bring 15 power and three fighters. One Fomirelin brings 14 power, ten extra HP and one fighter.
+
 Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
 
 Defeat costs eight seconds. Every sixteen seconds the tribe treats one patient per eighteen residents, rounded up. An Infirmary cuts this to six seconds and each improvement treats one more goblin per visit. Spare capacity carries across roles. By default three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five to begin negotiations in the Kin Hall. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
@@ -79,7 +96,7 @@ Clear floor 1 to choose one specialisation. Switching is free. Merchants increas
 
 ## Hunt and Craft
 
-Adventure offers Regroup when the marching count is below the recommendation before a boss or after a loss. It pins the last cleared floor and shows progress toward the suggested marching count. Stop farming to resume travel. With Command tent orders off, the player chooses when to retry.
+Adventure offers Regroup when the warband slot count is below the recommendation before a boss or after a loss. It pins the last cleared floor and shows progress toward the suggested slot count. Stop farming to resume travel. With Command tent orders off, the player chooses when to retry.
 
 The Hoard opens on Craft. The hiding place becomes a treasure room with the floor 5 trophy and a great vault with the floor 14 trophy. Spending gold never reverses those milestones. The three foreground positions show regional finds and crafted relics. Hunt pins one accessible floor until the player stops, travels, takes a contract or falls back. Ordinary foes drop 1–3 salvage and bosses drop 5–7. A Tide shell comes from the Cellars, a Votive bell from the Chapel, and a Night orchid from the Gardens. Base odds are 3% on a region’s opening floor, 5% on later ordinary floors and 12% on bosses. Each region counts its own misses. The fortieth win guarantees a rare if none dropped earlier. Offline and online victories use the same saved random sequence.
 
@@ -91,7 +108,7 @@ The study gains a resident after each decision. Sign Fen’s pact after floor 5 
 
 ## Fen’s marching orders
 
-After floor 5, build the Command tent and open it in Den → Rooms. Orders default to Off. Hold retreats after the first defeat against an uncleared boss and leaves the next challenge to the Chief. Challenge can send the warband from the preceding patrol after a win, including the first clear. Count the Chief and actual fighters after recruitment and healing. The target is the boss recommendation plus the chosen reserve of fighters, capped at 600. Require at least 80% HP and a fed tribe. Assigned workers and patients remain home. Welcome and job priorities remain separate decisions under Intake.
+After floor 5, build the Command tent and open it in Den → Rooms. Orders default to Off. Hold retreats after the first defeat against an uncleared boss and leaves the next challenge to the Chief. Challenge can send the warband from the preceding patrol after a win, including the first clear. Count the Chief and occupied marching slots after recruitment and healing. The target is the boss recommendation plus the chosen reserve of slots, capped at 600. Require at least 80% HP and a fed tribe. Assigned workers and patients remain home. Welcome and job priorities remain separate decisions under Intake.
 
 A boss defeat still wounds troops and costs eight seconds. Challenge can retry zero, one or two times after the first attempt. Exhaustion keeps the prior patrol running until orders are reset or the Chief wins manually. Clearing a boss renews the allowance. Orders work during catch-up. A pinned farm, contract or resting tribe takes precedence. Regular Map advancement remains independent.
 
@@ -112,4 +129,4 @@ Track follows a single construction stage or discovery. It reports the next prer
 
 ## Fireside Council
 
-[Heroes and Bonds](FIRESIDE.md) open through the prisoner rescue and Kin Hall. Personal requests spend ordinary supplies and respect project tracking. Production caps still apply. Council bonuses run through the same simulation as the ledger, scouting and time away. A boss preview on the road simulates up to 24 turns from current conditions. Its alternative tactic is offered only when the simulation wins. Players can still attack, train or use their own manual timing.
+[Heroes and Bonds](FIRESIDE.md) open through the prisoner rescue and Kin Hall. Personal requests spend ordinary supplies and respect project tracking. Production caps still apply. Council bonuses run through combat, production and time away. A scout comments on the frontier boss using information available to the tribe. Ask another recruited hero without changing posts. The live three-turn forecast remains available once the fight begins.

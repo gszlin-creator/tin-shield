@@ -46,7 +46,7 @@ describe('Warren plan', () => {
     }
     expect(s.army[4]).toBe(0)
     expect(s.army[6]).toBe(1)
-    expect(g.free(s)).toBe(8)
+    expect(g.free(s)).toBe(6)
     const old = JSON.parse(JSON.stringify(s))
     delete old.kin
     expect(g.restore(old).kin).toEqual([1, 1, 1, 1])

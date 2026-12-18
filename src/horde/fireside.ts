@@ -2,7 +2,7 @@ import { pinButton, capWarning } from './ledger'
 import * as g from './tribe'
 import * as h from './heroes'
 import { action, btn, group, small, title, tip } from './markup'
-const portrait = (i: number) =>
+export const portrait = (i: number) =>
   `<i aria-hidden="true" class="likeness" style="background-position:${(i % 2) * 100}% ${Math.floor(i / 2) * 100}%"></i>`
 const name = (i: number) => h.people[i]?.name ?? 'Open'
 const duo = (k: number) => h.tales[k].pair.map(name).join(' & ')

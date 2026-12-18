@@ -18,11 +18,15 @@ Use **Track** on a build, upgrade or discovery to follow its cost across pages. 
 
 In **Research**, choose Industry, Military or Kin lab. Study either route to open the last discovery. You can come back for the other. After the Old Gate, Military’s Candle Choir lets you compare the next boss’s opening blows at Fen’s map table.
 
-Build the **Command tent** after floor 5 and open it under **Den → Rooms**. Hold waits for you to challenge a boss. Challenge attacks after a win on the preceding patrol when the tribe is fed, at 80% health or better, and enough fighters are marching. Choose extra fighters and a retry limit. Set **Tribe → Intake** separately for automatic recruitment and jobs.
+Build the **Command tent** after floor 5 and open it under **Den → Rooms**. Hold waits for you to challenge a boss. Challenge attacks after a win on the preceding patrol when the tribe is fed, at 80% health or better, and the warband meets its slot target. Choose extra slots and a retry limit. Set **Tribe → Intake** separately for automatic recruitment and jobs.
 
 In **Den → Build**, the Bunkhouse expands capacity. **New rooms** lists unbuilt projects. **Upgrades** compares the current room with the next stage. After construction, tap the completion message to visit the room’s upgrades.
 
 Tap **Warren plan** beneath any chapter title to choose a specialisation and commission permanent landmarks. The first mine, yard or pool you staff becomes the first gallery beneath the hearth. Tap a room to return to work, or tap the leaf count to read the Chief’s running account.
+
+**Warband** shows the goblins needed for each role. Raiders, shields, archers and shamans take one slot. Hobs, bugbears and lords bring one helper each. A Fomirelin brings two. Helpers need beds and food and carry supplies on patrol. Only fighters count toward formations.
+
+Before a new boss, read the patrol leader’s assessment. Ask a second hero for their take without changing posts. Use **Review tactics** to change formation or standing orders.
 
 Open **Tactics** in Adventure for the next three exchanges and your standing tactic. Balanced handles heavy hits automatically from the first encounter. Set recruitment priorities under **Tribe → Intake**. For optional boss rematches, open **Adventure → Map → Boss contracts**.
 

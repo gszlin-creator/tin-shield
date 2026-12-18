@@ -74,7 +74,7 @@ export function hall(s: g.Tribe) {
           known = s.front >= p.gate
         const needsRoom = b.lock === 'Room needed'
         return (
-          `<article class="commission"><div class="heir">${face(p.role)}<div><b>${g.troops[p.role]}</b>${small(g.roles[p.role])}</div></div>` +
+          `<article class="commission"><div class="heir">${face(p.role)}<div><b>${g.troops[p.role]}</b>${small(g.roleInfo(p.role))}</div></div>` +
           (s.kin[k]
             ? tip(p.result) +
               (k < 3
@@ -90,7 +90,7 @@ export function hall(s: g.Tribe) {
               : tip(p.story) +
                 small(
                   k === 3
-                    ? 'Transforms one marching hobgoblin and unlocks training for future recruits.'
+                    ? 'One marching hobgoblin grows. One free goblin joins as a helper. Unlocks Fomirelin training.'
                     : 'Opens this role to free goblins and new recruits.',
                 ) +
                 bill(s, b) +

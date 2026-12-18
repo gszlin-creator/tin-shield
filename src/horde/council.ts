@@ -78,7 +78,7 @@ export function library(s: g.Tribe, index: number) {
   )
 }
 const modes = ['Off', 'Hold', 'Challenge']
-const progress = (s: g.Tribe) => g.field(s) + ' / ' + g.rallyTarget(s) + ' marching'
+const progress = (s: g.Tribe) => g.strength(s) + ' / ' + g.rallyTarget(s) + ' slots'
 export function commandLink(s: g.Tribe) {
   const boss = g.nextBoss(s)
   const state = !s.rooms[7]
@@ -101,8 +101,8 @@ function obstacle(s: g.Tribe, boss: number) {
   if (s.zone !== boss - 1) return 'Patrol floor ' + boss + ' to recruit for this boss.'
   if (s.rally.paused) return 'Retry limit reached. Fen is holding here.'
   if (s.hungry) return 'The tribe needs food.'
-  if (g.field(s) < g.rallyTarget(s))
-    return 'Waiting for ' + (g.rallyTarget(s) - g.field(s)) + ' more fighters.'
+  if (g.strength(s) < g.rallyTarget(s))
+    return 'Waiting for ' + (g.rallyTarget(s) - g.strength(s)) + ' more warband slots.'
   if (!g.rallyReady(s)) return 'Recover to 80% HP before marching.'
   return s.rally.mode === 2 ? 'Ready · Fen will march after the next win.' : 'Ready · Waiting for your order.'
 }
@@ -183,16 +183,16 @@ export function tent(s: g.Tribe) {
       btn('contracts', 'Open boss contracts')
     )
   const target = g.rallyTarget(s),
-    fighters = g.field(s)
+    fighters = g.strength(s)
   const capacity = Math.max(
     fighters,
     g.beds(s) - s.crew.reduce((a, b) => a + b, 0) - (s.intake ? s.reserveFree : 0),
   )
   const help =
     target > g.beds(s)
-      ? action('buildings', 'Expand the Bunkhouse', g.beds(s) + ' beds · ' + target + ' fighters needed')
+      ? action('buildings', 'Expand the Bunkhouse', g.beds(s) + ' beds · ' + target + ' slots needed')
       : target > capacity
-        ? action('workers', 'Review workers', 'Jobs and reserves leave space for ' + capacity + ' marching')
+        ? action('workers', 'Review workers', 'Jobs and reserves leave space for ' + capacity + ' slots')
         : !s.welcome || !s.intake || s.destination < 0
           ? action(
               'staff',
@@ -227,7 +227,7 @@ export function tent(s: g.Tribe) {
         g.rallyReady(s)
           ? btn('zone' + boss, 'Challenge ' + g.routes[boss].enemy)
           : '') +
-        title('Marching target', 'Each boss’s recommended force plus ' + r.margin + ' extra.') +
+        title('Warband slots', 'Each boss’s recommended slots plus ' + r.margin + ' extra.') +
         '<div class="adjust">' +
         btn('less25', '−25', false, !r.margin) +
         btn('less5', '−5', false, !r.margin) +

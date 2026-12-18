@@ -41,7 +41,13 @@ Keep Industry, Military and Kin lab visible together. Each branch shows learned 
 
 In Build, separate capacity, new construction and room upgrades. Keep a completion link where the player tapped until they leave the page. Preview the entire present and proposed rooms with the live room renderer at a fixed time. Check that the architecture still reads at 96 × 32 pixels. Use stage names, benefit and material counts as well as pictures. A locked project should state its floor requirement. A preview never changes a save.
 
+Keep **Warren plan** painted in royal blue directly under the current chapter title. The entire title and paint are one tap target. Keep the paint at least 130 × 33 CSS pixels on the smallest phone. Check that Tactics stays clear of the dock at 320 × 568.
+
 ## Live decisions
+
+Give the patrol leader first say before a frontier boss. Let the player ask each recruited hero in turn without changing duty. Describe a risk the player can act on and the cost of acting. Leave the outcome open. Use neutral ink and gold rules for these reports. Reserve the red wash for committing to the challenge.
+
+Show per-unit slot costs at Kin Hall, Warband and Intake. Use occupied slots for reinforcement targets and fighters for formation unlocks. Show both counts together in the Warband. Keep plus unavailable until a whole unit fits.
 
 Show Brace and Counter only when a heavy attack threatens the party. Keep the countdown and both predicted outcomes together. Accept an early choice, replacement or cancellation throughout that warning. Leave routine attacks and fallback healing automatic. Keep the three-turn forecast and standing tactic behind Tactics on touch and desktop. The first forecast column is the next exchange. Distinguish threats, finishes and recovery with words as well as colour. Generate the forecast by advancing a copy through the real simulation, including the production step. Never spend supplies to render a preview.
 

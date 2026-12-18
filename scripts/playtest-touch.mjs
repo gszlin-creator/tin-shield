@@ -59,6 +59,8 @@ try {
       )
     }
     await locked()
+    const plan = await p.locator(".unroll small").boundingBox()
+    assert.ok(plan.width >= 130 && plan.height >= 33, "Warren plan too small")
     const block = p.locator('[data-id="details"]')
     const original = await block.elementHandle()
     const before = await block.boundingBox()

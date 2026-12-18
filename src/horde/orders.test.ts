@@ -8,7 +8,7 @@ function army() {
   s.wins = [...g.goals]
   s.pop = 600
   s.rooms = [8, 1, 1, 1, 1, 1, 1, 1]
-  s.army[6] = 580
+  s.army[6] = 193
   s.hp = g.maxHP(s)
   s.formation = 3
   return s

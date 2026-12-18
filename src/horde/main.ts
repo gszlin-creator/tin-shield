@@ -1,3 +1,4 @@
+import { scouting } from './scouting'
 import * as heroes from './heroes'
 import { link as heroLink, duty, fireside, requests, flags } from './fireside'
 import { pinButton, toggle, tracker, progress, stores, workshopOrder, limits, supplyNote } from './ledger'
@@ -285,36 +286,7 @@ function clock() {
         1,
       ) + 's'
 }
-function scouting(target: number) {
-  if (!g.routes[target].boss || s.front !== target || !s.heroes.joined.some(Boolean)) return ''
-  const result = g.scout(s, target)
-  const label =
-    result.result === 'win'
-      ? 'Win in ' + result.turn + ' turns'
-      : result.result === 'loss'
-        ? 'Defeat on turn ' + result.turn
-        : 'Still fighting after 24 turns'
-  const who = heroes.people[s.heroes.posts[0]]?.name ?? 'Chief'
-  const alternative =
-    result.result === 'loss'
-      ? [1, 2, 3].find((p) => p !== s.policy && g.scout(s, target, p).result === 'win')
-      : undefined
-  return (
-    '<div class="scout ' +
-    result.result +
-    '">' +
-    title(who + ' reckons · ' + label, policies[s.policy] + ' · current HP and supplies · no manual orders') +
-    (alternative
-      ? btn(
-          'policy' + alternative,
-          'Switch to ' + policies[alternative] + small('Forecast · win with this tactic'),
-        )
-      : result.result === 'loss'
-        ? action('tab1', 'Review warband', 'Add fighters or change the patrol leader')
-        : '') +
-    '</div>'
-  )
-}
+let asked = -1
 function adventure() {
   if (map && page === 3) return contractBoard()
   if (map)
@@ -363,7 +335,7 @@ function adventure() {
                     r.enemy +
                     ' · ' +
                     g.suggested[n] +
-                    ' marching',
+                    ' slots',
                 ),
               n === s.zone,
               n > s.front,
@@ -404,7 +376,7 @@ function adventure() {
           'stopFarm',
           'Stop farming · ' + w.rare[w.region(s.zone)],
           (s.zone + 1 === s.front && s.front < g.routes.length
-            ? g.field(s) + ' / ' + g.suggested[s.front] + ' marching for floor ' + (s.front + 1) + ' · '
+            ? g.strength(s) + ' / ' + g.suggested[s.front] + ' slots for floor ' + (s.front + 1) + ' · '
             : '') + (s.lastFind || 'Repeating this floor'),
         ) + btn('relic' + w.region(s.zone), 'Craft with finds · ' + s.finds[w.region(s.zone)] + ' stored')
       : '') +
@@ -415,24 +387,24 @@ function adventure() {
     s.contract < 0 &&
     s.farm < 0 &&
     s.patrol &&
-    g.field(s) < g.suggested[target] &&
+    g.strength(s) < g.suggested[target] &&
     (s.streak || g.routes[target].boss)
       ? action(
           'farm' + (target - 1),
           'Regroup on floor ' + target + ' · ' + g.routes[target - 1].enemy,
-          g.field(s) +
-            ' marching · recruit toward ' +
+          g.strength(s) +
+            ' slots · recruit toward ' +
             g.suggested[target] +
             ' before ' +
             g.routes[target].enemy,
         )
       : '') +
     (next && s.contract < 0 && s.farm < 0
-      ? scouting(target) +
+      ? scouting(s, target, asked) +
         action(
           'zone' + target,
           (g.routes[target].boss ? 'Challenge ' : 'Travel to ') + g.routes[target].name,
-          g.suggested[target] + ' marching recommended · ' + g.routes[target].enemy,
+          g.suggested[target] + ' slots recommended · ' + g.routes[target].enemy,
           true,
         )
       : '') +
@@ -446,11 +418,11 @@ function adventure() {
     (s.front >= 8 && s.contract < 0 ? contractLink() : '') +
     nextStep() +
     duty(s, 0) +
-    (s.farm < 0 && g.field(s) < g.suggested[target]
+    (s.farm < 0 && g.strength(s) < g.suggested[target]
       ? action(
           'tab1',
           'Reinforce the warband',
-          g.field(s) + ' marching · aim for ' + g.suggested[target] + ' on floor ' + (target + 1),
+          g.strength(s) + ' slots · aim for ' + g.suggested[target] + ' on floor ' + (target + 1),
         )
       : '') +
     action('formation', 'Formation · ' + g.tactics[g.active(s)], g.tacticsText[g.active(s)]) +
@@ -472,7 +444,7 @@ function units(combat: boolean, indices: number[]) {
                   ? 'Floor ' + g.drill[k]
                   : ''
         const count = (combat ? s.army : s.crew)[k]
-        return `<div class="assignment"><span class="portrait">${combat ? face(k) : icon(jobIcons[k])}</span><div><b>${(combat ? g.troops : g.work)[k]} · ${count}</b>${small(combat ? g.roles[k] : '+' + g.output(s, k) + ' ' + g.supplies[k] + ' / beat')}</div>${lock ? btn(lock === 'Kin Hall' ? 'kinhall' : room && !s.rooms[room] ? 'buildings' : 'map', lock + ' →') : btn('minus' + k, '−', false, !count, 'Release ' + (combat ? g.troops : g.work)[k]) + btn('plus' + k, '+', false, !g.free(s), 'Assign ' + (combat ? g.troops : g.work)[k])}</div>`
+        return `<div class="assignment"><span class="portrait">${combat ? face(k) : icon(jobIcons[k])}</span><div><b>${(combat ? g.troops : g.work)[k]} · ${count}</b>${small(combat ? g.roleInfo(k) : '+' + g.output(s, k) + ' ' + g.supplies[k] + ' / beat')}</div>${lock ? btn(lock === 'Kin Hall' ? 'kinhall' : room && !s.rooms[room] ? 'buildings' : 'map', lock + ' →') : btn('minus' + k, '−', false, !count, 'Release ' + (combat ? g.troops : g.work)[k]) + btn('plus' + k, '+', false, g.free(s) < (combat ? g.slots[k] : 1), 'Assign ' + (combat ? g.troops : g.work)[k])}</div>`
       })
       .join('') +
     '</div>'
@@ -580,7 +552,13 @@ function intake() {
     title('Remaining recruits', 'Choose a marching role or keep them free') +
     '<div class="destinations">' +
     btn('keep', 'Stay free', s.destination < 0) +
-    g.troops.map((x, k) => (g.unlocked(s, true, k) ? btn('dest' + k, x, k === s.destination) : '')).join('') +
+    g.troops
+      .map((x, k) =>
+        g.unlocked(s, true, k)
+          ? btn('dest' + k, x + (g.slots[k] > 1 ? ' · ' + g.slots[k] + ' slots' : ''), k === s.destination)
+          : '',
+      )
+      .join('') +
     '</div>' +
     btn('fill', count ? 'Assign ' + count + ' now' : 'No open assignments', false, !count)
   )
@@ -602,7 +580,7 @@ function tribe() {
   if (page === 2)
     return (
       sub +
-      title('Battle lines', g.field(s) + ' marching · Chief always leads') +
+      title('Battle lines', g.field(s) + ' fighters · Helpers sit out') +
       g.tactics
         .map((t, n) =>
           btn(
@@ -632,6 +610,12 @@ function tribe() {
           'captain',
           'Captain · ' + (s.captain ? w.standards[s.captain - 1].name : 'No standard'),
           s.captain === 3 ? 'Review upgrades' : 'Next · ' + w.standards[s.captain].name,
+        )
+      : '') +
+    (!page && s.front >= 5
+      ? title(
+          g.field(s) + ' fighting · ' + g.strength(s) + ' slots',
+          'Each slot takes one goblin. Helpers carry kit and stay with the wounded.',
         )
       : '') +
     steps() +
@@ -1061,6 +1045,7 @@ function chime() {
   tone.stop(audio.currentTime + 0.12)
 }
 function go(t: number, p = 0) {
+  asked = -1
   builtHere.clear()
   tab = t
   page = p
@@ -1336,16 +1321,21 @@ app.addEventListener('click', (e) => {
       s.staffing = s.crew.slice()
       break
     case 'intake':
+      s.intakeCarry = 0
       s.intake = !s.intake
       break
     case 'fill':
       g.applyStaffing(s)
       break
     case 'dest':
-      if (g.unlocked(s, true, n)) s.destination = n
+      if (g.unlocked(s, true, n) && n !== s.destination) {
+        s.destination = n
+        s.intakeCarry = 0
+      }
       break
     case 'keep':
       s.destination = -1
+      s.intakeCarry = 0
       break
     case 'raise':
     case 'lower': {
@@ -1360,6 +1350,9 @@ app.addEventListener('click', (e) => {
       break
     case 'auto':
       s.auto = !s.auto
+      break
+    case 'askScout':
+      asked = n
       break
     case 'zone':
       g.travel(s, n)

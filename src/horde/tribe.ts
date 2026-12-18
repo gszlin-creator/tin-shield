@@ -1,3 +1,5 @@
+import { free, strength, slots, fitRoster } from './roster'
+export { free, strength, slots } from './roster'
 import * as heroes from './heroes'
 import { discoveries } from './discoveries'
 export { study } from './discoveries'
@@ -36,16 +38,19 @@ export const troops = [
   'Fomirelins',
   'Goblin Lords',
 ]
+export function roleInfo(k: number) {
+  return slots[k] + ' slot' + (slots[k] > 1 ? 's' : '') + ' · ' + roles[k]
+}
 export const drill = [0, 0, 0, 0, 5, 8, 17, 14]
 export const roles = [
   '+3 power',
   '+2 guard · +4 HP',
   '+5 power',
   'Heal 3 every third beat',
-  '+6 power · +1 guard',
-  '+7 power · +6 HP',
-  '+12 power · +10 HP',
-  '+5 power · +2 guard',
+  '+7 power · +2 guard',
+  '+8 power · +6 HP',
+  '+14 power · +10 HP',
+  '+6 power · +3 guard',
 ]
 export const tactics = ['Loose ranks', 'Goblin Stack', 'Swarm', 'Goblintide']
 export const sizes = [1, 3, 12, 40]
@@ -99,6 +104,7 @@ export function found(now: number) {
     pop: 1,
     waiting: 0,
     army: zeros(8),
+    intakeCarry: 0,
     crew: zeros(7),
     limits: Array<number>(7).fill(-1),
     pin: null as { kind: 'build' | 'upgrade' | 'study' | 'gift'; index: number; level: number } | null,
@@ -145,7 +151,7 @@ export function found(now: number) {
 export type Tribe = ReturnType<typeof found>
 export const rank = (s: Tribe) => thresholds.filter((n) => s.pop >= n).length - 1
 export const beds = (s: Tribe) => bunks[s.rooms[0]]
-export const free = (s: Tribe) => s.pop - 1 - sum(s.crew) - sum(s.army) - sum(s.wounds)
+
 export const field = (s: Tribe) => 1 + sum(s.army)
 export const wounded = (s: Tribe) => sum(s.wounds)
 export const chief = (s: Tribe) => Math.min(50, 1 + Math.floor(Math.sqrt(s.xp / 16)))
@@ -171,7 +177,7 @@ export const maxHP = (s: Tribe) =>
   12 * s.seals[0] +
   4 * s.upgrades[0] +
   4 * chief(s) +
-  field(s) * 2 -
+  strength(s) * 2 -
   2 +
   s.army[1] * 4 +
   s.army[5] * (6 + 4 * s.studies[10]) +
@@ -181,9 +187,9 @@ export const guard = (s: Tribe) =>
   heroes.watch(s, 'guard') +
   s.upgrades[10] +
   8 * s.seals[1] +
-  s.army[7] * 2 +
+  s.army[7] * 3 +
   s.army[1] * 2 +
-  s.army[4] +
+  s.army[4] * 2 +
   4 * s.studies[1] +
   (active(s) === 1 ? 5 : 0) +
   boon(s, 'armour')
@@ -195,7 +201,7 @@ export const power = (s: Tribe) =>
       2 * s.upgrades[8] +
       boon(s, 'power') +
       s.army[4] * s.studies[9] +
-      s.army.reduce((v, n, j) => v + n * [3, 1, 5, 1, 6, 7, 12, 5][j], 0)) *
+      s.army.reduce((v, n, j) => v + n * [3, 1, 5, 1, 7, 8, 14, 6][j], 0)) *
       (1 +
         0.08 * s.seals[2] +
         0.1 * s.works[1] +
@@ -229,7 +235,7 @@ export function targetHP(n: number, trial = false) {
   if (!n) return 22
   const depth = Math.max(0, n - 5)
   // The Abbess already amplifies heavy attacks with chapel echoes.
-  const bulk = 1 + depth * (n === 13 ? 0.03 : routes[n].boss ? 0.08 : 0.085)
+  const bulk = 1 + depth * (n === 13 ? 0.015 : routes[n].boss ? 0.045 : 0.068)
   return Math.ceil((16 + suggested[n] * 12 + n * 4) * (routes[n].boss ? 3.5 : 1) * bulk * (trial ? 1.5 : 1))
 }
 export const heavy = (s: Tribe) => s.turn % 3 === 2
@@ -291,7 +297,9 @@ export function required(j: number, combat: boolean) {
 export function assign(s: Tribe, combat: boolean, j: number, delta: number) {
   const group = combat ? s.army : s.crew
   if (!Number.isInteger(delta) || group[j] === undefined || !unlocked(s, combat, j)) return
-  group[j] += Math.max(-group[j], Math.min(delta, free(s)))
+  const room = Math.floor(Math.max(0, free(s)) / (combat ? slots[j] : 1))
+  group[j] += Math.max(-group[j], Math.min(delta, room))
+  s.intakeCarry = Math.min(s.intakeCarry, Math.max(0, free(s) - s.reserveFree))
   if (!combat && group[j]) excavate(s, j + 1)
   s.hp = Math.min(maxHP(s), s.hp)
 }
@@ -306,7 +314,8 @@ export function jobOrder(s: Tribe) {
   return [s.firstJob, ...priorities.filter((k) => k !== s.firstJob)]
 }
 export function applyStaffing(s: Tribe, limit = free(s)) {
-  let left = Math.min(limit, Math.max(0, free(s) - s.reserveFree))
+  let left = Math.min(limit + s.intakeCarry, Math.max(0, free(s) - s.reserveFree))
+  s.intakeCarry = 0
   for (const k of jobOrder(s)) {
     if (!left) break
     if (!unlocked(s, false, k)) continue
@@ -314,7 +323,11 @@ export function applyStaffing(s: Tribe, limit = free(s)) {
     if (add) assign(s, false, k, add)
     left -= add
   }
-  if (left && s.destination >= 0) assign(s, true, s.destination, left)
+  if (left && s.destination >= 0 && unlocked(s, true, s.destination)) {
+    const size = slots[s.destination]
+    assign(s, true, s.destination, Math.floor(left / size))
+    s.intakeCarry = left % size
+  }
 }
 export function price(s: Tribe, j: number) {
   if (j) return costs[j]
@@ -346,7 +359,7 @@ function reset(s: Tribe) {
 export const nextBoss = (s: Tribe) => routes.findIndex((r, i) => i >= s.front && r.boss)
 export const rallyTarget = (s: Tribe, n = nextBoss(s)) => Math.min(600, (suggested[n] ?? 0) + s.rally.margin)
 export function rallyReady(s: Tribe) {
-  return field(s) >= rallyTarget(s) && s.hp >= Math.ceil(maxHP(s) * 0.8) && !s.hungry
+  return strength(s) >= rallyTarget(s) && s.hp >= Math.ceil(maxHP(s) * 0.8) && !s.hungry
 }
 export function setRally(s: Tribe, mode: number) {
   if (!s.rooms[7] || ![0, 1, 2].includes(mode)) return
@@ -483,7 +496,7 @@ function victory(s: Tribe) {
   heal(
     s,
     10 +
-      Math.ceil(field(s) * (n >= 14 ? 0.55 : n >= 8 ? 0.75 : 1)) +
+      Math.ceil(strength(s) * (n >= 14 ? 0.55 : n >= 8 ? 0.75 : 1)) +
       (active(s) === 0 ? 5 : 0) +
       3 * Number(s.heroes.gifts[2]) +
       heroes.watch(s, 'HP per win') +
@@ -705,6 +718,12 @@ export function restore(tribe: Tribe) {
   if (!tribe.kin) s.order = -1
   if (!tribe.kin)
     s.kin = w.kin.map((p) => Number(s.front >= p.gate || !!s.army[p.role] || !!s.wounds[p.role]))
+  if (tribe.intakeCarry === undefined) {
+    s.army = tribe.army.slice()
+    s.wounds = tribe.wounds.slice()
+    fitRoster(s)
+    s.hp = Math.min(s.hp, maxHP(s))
+  }
   // Preserve damage already earned on saves made before the deeper floors grew.
   if (tribe.seals === undefined && s.zone > 5) {
     const oldHP = (16 + suggested[s.zone] * 12 + s.zone * 4) * (routes[s.zone].boss ? 3.5 : 1)
@@ -738,17 +757,4 @@ export function improve(s: Tribe, i: number) {
   s.stock[1] -= p.oak
   s.upgrades[i]++
   excavate(s, i)
-}
-
-// Simulate a manual trip, with the same healing, production and wounds as live play.
-export function scout(s: Tribe, n: number, policy = s.policy) {
-  const trial = structuredClone(s)
-  travel(trial, n)
-  trial.policy = policy
-  for (let turn = 1; turn <= 24; turn++) {
-    tick(trial)
-    if (trial.wins[n] > s.wins[n]) return { result: 'win', turn, hp: trial.hp }
-    if (trial.losses > s.losses) return { result: 'loss', turn, hp: 0 }
-  }
-  return { result: 'open', turn: 24, hp: trial.hp }
 }
