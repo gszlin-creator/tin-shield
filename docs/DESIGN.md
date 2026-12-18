@@ -74,3 +74,17 @@ Follow the [interface research notes](UI-RESEARCH.md). Keep the current project 
 Use [the Fireside Council](FIRESIDE.md) as the pattern for named people. Introduce a friend through something the player has done. Give them a reason to care about a particular job, a line of dialogue that changes as the world changes and a visible effect on the work. Preserve mass assignment for everyone else.
 
 Offer two reversible choices side by side for the posts. Every action that displaces someone names them. Keep story decisions in the ordinary page flow, with a readable preview, an explicit commitment and an exit. The Chronicle should lead back to the people involved. Test touch on a screen tall enough for the entire page and one where the invitation would otherwise be beneath the dock.
+
+## The Chief’s Desk
+
+The Chief keeps a board across two barrels under the Copper Kettle. A sprawling settlement earns more paperwork. Keep the Desk accessible in one tap from the open Warren plan and Den rooms. It shares the hearth illustration, chapter navigation and five-tab dock. Use ink headings, thin double rules, soft washes, hero portraits and small marginal notes. The active page takes the royal-blue brushstroke. Reserve red ink and a warning mark for exceptional combat threats. Preserve the actual signature, clock and both responses.
+
+Today gathers petitions, the last receipt, the next yard requirement, ready buyers, post, staffing gaps, projected stores, current objective, missing studies and hero requests. Route each entry to the screen where the player can act. Show the tracked project once, above the Desk. Keep the active voyage separate from the editable plan. Long lists of post share one entry. This is a normal page in the existing scroll surface. No horizontal gestures, independent card scrolling or timed popups. On narrow displays, picking a port brings its manifest into view.
+
+### Customs under the Kettle
+
+A dispute should come from the growing settlement. At six residents someone has to sleep at the damp end. At 21 the night shift wants illumination. At 151 the innkeeper wants his table back. Present the earliest unanswered complaint, let the player preview either ruling, then require a separate signature. A signed custom and its consequence stay in Society and the Chronicle. An unanswered complaint costs nothing. New customs need two distinct mechanical outcomes, a voiced aftermath for each, and a stable name for the history.
+
+The first four bunkhouse expansions allow four furnishings. Each furnishing or hearth improvement supplies one comfort. Two comfort give one morale, capped at three. Hunger suspends morale. Every supper, each staffed raw industry gets its morale in extra goods. Two morale also attracts another recruit on ordinary boss wins. A Work song or Open house spends 20 Stew and 300 gold at 21 residents. Both grant one morale for 60 beats. Choose five extra goods per staffed raw industry each supper or two additional recruits per boss. Holidays run through offline time, never stack and never repeat themselves.
+
+Drill notes explain a tradeoff and lead to an unlearned study. Pair marching hobs and bugbears one to one. Recompute guard on refits, injury and recovery. Scouts can identify a missing defence such as Pollen trials and discuss the cost of Tonic. Never simulate the fight for a scouting verdict.

@@ -1,5 +1,20 @@
 # Kesh mobile playtest
 
+## Chief’s Desk and Kesh trade
+
+Two fresh 390 × 844 Chromium touch runs used the normal controls with an accelerated clock. Neither measures real play time or physical phone performance.
+
+| Reeds pilot | Floor 20 | Outer Light | Defeats | Final gold |
+| --- | ---: | ---: | ---: | ---: |
+| Manual river route | 17m 06s | 21m 36s | 0 | 25,276 |
+| Customs and trade | 20m 15s | 23m 45s | 1 | 28,548 |
+
+The second pilot signed three customs, bought two furnishings, ran a Work song, repeated the Laundry steps, stopped the order while at sea and delivered to the laundress and salt cutters. It reached the Outer Light with 600 residents. The boat quoted 3,845 gold before those two deliveries. The pilot deferred shipyard checks until it held enough material. River interactions fell from 117 to 57 by that script’s count, but overall taps rose from 623 to 640 including civic actions. Different decisions and seeds prevent attributing this difference to the interface alone. Late gold accumulation remains high.
+
+The fixed-drill comparison in `routes.test.ts` holds the starting seeds, Balanced policy and studies 0–5 constant across four files, 20 seeds and three sailing modes. Every file reached all six ports in 60 of 60 runs. Median defeats were 4 for Reeds, 0 for Lanterns, 1 for Long Paws and 0 for Court. Long Paws previously stalled at Mother of Rue in all 60 attempts. These pilots use the preferred file once available and can still farm, recruit and upgrade.
+
+The Desk touch check starts with an advanced save to exercise all controls. It verifies scroll position over a tick, confirmation before signing, persistence on reload, fitting construction and stopping a repeat without cancelling its current cargo. Widths are 320, 390 and 1280 pixels.
+
 ## River and drill release
 
 Three checks answer different questions.

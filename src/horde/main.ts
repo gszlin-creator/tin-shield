@@ -1,3 +1,5 @@
+import { desk, deskLink } from './desk'
+import * as civic from './civic'
 import * as drills from './drills'
 import { drillIndex } from './roster'
 import * as river from './river'
@@ -18,6 +20,8 @@ import { icon } from './icons'
 import { scene, animate, galleries, vaultStage } from './scene'
 import * as g from './tribe'
 
+let deskPage = 0,
+  ruling = -1
 let drill = 0,
   overwrite = -1
 let riverPage = 0,
@@ -151,6 +155,11 @@ function stageTop() {
   )
 }
 function status() {
+  if (tab === 2 && page === 6)
+    return title(
+      'Chief’s Desk',
+      g.free(s) + ' free · ' + civic.morale(s) + '/3 morale · ' + civic.standing(s) + ' standing',
+    )
   if (job === 11) return title('Kesh · River quay', news(s))
   if (tab === 1 && page === 5)
     return title(
@@ -251,7 +260,7 @@ function ordersPanel() {
     }
     const move = g.routes[s.zone].signature || 'Heavy hit'
     choice =
-      `<div class="windup"><div><b>${move} in</b><strong data-clock="${due}"></strong></div>` +
+      `<div class="windup${g.routes[s.zone].boss || s.contract >= 0 ? ' peril' : ''}"><div><b>${move} in</b><strong data-clock="${due}"></strong></div>` +
       group([outcome(0), outcome(1)]) +
       small(
         s.order >= 0
@@ -781,6 +790,7 @@ function warren() {
 }
 function tapestry() {
   return (
+    deskLink(s) +
     '<div class="atlas">' +
     planning(s, plot) +
     '<div class="cutaway">' +
@@ -793,6 +803,7 @@ function tapestry() {
 }
 function den() {
   const sub = menuTabs(['Rooms', 'Build', 'Stores', 'Kin Hall'])
+  if (page === 6) return desk(s, deskPage, ruling)
   if (page === 5) return quay(s, riverPage, letterPick)
   if (page === 4) return sub + tent(s)
   if (page === 3) return sub + hall(s)
@@ -802,7 +813,8 @@ function den() {
   return (
     sub +
     (job < 0
-      ? action('unroll', 'Plan the warren', 'Specialisation and landmarks') +
+      ? deskLink(s) +
+        action('unroll', 'Plan the warren', 'Specialisation and landmarks') +
         quayLink(s, true) +
         commandLink(s) +
         warren()
@@ -1099,6 +1111,54 @@ app.addEventListener('click', (e) => {
   catchUp()
   let scrollId = ''
   switch (id.replace(/\d+x?$/, '')) {
+    case 'desk':
+      deskPage = n
+      ruling = -1
+      go(2, 6)
+      break
+    case 'ruling':
+      ruling = n
+      break
+    case 'reconsider':
+      ruling = -1
+      break
+    case 'ratify':
+      if (ruling === n) civic.ratify(s, n)
+      ruling = -1
+      break
+    case 'furnish':
+      civic.furnish(s)
+      break
+    case 'party':
+      civic.celebrate(s, n)
+      break
+    case 'hands':
+      if (river.reserveHands.includes(n)) s.river.hands = n
+      break
+    case 'pantry':
+      if (river.reserveFood.includes(n)) s.river.pantry = n
+      break
+    case 'protect':
+      s.river.protect = !s.river.protect
+      break
+    case 'recurring': {
+      const { selected: port, mode, count } = s.river
+      if (!river.lock(s, port)) s.river.order = { port, mode, count }
+      river.repeat(s, g.feast(s), g.protectedStock)
+      break
+    }
+    case 'cease':
+      s.river.order = null
+      break
+    case 'specialist':
+      if (river.specialists[n]) s.river.specialist = n
+      break
+    case 'deliver':
+      river.deliver(s, n, g.feast(s))
+      break
+    case 'equip':
+      river.equip(s, n)
+      break
     case 'ward':
       s.drills.wait = !s.drills.wait
       break
@@ -1153,7 +1213,10 @@ app.addEventListener('click', (e) => {
       riverPage = id.startsWith('letter') ? 2 : 0
       letterPick = -1
       s.river.unread = false
-      if (id.startsWith('port') && river.ports[n]) s.river.selected = n
+      if (id.startsWith('port') && river.ports[n]) {
+        s.river.selected = n
+        if (innerWidth < 700 || s.river.trip) scrollId = 'manifest'
+      }
       if (riverPage === 2) scrollId = 'letter' + n
       break
     case 'riverTab':
@@ -1587,7 +1650,9 @@ app.addEventListener('click', (e) => {
   pending = false
   render()
   if (scrollId)
-    document.getElementById(scrollId)?.scrollIntoView({ block: scrollId === 'council' ? 'start' : 'center' })
+    document
+      .getElementById(scrollId)
+      ?.scrollIntoView({ block: ['council', 'manifest', 'riverTop'].includes(scrollId) ? 'start' : 'center' })
   if (id.startsWith('discovery')) document.getElementById('leaf' + n)?.scrollIntoView({ block: 'center' })
   if (id.startsWith('host'))
     document.getElementById('building' + (w.host[n] - 3))?.scrollIntoView({ block: 'start' })

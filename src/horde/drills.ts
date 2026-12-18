@@ -1,3 +1,4 @@
+import { advice } from './scouting'
 import * as g from './tribe'
 import { files, distribute, drillIndex, cost, type Roll } from './roster'
 import { action, btn, group, small, title, tip, face } from './markup'
@@ -137,7 +138,16 @@ export function board(s: g.Tribe, i: number, save: number) {
       ),
     ) +
     (i < files.length
-      ? tip(files[i].note)
+      ? tip(
+          files[i].note +
+            ' ' +
+            [
+              'Thin cover against heavy blows.',
+              'Slow against deep reserves of HP.',
+              'Each hob paired with a bugbear adds 1 guard. Fewer archers per slot.',
+              'A hard charge with few healers.',
+            ][i],
+        ) + advice(s, s.front, i)
       : title(names[i - files.length], 'Exact counts, formation and standing tactic')) +
     (roll
       ? title(

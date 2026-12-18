@@ -1,7 +1,8 @@
+import { discoveries } from './discoveries'
 import * as g from './tribe'
 import { people } from './heroes'
 import { portrait } from './fireside'
-import { btn, group } from './markup'
+import { btn, group, action } from './markup'
 
 // Reports use only things visible before entering the room. No trial combat.
 function fieldNote(s: g.Tribe) {
@@ -45,6 +46,8 @@ export function assessment(s: g.Tribe, n: number, i: number) {
         return 'We’re short a supper. I can stretch a fish. I can’t stretch an empty hook.'
       if (n >= 14 && s.stock[5] === 0)
         return 'No Tonic. I’d keep a shield handy unless you fancy coughing up a small garden.'
+      if (n >= 14 && !s.studies[12])
+        return 'They’ve got flowers growing out of their lungs, Chief. A Brace saves a bottle. Have we tried asking the apothecary?'
       if (n >= 14) return 'A good Brace saves a bottle. I brewed that lot for the blows you don’t see coming.'
       if (hurt) return 'I’ve seen healthier leftovers. Rest up, or trust the bandages to hold.'
       return s.stock[4]
@@ -64,6 +67,21 @@ export function assessment(s: g.Tribe, n: number, i: number) {
       return signature + ' is due every third turn. Their accounts, at least, are in order.'
   }
 }
+export function advice(s: g.Tribe, n: number, drill = -1) {
+  const choices =
+    drill >= 0
+      ? [
+          [1, 3],
+          [4, 8],
+          [10, 9],
+          [3, 8],
+        ][drill]
+      : [...(n >= 14 ? [12] : []), ...(s.army[5] ? [10] : []), ...(s.army[4] ? [9] : []), 3, 1, 4]
+  const k = choices.find((j) => !s.studies[j])
+  if (k === undefined) return ''
+  const d = discoveries[k]
+  return action('discovery' + k, d.name, d.effect)
+}
 export function scouting(s: g.Tribe, n: number, asked: number) {
   if (!g.routes[n]?.boss || n !== s.front) return ''
   const roster = people.map((_, i) => i).filter((i) => s.heroes.joined[i])
@@ -72,5 +90,5 @@ export function scouting(s: g.Tribe, n: number, asked: number) {
   const next = roster[(roster.indexOf(speaker) + 1) % roster.length]
   const options = [btn('formation', 'Review tactics')]
   if (roster.length > 1) options.unshift(btn('askScout' + next, 'Ask ' + people[next].name))
-  return `<aside class="scout"><div>${portrait(speaker)}<div><b>${people[speaker].name} on ${g.routes[n].signature}</b><q>${assessment(s, n, speaker)}</q></div></div><small>${fieldNote(s)}</small>${group(options)}</aside>`
+  return `<aside class="scout"><div>${portrait(speaker)}<div><b>${people[speaker].name} on ${g.routes[n].signature}</b><q>${assessment(s, n, speaker)}</q></div></div><small>${fieldNote(s)}</small>${group(options)}${advice(s, n)}</aside>`
 }

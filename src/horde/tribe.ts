@@ -1,4 +1,5 @@
-import { harbour, arrive } from './river'
+import * as civic from './civic'
+import { harbour, arrive, repeat, building } from './river'
 import { free, strength, slots, fitRoster, drillBook, files, distribute, drillIndex } from './roster'
 export { free, strength, slots } from './roster'
 import * as heroes from './heroes'
@@ -49,7 +50,7 @@ export const roles = [
   '+5 power',
   'Heal 3 every third beat',
   '+7 power · +2 guard',
-  '+8 power · +6 HP',
+  '+8 power · +8 HP · +1 guard with a hob',
   '+14 power · +10 HP',
   '+6 power · +3 guard',
 ]
@@ -102,6 +103,7 @@ export function found(now: number) {
     ...w.foundation(now),
     heroes: heroes.roll(),
     river: harbour(),
+    civic: civic.town(),
     drills: drillBook(),
     ticks: 0,
     pop: 1,
@@ -178,6 +180,7 @@ export function boon(s: Tribe, stat: string) {
     }
   return value
 }
+export const pairs = (s: Tribe) => Math.min(s.army[4], s.army[5])
 export const maxHP = (s: Tribe) =>
   38 +
   (s.captain ? 12 : 0) +
@@ -187,11 +190,12 @@ export const maxHP = (s: Tribe) =>
   strength(s) * 2 -
   2 +
   s.army[1] * 4 +
-  s.army[5] * (6 + 4 * s.studies[10]) +
+  s.army[5] * (8 + 4 * s.studies[10]) +
   s.army[6] * 10 +
   boon(s, 'HP')
 export const guard = (s: Tribe) =>
   heroes.watch(s, 'guard') +
+  pairs(s) +
   s.upgrades[10] +
   8 * s.seals[1] +
   s.army[7] * 3 +
@@ -424,9 +428,23 @@ export const recipes = [
   [0, 0, 0, 1],
 ]
 // Keep construction and meals viable even with a full shift of artisans.
+export function protectedStock(s: Tribe, k: number) {
+  const p = s.pin
+  if (!s.river.protect || !p) return 0
+  if (p.kind === 'quay' && s.river.level === p.index) {
+    const b = building[p.index]
+    return b ? (k === 1 ? b.oak : k === 3 ? b.steel : 0) : 0
+  }
+  if (p.kind === 'upgrade' && s.upgrades[p.index] === p.level) {
+    const b = plan(s, p.index)
+    return k === 0 ? b.ore : k === 1 ? b.oak : 0
+  }
+  if (p.kind === 'build' && s.rooms[p.index] === p.level && [0, 1, 3].includes(k)) return price(s, p.index)[k]
+  return 0
+}
 export function reserve(s: Tribe, k: number) {
   if (k === 2) return 2 * feast(s) + 4
-  const minimum = k === 3 ? 8 : 30
+  const minimum = Math.max(protectedStock(s, k), k === 3 ? 8 : 30)
   if (s.rooms[0] >= bunks.length - 1) return minimum
   return Math.max(minimum, price(s, 0)[k])
 }
@@ -447,7 +465,7 @@ function produce(s: Tribe, made?: number[]) {
     if (made) made[2]++
   }
   for (let j = 0; j < 7; j++) {
-    const count = output(s, j) + (j < 3 && s.ticks % 10 === 0 ? heroes.hearth(s, j) : 0)
+    const count = output(s, j) + (j < 3 && s.ticks % 10 === 0 ? heroes.hearth(s, j) + civic.bonus(s, j) : 0)
     if (!count) continue
     if (j >= 3) recipes[j].forEach((n, k) => (s.stock[k] -= n * count))
     s.stock[j] += count
@@ -505,7 +523,7 @@ function victory(s: Tribe) {
   const foundRare = w.scavenge(s, n)
   s.xp += Math.max(1, r.reward + boon(s, 'base XP'))
   const rescued = Math.ceil((n + 1) / 8) * (1 + s.studies[2]) * (r.boss ? 2 : 1)
-  s.waiting = Math.min(600 - s.pop, s.waiting + rescued)
+  s.waiting = Math.min(600 - s.pop, s.waiting + rescued + (r.boss ? civic.arrivals(s) : 0))
   if (!n && s.pop === 1) {
     s.pop++
     s.waiting--
@@ -576,9 +594,15 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
   return { damage, taken, tonic }
 }
 function tick(s: Tribe, made?: number[]) {
+  // Complete the holiday's last shift and fight before the bells fall silent.
+  advance(s, made)
+  if (s.civic.remaining) s.civic.remaining--
+}
+function advance(s: Tribe, made?: number[]) {
   s.ticks++
   arrive(s)
   produce(s, made)
+  if (s.river.order && !s.river.trip) repeat(s, feast(s), protectedStock)
   const host = heroes.people[s.heroes.posts[1]]
   heroes.shift(s, !!host && !!s.crew[host.job])
   s.damage = s.taken = 0
@@ -754,7 +778,12 @@ function excavate(s: Tribe, i: number) {
   if (i > 0 && !s.depths.includes(i)) s.depths.push(i)
 }
 export function restore(tribe: Tribe) {
-  const s = { ...found(tribe.time), ...tribe, heroes: { ...heroes.roll(), ...tribe.heroes } }
+  const s = {
+    ...found(tribe.time),
+    ...tribe,
+    river: { ...harbour(), ...tribe.river },
+    heroes: { ...heroes.roll(), ...tribe.heroes },
+  }
   s.studies = discoveries.map((_, k) => tribe.studies?.[k] ?? 0)
   // Keep access to every folk already encountered on older campaigns.
   if (!tribe.policy) s.policy = 2

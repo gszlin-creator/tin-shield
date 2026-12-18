@@ -1,3 +1,4 @@
+import { standing } from './civic'
 import type { Tribe } from './tribe'
 import { free, slots } from './roster'
 
@@ -130,6 +131,7 @@ export const letters = [
 ]
 const blank = () => ports.map(() => 0)
 type Trip = {
+  cargo?: number
   vessel: string
   port: number
   crew: number
@@ -144,6 +146,14 @@ type Trip = {
 }
 export function harbour() {
   return {
+    order: null as { port: number; mode: number; count: number } | null,
+    hands: 0,
+    pantry: 0,
+    protect: true,
+    stamps: blank(),
+    imports: blank(),
+    fittings: [false, false, false],
+    specialist: 0,
     level: 0,
     beacon: false,
     name: 0,
@@ -207,19 +217,32 @@ export function quote(s: Tribe, i = s.river.selected, mode = s.river.mode, count
   const r = s.river,
     p = ports[i],
     c = r.choices
-  const crew = Math.max(1, p.crew - Number(c[1] === 1)) + (mode === 1 ? 1 : 0)
+  const crew =
+    Math.max(1, p.crew - Number(c[1] === 1) - Number(r.fittings[0])) +
+    (mode === 1 ? 1 : 0) +
+    Number(r.specialist !== 0)
   const food = Math.ceil((crew * 2) / (c[2] === 0 ? 2 : 1))
   const duration =
-    Math.ceil(p.ticks * (r.beacon ? 0.8 : 1) * (c[0] === 1 ? 0.9 : 1) * (mode === 2 ? 0.7 : 1)) * count
+    Math.ceil(
+      p.ticks *
+        (r.specialist === 1 ? 0.85 : 1) *
+        (r.fittings[1] ? 0.9 : 1) *
+        (r.beacon ? 0.8 : 1) *
+        (c[0] === 1 ? 0.9 : 1) *
+        (mode === 2 ? 0.7 : 1),
+    ) * count
   const stock = Array(7).fill(0) as number[]
   stock[2] = food * count
   stock[p.goods] += p.load * count
-  const base = p.gold * (c[3] === 0 ? 1.2 : 1)
+  const rate =
+    1 + 0.1 * Math.min(3, r.stamps[i]) + 0.05 * Math.min(6, standing(s)) + (r.specialist === 2 ? 0.25 : 0)
+  const base = p.gold * [1, 1.4, 2, 3, 5, 7][i] * rate * (c[3] === 0 ? 1.2 : 1)
   const gold = (Math.round(base * (mode === 1 ? 0.6 : mode === 2 ? 0.75 : 1)) + (c[0] === 0 ? 15 : 0)) * count
   const scrap = (p.scrap * (mode === 1 ? 2 : 1) + (c[1] === 0 ? 4 : 0)) * count
   const every = c[3] === 1 ? 2 : 3
   const rare = Math.floor((r.visits[i] + count) / every) - Math.floor(r.visits[i] / every)
   return {
+    cargo: count * (r.fittings[2] ? 2 : 1),
     vessel: vessel(s),
     port: i,
     mode,
@@ -256,6 +279,9 @@ export function depart(s: Tribe, meal: number) {
     return
   const trip = quote(s)
   if (blocked(s, trip, meal)) return
+  launch(s, trip)
+}
+function launch(s: Tribe, trip: Trip) {
   trip.stock.forEach((v, k) => (s.stock[k] -= v))
   s.river.trip = trip
   s.intakeCarry = Math.min(s.intakeCarry, Math.max(0, free(s) - s.reserveFree))
@@ -266,6 +292,7 @@ export function arrive(s: Tribe) {
   if (!t || --t.remaining > 0) return
   r.trip = null
   r.visits[t.port] += t.count
+  r.imports[t.port] += t.cargo ?? t.count
   s.gold += t.gold
   s.salvage += t.scrap
   s.finds[Math.floor(t.port / 2)] += t.rare
@@ -334,4 +361,78 @@ export function volunteers(s: Tribe, role: number) {
   const need = quote(s).crew - free(s)
   if (s.river.trip || need <= 0 || !s.army[role]) return 0
   return Math.min(s.army[role], Math.ceil(need / slots[role]))
+}
+
+export const cargoNames = ['Linen', 'Rivets', 'Salt', 'Vellum', 'Rue oil', 'Lens glass']
+export const fittings = [
+  { name: 'Padded yoke', effect: 'One fewer base hand, minimum one' },
+  { name: 'Waxed charts', effect: '10% shorter passages' },
+  { name: 'Lamp hold', effect: 'Double imported goods' },
+]
+export const specialists = ['Deckhands', 'Pilots', 'Brokers']
+export const reserveHands = [0, 2, 5, 10],
+  reserveFood = [0, 20, 60, 150]
+export function equip(s: Tribe, i: number) {
+  const r = s.river
+  if (
+    !fittings[i] ||
+    r.fittings[i] ||
+    s.salvage < 40 ||
+    s.stock[1] < 40 ||
+    r.imports[i * 2] < 2 ||
+    r.imports[i * 2 + 1] < 2
+  )
+    return
+  r.imports[i * 2] -= 2
+  r.imports[i * 2 + 1] -= 2
+  s.salvage -= 40
+  s.stock[1] -= 40
+  r.fittings[i] = true
+}
+export function commission(s: Tribe, i: number) {
+  const r = s.river,
+    p = ports[i],
+    round = r.stamps[i],
+    qty = 2 + round
+  const load = p.load * qty
+  const pay = Math.round(p.gold * qty * (i + 2))
+  return { qty, load, pay, ready: round < 3 && r.imports[i] >= qty && s.stock[p.goods] >= load }
+}
+export function deliver(s: Tribe, i: number, meal: number) {
+  if (lock(s, i)) return
+  const { qty, load, pay, ready } = commission(s, i)
+  const k = ports[i].goods
+  if (!ready || (k === 2 && s.stock[k] < load + meal)) return
+  s.stock[k] -= load
+  s.river.imports[i] -= qty
+  s.gold += pay
+  s.river.stamps[i]++
+}
+type Reserve = (s: Tribe, k: number) => number
+export function hold(s: Tribe, t: Trip, meal: number, reserve: Reserve) {
+  const r = s.river
+  return (
+    blocked(s, t, meal) ||
+    (free(s) < t.crew + r.hands
+      ? 'Keeping free hands'
+      : s.stock[2] < t.stock[2] + meal + r.pantry
+        ? 'Keeping food back'
+        : t.stock.some((v, k) => v && s.stock[k] - v < reserve(s, k))
+          ? 'Keeping building supplies'
+          : '')
+  )
+}
+export function repeat(s: Tribe, meal: number, reserve: Reserve) {
+  const o = s.river.order
+  if (
+    !o ||
+    lock(s, o.port) ||
+    ![0, 1, 2].includes(o.mode) ||
+    !Number.isInteger(o.count) ||
+    o.count < 1 ||
+    o.count > capacity(s)
+  )
+    return
+  const t = quote(s, o.port, o.mode, o.count)
+  if (!hold(s, t, meal, reserve)) launch(s, t)
 }

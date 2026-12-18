@@ -9,11 +9,12 @@ import { capWarning, pinButton } from './ledger'
 const pending = (s: g.Tribe) =>
   r.letters.filter((_, i) => s.river.visits[i] && s.river.choices[i] < 0 && s.heroes.joined[i]).length
 const trips = (n: number) => n + (n === 1 ? ' trip' : ' trips')
-const goods = (t: ReturnType<typeof r.quote>) =>
+const goods = (t: NonNullable<g.Tribe['river']['trip']>) =>
   t.gold +
   ' gold · ' +
   t.scrap +
   ' salvage' +
+  (t.cargo ? ' · ' + t.cargo + ' ' + r.cargoNames[t.port] : '') +
   (t.rare ? ' · ' + t.rare + ' ' + rare[Math.floor(t.port / 2)] : '')
 export function news(s: g.Tribe) {
   const t = s.river.trip
@@ -143,9 +144,8 @@ function sail(s: g.Tribe) {
     i = v.selected,
     p = r.ports[i],
     t = v.trip
-  if (t)
-    return (
-      title(
+  const underway = t
+    ? title(
         t.vessel + ' · ' + r.ports[t.port].name,
         t.crew + ' away · ' + trips(t.count) + ' · ' + t.remaining * 2 + 's left',
       ) +
@@ -154,8 +154,10 @@ function sail(s: g.Tribe) {
       '%"></i></div>' +
       tip('Due on return · ' + goods(t)) +
       small('The crew returns to the free pool. Cargo unloads even while you’re away.') +
-      btn('tab0', 'Back to patrol')
-    )
+      btn('desk2', v.order ? 'Manage repeats' : 'Trade office') +
+      btn('tab0', 'Back to patrol') +
+      title('Next voyage', 'Changes apply after the boat returns')
+    : ''
   const q = r.quote(s),
     lock = r.blocked(s, q, g.feast(s)),
     gate = r.lock(s, i)
@@ -172,6 +174,7 @@ function sail(s: g.Tribe) {
     'A regular customer gets a rare parcel. A very regular customer gets a bill.',
   ]
   return (
+    underway +
     '<div class="waterway">' +
     r.ports
       .map((port, k) =>
@@ -213,9 +216,11 @@ function sail(s: g.Tribe) {
         's</span><b>Bring back</b><span>' +
         goods(q) +
         '</span></div>' +
-        btn('embark', lock || 'Send the ' + r.vessel(s), false, !!lock) +
-        (lock && target < 0 && g.free(s) < q.crew
+        (t ? '' : btn('embark', lock || 'Send the ' + r.vessel(s), false, !!lock)) +
+        btn('desk2', v.order ? 'Manage repeats' : 'Repeat voyage · Trade office') +
+        (!t && lock && target < 0 && g.free(s) < q.crew
           ? title('Release from patrol', 'Choose who steps down. Check the cargo and send separately.') +
+            underway +
             '<div class="waterway">' +
             g.troops
               .map((name, k) =>
@@ -270,7 +275,7 @@ export function quay(s: g.Tribe, page: number, pick: number) {
       ),
     ) +
     (page === 1
-      ? yard(s) + register(s)
+      ? yard(s) + action('desk4', 'Dock workshop', 'Craft permanent fittings') + register(s)
       : page === 2
         ? mail(s, pick)
         : sail(s) +
@@ -290,6 +295,7 @@ export function quay(s: g.Tribe, page: number, pick: number) {
                 )
                 .join('')
             : '')) +
+    action('desk3', 'Kesh buyers', 'Commissions and port standing') +
     btn('page0', '← Den rooms') +
     '</div>'
   )

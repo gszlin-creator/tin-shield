@@ -37,7 +37,7 @@ The Chief takes one slot. Every other slot comes from an existing resident, so m
 | Archer | 1 | 5 | Highest power per slot |
 | Shaman | 1 | 1 | Heal 3 on heavy turns |
 | Hobgoblin | 2 | 7 | 2 guard |
-| Bugbear | 2 | 8 | 6 HP |
+| Bugbear | 2 | 8 | 8 HP and 1 guard per pair with a marching hob |
 | Fomirelin | 3 | 14 | 10 HP |
 | Goblin Lord | 2 | 6 | 3 guard |
 

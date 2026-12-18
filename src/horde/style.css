@@ -2054,3 +2054,47 @@ section .project {
   color: var(--red);
   border-block: 3px double var(--gold);
 }
+
+.desk,
+.docket {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.docket {
+  border-block: 3px double #96632d8c;
+  padding: 10px 7px;
+  background: radial-gradient(ellipse at top left, #ba783420, transparent 78%);
+}
+.docket:nth-of-type(even) {
+  background: radial-gradient(ellipse at top right, #4161a119, transparent 78%);
+}
+.desk .clerk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.clerk .action {
+  flex: 1;
+  min-width: 0;
+}
+.desk .pill {
+  min-height: 46px;
+}
+.desk .choices .pill {
+  padding-inline: 3px;
+  min-width: 0;
+}
+.desk .heading {
+  flex-wrap: wrap;
+}
+.windup.peril {
+  background: linear-gradient(98deg, #b22d1c35, transparent), #efbd795c;
+  border-left: 4px double #932519;
+}
+.peril b:before {
+  content: '⚠ ';
+  color: #932519;
+}

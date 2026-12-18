@@ -82,3 +82,12 @@ The work was grouped into passes. A row describes a player-facing change and the
 ## Extension rules
 
 Keep port indices, drill destinations and saved leaf names stable. The river uses the existing tick and has one boat. New costs belong in the quote and its validation. A preview must never advance a real voyage. Add new overseas locations to a separate chapter. The final lamp records contact only.
+
+## Trade at the Chief’s Desk
+
+The laundress still offers 20 gold before bonuses. Base fares downstream are 63, 190, 435, 1,200 and 2,660 gold. The Outer Light takes 120 seconds with an ordinary crew. It returns lens glass as well as salvage and gold. All voyages keep their original manifest until arrival, even when letters, orders or equipment change.
+
+- **Orders** copies the selected port, batch size and mode. Browsing another port leaves that order alone. Stop finishes the current sailing. After each production beat, an idle boat with orders checks the route, cargo, free crew and supper again. Shortages pause dispatch. Reserve up to ten spare hands and 150 extra Food. Tracked construction protection holds its Copper, Oak and Steel back from automatic voyages and workshop inputs. Deliberate one-off purchases and departures remain under the Chief’s control.
+- **Crews** use standard deckhands by default. A pilot uses one extra hand for a 15% time saving. A broker uses one extra hand for a 25% base fare bonus. Bonuses from Kesh standing and local stamps add to the broker rate before letter and voyage modifiers.
+- **Buyers** at each landing request two, three and four imported parcels plus the corresponding number of local export loads. A delivery pays immediately, earns a local stamp worth 10% on that route and raises city standing. Each point of standing adds 5% across Kesh up to 30%. Some warren rulings also raise standing.
+- **Fittings** compete for those imports. Spend 40 Oak, 40 salvage and two each of a pair of imports. Linen and rivets make a padded yoke that frees one base crew member down to a minimum of one. Salt and vellum make waxed charts for 10% shorter trips. Rue oil and lens glass make a lamp hold that doubles imports. Fittings remain on later hulls.

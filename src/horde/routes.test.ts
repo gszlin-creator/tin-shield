@@ -7,12 +7,12 @@ import { invite } from './heroes'
 
 // Ten cadences/choices per doctrine, using ordinary state transitions throughout.
 // When the preferred line stalls, drop back for recruits and try Reeds.
-function journey(seed: number) {
+function journey(seed: number, fixed?: { style: number; mode: number }) {
   const start = 1 + seed * 4099
   const s = g.found(start)
   const cadence = 4 + (seed % 5)
-  const style = Math.floor(seed / 10)
-  const helm = seed % 2
+  const style = fixed?.style ?? Math.floor(seed / 10)
+  const helm = fixed ? 1 : seed % 2
   let cleared = 0
   for (let turn = 1; turn <= 2400; turn++) {
     g.settle(s, start + turn * g.beat)
@@ -37,7 +37,7 @@ function journey(seed: number) {
         const i = s.river.visits.findIndex((v) => v === 0)
         if (i < 0) break
         s.river.selected = r.lock(s, i) ? Math.max(0, i - 1) : i
-        s.river.mode = seed % 3
+        s.river.mode = fixed?.mode ?? seed % 3
         if (s.front === 20)
           for (const k of [0, 2, 1, 3, 4, 5, 6, 7]) g.assign(s, true, k, -r.volunteers(s, k))
         r.depart(s, g.feast(s))
@@ -46,7 +46,7 @@ function journey(seed: number) {
     g.assign(s, true, 0, Math.max(0, g.free(s) - (s.front >= 8 ? Math.min(9, Math.floor(s.pop / 24)) : 0)))
     if (s.rooms[5]) {
       const file = style === 4 ? (s.front < 14 ? 0 : 2) : style
-      const selected = s.losses >= 3 || !d.available(s, file) ? 0 : file
+      const selected = (!fixed && s.losses >= 3) || !d.available(s, file) ? 0 : file
       d.apply(s, d.muster(s, selected))
     }
     if (s.front >= 17 && !s.kin[3] && !s.army[4] && s.gold >= 450) g.assign(s, true, 4, 1)
@@ -83,3 +83,18 @@ it.each(Array.from({ length: 50 }, (_, seed) => seed))(
     expect(result.cleared).toBeGreaterThan(0)
   },
 )
+
+// Keep the preferred file once available. Only studies 0–5 are purchased.
+// A late wall must not be hidden by the adaptive pilot switching back to Reeds.
+it.each([0, 1, 2, 3])('drill %i can finish on Balanced across the same 60 starts', (style) => {
+  for (let mode = 0; mode < 3; mode++)
+    for (let seed = 0; seed < 20; seed++) {
+      const result = journey(seed, { style, mode })
+      expect(result, 'mode ' + mode + ' seed ' + seed).toMatchObject({
+        front: 20,
+        ports: 6,
+        level: 4,
+        crown: 1,
+      })
+    }
+})

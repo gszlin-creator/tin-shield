@@ -4,6 +4,8 @@
 
 A single-player idle horde simulator in Kesh. You arrive in Kesh just as the town crier announces a newly discovered dungeon beneath the city. A stolen tarp under the Copper Kettle becomes the start of your warren. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
 
+**Warren plan → Chief’s Desk** gathers requests, receipts, supply gaps and field orders. Hear the first complaint at six residents in **Society**. After the Old Gate, **Trade** lets you repeat a route, meet Kesh buyers and fit out the boat. You can also reach the Desk from Den.
+
 **[The river beneath Kesh](docs/RIVER.md)** opens after the Old Gate. Use **Den → River quay** to trade, read letters and grow a harbour. Under **Tribe → Warband → Drill yard**, compare four drills or save two exact lineups. **Tribe → Formation** offers a longer regroup for wounded fighters.
 
 **[Fireside Council](docs/FIRESIDE.md)** — After rescuing Pip, open **Tribe → Heroes**. Give two friends different posts and follow their story in **Bonds**.
