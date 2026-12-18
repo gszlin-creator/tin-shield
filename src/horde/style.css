@@ -2928,3 +2928,43 @@ section button[data-id='raid']:enabled small {
   width: 100%;
   max-width: 100%;
 }
+
+/* Keep the forecast together at phone widths, even for longer task names. */
+.fieldOpen .taskSteps {
+  display: block;
+  white-space: nowrap;
+}
+.fieldOpen .fatal {
+  color: #922811;
+}
+.fieldOpen .choices .pill {
+  font-variant-numeric: tabular-nums;
+}
+/* On a short phone give all four orders room above the dock. Find and
+   Inspect stay in the sticky bar. Settlement counters return after combat. */
+@media (max-height: 660px) and (max-width: 540px) {
+  .fieldOpen header,
+  .fieldOpen .report {
+    display: none;
+  }
+  .fieldOpen .heading b {
+    font-size: 1.05rem;
+  }
+  .fieldOpen .choices button,
+  .fieldOpen [data-id='issue3'] {
+    padding-block: 4px;
+    min-height: 44px;
+  }
+  .fieldOpen .ground {
+    font-size: 0.925rem;
+  }
+  .fieldOpen .taskGain {
+    padding-block: 2px;
+  }
+  .fieldOpen .hint {
+    line-height: 1.2;
+  }
+  .fieldOpen section {
+    padding-top: 0;
+  }
+}

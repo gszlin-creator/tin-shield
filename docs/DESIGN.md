@@ -163,3 +163,11 @@ These are design references, not a checklist of features to reproduce.
 | Into the Breach | Put the next threat and consequences before the action. |
 | Darkest Dungeon | Give locations and roles distinct silhouettes even under pressure. |
 | Fire Emblem Fates | Make a unit's job legible within a very large roster. |
+
+### Field combat review
+
+Put changes to task duration in the replacement choice, with the current and new turn counts. Put the lead formation before the commitment. Keep manual team choices intact. Patrol conditions belong to the patrol. During field orders the two bars show resolve and opposition. Label the predicted remaining resolve on each order, account for healing in the breakdown and name the exception when a blocked attack still leaves a terrain cost.
+
+Check a 320 × 568 siege as well as a full-height phone. All three orders and the reserve action should clear the dock on entry. On short phones the field hides the settlement header and duplicate caption during orders. Keep Find and Inspect accessible. Use real button bounds to verify this.
+
+Compare a fresh automatic route with taking the three Kesh raids on unlock. Keep scripted elapsed time separate from active player time. Recheck all two-type parties at each raid finale alongside the single-type audit and campaign tests. A terrain advantage should be legible before departure and measurable in the result.

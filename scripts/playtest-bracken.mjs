@@ -61,6 +61,18 @@ try {
       [key, s],
     )
     await p.reload()
+    const checkOrders = async (expected) => {
+      const controls = p.locator('button[data-id^="issue"]')
+      const bounds = await controls.evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().toJSON()),
+      )
+      const dock = await p.locator('nav').boundingBox()
+      assert.equal(bounds.length, expected)
+      for (const box of bounds) {
+        assert(box.height >= 44 && box.width >= 44)
+        assert(box.bottom <= dock.y, 'Combat order covered by the dock at ' + width)
+      }
+    }
     const shot = async (name) => {
       if (!process.env.SHOTS) return
       await p.waitForFunction(
@@ -128,6 +140,7 @@ try {
         await use('raid')
         if (i === 2 && k === 2) {
           await p.reload()
+          if (phone) await checkOrders(3)
           await shot('king')
         }
         await win()
@@ -149,6 +162,7 @@ try {
     if (width === 320) {
       await use('consider11')
       await use('cityChoice11')
+      await checkOrders(4)
       await shot('siege')
       await use('issue3')
       await use('issue1')

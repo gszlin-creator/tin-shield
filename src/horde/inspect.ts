@@ -72,11 +72,12 @@ export function inspect(s: g.Tribe, k: number) {
           .map((name, j) => {
             const v = preview(f, j)
             return (
-              title(name + ' · deal ' + v.dealt, 'Keep ' + v.hp) +
+              title(name + ' · deal ' + v.dealt, 'Resolve ' + v.hp) +
               small(
-                'Lose ' +
+                'Take ' +
                   v.taken +
-                  ' resolve after guard and terrain' +
+                  ' damage after guard and terrain' +
+                  (v.heal ? ' · recover ' + v.heal : '') +
                   (v.task.gain ? ' · +' + v.task.gain + ' task progress' : '') +
                   (j === intent(f) ? ' · counters this attack' : ''),
               )
@@ -105,7 +106,11 @@ export function inspect(s: g.Tribe, k: number) {
   const ground = () =>
     title(
       f ? grounds[f.at][0] : 'Field battles',
-      f && f.mission ? work(f, -1).remaining + ' tasks left' : 'Raids, warbands and invasions',
+      f && f.mission
+        ? work(f, -1).remaining === 1
+          ? '1 task left'
+          : work(f, -1).remaining + ' tasks left'
+        : 'Raids, warbands and invasions',
     ) +
     small(
       'Each task takes three points. Two slots of the named troop earn two points per order. Four slots or the right escort earn three. Anyone else earns one.',

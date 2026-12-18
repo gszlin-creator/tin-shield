@@ -127,7 +127,7 @@ function header() {
   return `${stat('tribe', s.pop + '/' + g.beds(s), 'inspect0', 'Population')}${stat('food', compact.format(s.stock[2]), 'inspect1', 'Food')}${stat('coin', compact.format(s.gold), 'inspect1', 'Gold')}<button data-id="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path stroke-width="3" d="M12 0v4m0 16v4M0 12h4m16 0h4M3.5 3.5l3 3m11 11 3 3m-17 0 3-3m11-11 3-3"/></svg></button>`
 }
 function meter(label: string, v: number, max: number, foe = false) {
-  return `<div class="vital ${foe ? 'vital-foe' : ''} ${v <= max * 0.25 ? 'critical' : ''}"><div class="vitalLabel"><b>${label}</b><span>${v}<em>/${max}</em></span></div><div class="vitalTrack" role="meter" aria-label="${label} health" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${(v * 100) / max}%"></i></div>${fx.tag(foe ? s.effects.foe : s.effects.band)}</div>`
+  return `<div class="vital ${foe ? 'vital-foe' : ''} ${v <= max * 0.25 ? 'critical' : ''}"><div class="vitalLabel"><b>${label}</b><span>${v}<em>/${max}</em></span></div><div class="vitalTrack" role="meter" aria-label="${label} health" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${(v * 100) / max}%"></i></div>${s.world.fight ? '' : fx.tag(foe ? s.effects.foe : s.effects.band)}</div>`
 }
 function stageTop() {
   if (abroad()) {
@@ -281,7 +281,7 @@ function ordersPanel() {
     ? 'Finishing blow · no retaliation'
     : first.down
       ? 'Lethal hit incoming'
-      : (index ? 'Ordinary hit · Deal ' : 'Impact · Deal ') + first.dealt + ' · Take ' + first.taken
+      : (index ? 'Next hit · Deal ' : 'Heavy hit · Deal ') + first.dealt + ' · Take ' + first.taken + ' HP'
   let choice = ''
   if (show) {
     const outcome = (k: number) => {
@@ -302,7 +302,7 @@ function ordersPanel() {
       small(
         s.order >= 0
           ? (s.order ? 'Counter' : 'Brace') + ' set · Tap again for auto'
-          : 'Queue now · otherwise auto-' +
+          : 'Next heavy hit · auto-' +
               g.orders[turns[index].order].toLowerCase() +
               ' · ' +
               (turns[index].won ? 'Finish' : 'Take ' + turns[index].taken),
@@ -2193,7 +2193,7 @@ app.addEventListener('click', (e) => {
       s.staffing = [1, 1, 2, 1, 0, 0, 0]
       break
     case 'warren':
-      s.staffing = [4, 4, 5, 1, 1, 1, 1]
+      s.staffing = [4, 4, 5, 2, 1, 1, 1]
       break
     case 'copyCrew':
       s.staffing = s.crew.slice()

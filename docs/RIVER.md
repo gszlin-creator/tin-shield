@@ -1,6 +1,6 @@
 # The river beneath Kesh
 
-The Gate warden’s sluice key has a use. After floor 8, open **Den → River quay** or use the painting in **Warren plan**. The quay leads out beneath the inn, below the fishing pool. It is the edge of Kesh. A distant light is the first hint of a neighbour across the water.
+The Gate warden’s sluice key has a use. After floor 8, open **Council → River** or use the painting in **Warren plan**. The quay leads out beneath the inn, below the fishing pool. It is the edge of Kesh. A distant light is the first hint of a neighbour across the water.
 
 | Moon harbour | A letter from Fen | Comparing drills |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ These are 390 px game captures with an advanced test settlement. The starting tu
 
 Leave one goblin free. Trade at the Laundry steps for 20 gold and four salvage. Pack six food for the wash house, two for the crew and keep supper at home. The first sailing lasts 20 seconds. The crew returns free. The game unloads goods once, including while away. Open Letters after inviting Pip to find out what happened to the socks.
 
-The Shipyard spends oak, steel and gold. It needs the previous landing’s first trip as well as the total trip count below. A batch uses one crew. Pay for the whole batch up front and collect the whole load on return. The manifest fixes the name, crew, duration and pay at departure.
+The Shipyard spends oak, steel and gold. With one smith and one runesmith, new Steel can become Sigils just as quickly as it arrives. Track construction with protection on to reserve the next upgrade. Keep a second smith or learn Twin bellows for the Outer Light, which needs 42 Steel per trip. Alternatively pause Sigils in Stores. It needs the previous landing’s first trip as well as the total trip count below. A batch uses one crew. Pay for the whole batch up front and collect the whole load on return. The manifest fixes the name, crew, duration and pay at departure.
 
 | Stage | First available | Total trips | Oak | Steel | Gold | Batch limit |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

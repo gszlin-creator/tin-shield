@@ -62,12 +62,13 @@ export function begin(s: g.Tribe, i: number, m: Mode) {
     7,
     Number(g.active(deployed) === 1) * 2 + Math.round((g.guard(deployed) / g.strength(deployed)) * 4),
   )
+  const extra = i >= 3 ? 18 + stage * 15 + (i === 7 ? 15 : 0) : 0
   const max =
     m === 'siege'
       ? 175 + i * 3 + (w.fate === 1 && i >= 3 && i <= 5 ? 25 : 0)
       : i === 2
         ? 105 + stage * 22
-        : 78 + stage * 14 + (contract(s, i) === 1 ? 50 : 0)
+        : 78 + stage * 14 + extra + (contract(s, i) === 1 ? 50 : 0)
   if (m === 'siege') s.stock[2] -= 45
   w.lastParty = plan.picks
   w.fight = {
@@ -108,7 +109,7 @@ export function intent(f: Battle, offset = 0) {
     [2, 0, 2, 1, 0],
     [0, 2, 2, 0, 1],
     [1, 0, 1, 2, 0],
-    [2, 1, 0, 1, 0],
+    [1, 2, 0, 1, 2],
   ]
   return pattern[f.at][(f.turn + f.stage + offset) % 5]
 }
@@ -117,7 +118,9 @@ export function preview(f: Battle, order: number) {
     k = f.escort,
     a = f.team
   const right = t === order
-  const hit = [39, 26, 12][t] + (f.mode === 'siege' ? 6 : f.at === 2 ? 4 * f.stage : 0)
+  const pressure =
+    f.mode === 'siege' ? 6 : f.at === 2 ? 4 * f.stage : f.at === 7 ? f.stage : f.at >= 3 ? 2 + f.stage : 0
+  const hit = [39, 26, 12][t] + pressure
   let taken = Math.max(
     0,
     hit -
@@ -133,7 +136,9 @@ export function preview(f: Battle, order: number) {
     if (order === 0 && [1, 4, 5, 7].includes(front)) taken = Math.max(0, taken - 5 * a[front])
     if (order === 1 && [0, 2, 3, 6].includes(wing)) dealt += 6 * a[wing]
   }
-  if (f.mode === 'war' && f.last === order && order !== intent(f)) taken += 6
+  // A 4 records a flank with the Rogue's one-use trip already spent.
+  const previousOrder = f.last === 4 ? 1 : f.last
+  if (f.mode === 'war' && previousOrder === order && !right) taken += 6
   if (f.calling === 1 && t === 0) taken = Math.max(0, taken - 10)
   if (order === 0) dealt += a[5] * 4
   if (order === 1) dealt += a[2] * 4 + a[0] * 3
@@ -154,6 +159,7 @@ export function preview(f: Battle, order: number) {
   }
   if (f.condition > 0 && order !== 3) taken += 5
   const task = work(f, order)
+  if (!f.turn && f.relic === 21) taken = 0
   if (task.remaining) {
     dealt = Math.min(f.enemy - 1, Math.floor(dealt * 0.65))
     if (order !== 3) taken += task.drain
@@ -162,9 +168,15 @@ export function preview(f: Battle, order: number) {
   if (f.mode === 'siege' && task.gain) dealt = Math.min(f.enemy - Number(task.remaining > 0), dealt + 10)
   taken = Math.round(taken)
   dealt = Math.min(f.enemy, Math.round(dealt))
-  if (dealt >= f.enemy || (!f.turn && f.relic === 21)) taken = 0
-  const heal = (order === 0 && k === 1 ? 8 : 0) + (f.turn % 3 === 2 ? a[3] * 5 : 0)
-  return { task, taken, dealt, hp: Math.round(Math.min(100, Math.max(0, f.hp - taken + heal))) }
+  if (dealt >= f.enemy) taken = 0
+  const heal = (order === 0 && k === 1 ? 8 : 0) + (f.turn % 3 === 2 ? Math.round(a[3] * 5) : 0)
+  return {
+    task,
+    taken,
+    dealt,
+    heal: Math.min(heal, 100 - f.hp + taken),
+    hp: Math.round(Math.min(100, Math.max(0, f.hp - taken + heal))),
+  }
 }
 export function issue(s: g.Tribe, order: number) {
   const w = s.world,
@@ -172,18 +184,18 @@ export function issue(s: g.Tribe, order: number) {
   if (!f || ![0, 1, 2, 3].includes(order) || (order === 3 && !f.reserve)) return false
   const i = f.at,
     c = w.cities[i]
-  const { hp, taken, dealt, task } = preview(f, order)
+  const { hp, taken, dealt, task, heal } = preview(f, order)
   if (f.mission && task.gain) f.mission.progress[task.lane] += task.gain
   f.hp = hp
   f.enemy = Math.max(0, f.enemy - dealt)
   f.condition = Math.max(0, f.condition - 1)
   if ((i === 5 || i === 7) && taken > 0 && order !== intent(f) && order !== 3) f.condition = 2
-  f.log = intents[intent(f)] + ' · dealt ' + dealt + ' · took ' + taken
+  f.log = intents[intent(f)] + ' · dealt ' + dealt + ' · took ' + taken + (heal ? ' · healed ' + heal : '')
   if (task.gain && !task.remaining) f.log += ' · ' + grounds[i][3]
   const trip = f.calling === 2 && !f.tripped && order === 1
   if (trip) {
     f.tripped = true
-    f.log += ' · Stun for one turn'
+    f.log += ' · Rogue blocks the next attack'
   }
   f.turn++
   f.last = f.tripped && order === 1 && !trip ? 4 : order

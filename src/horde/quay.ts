@@ -88,6 +88,15 @@ function yard(s: g.Tribe) {
     (i + 1) +
     '" width="768" height="256" aria-label="Next quay stage"></canvas>' +
     pinButton(s, 'quay', i) +
+    (s.stock[3] < b.steel && s.crew[6] && s.crew[3]
+      ? small(
+          !s.river.protect
+            ? 'Runesmiths use Steel. Add a smith or pause Sigils in Stores.'
+            : s.pin?.kind === 'quay' && s.pin.index === i
+              ? 'Tracked · The runesmiths leave the building Steel for you.'
+              : 'Track this upgrade to set Steel aside before runesmiths use it.',
+        )
+      : '') +
     row(1, b.oak) +
     row(3, b.steel) +
     title(
@@ -215,7 +224,16 @@ function sail(s: g.Tribe) {
         's</span><b>Bring back</b><span>' +
         goods(q) +
         '</span></div>' +
-        (t ? '' : btn('embark', lock || 'Send the ' + r.vessel(s), false, !!lock)) +
+        (t
+          ? ''
+          : btn(
+              'embark',
+              lock === 'Short of cargo' && target >= 0
+                ? 'Need ' + (q.stock[target] - s.stock[target]) + ' more ' + g.supplies[target]
+                : lock || 'Send the ' + r.vessel(s),
+              false,
+              !!lock,
+            )) +
         btn('desk2', v.order ? 'Manage repeats' : 'Repeat voyage · Trade office') +
         (!t && lock && target < 0 && g.free(s) < q.crew
           ? title('Release from patrol', 'Choose who steps down. Check the cargo and send separately.') +

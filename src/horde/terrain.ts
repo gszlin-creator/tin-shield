@@ -66,6 +66,12 @@ export function draft(s: Tribe, i: number, m: Mode) {
   const home = routes(i).map((r) => r[2])
   const local = home.filter((k) => live.includes(k) && s.army[k] * slots[k] >= 2)
   const depth = live.slice().sort((a, b) => s.army[b] * slots[b] - s.army[a] * slots[a])
+  // With two thin local files, keep one approach and fill the other team
+  // from the main army. Never override an explicit selection.
+  const weight = (k: number) => s.army[k] * slots[k]
+  if (m === 'raid' && local.length === 2 && local.every((k) => weight(k) < 4) && weight(depth[0]) >= 4) {
+    local.sort((a, b) => weight(b) - weight(a)).pop()
+  }
   const picks = [...new Set([...(w.picks ?? []), ...local, ...depth])]
     .filter((k) => live.includes(k))
     .slice(0, 2)
@@ -103,7 +109,7 @@ export function work(f: Battle, order: number) {
     ? f.mode === 'raid'
       ? f.at === 0
         ? 9
-        : 14 + 2 * f.stage
+        : (f.at === 7 ? 11 : 14) + 2 * f.stage
       : f.mode === 'siege'
         ? 8
         : 10

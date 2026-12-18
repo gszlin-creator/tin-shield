@@ -79,3 +79,52 @@ test('An old save can finish a battle without retroactive tasks', () => {
   x.issue(s, 2)
   expect(s.world.cities[0].clears).toBe(1)
 })
+
+test('Local picks keep a full team when both local files are thin. Manual choices still win.', () => {
+  const s = home()
+  s.army[0] = s.army[1] = 2
+  const local = draft(s, 0, 'raid')
+  expect(local.used).toBe(12)
+  expect(local.speed).toContain(2)
+  s.world.picks = [1, 0]
+  expect(draft(s, 0, 'raid').used).toBe(5)
+})
+
+test('Carapace stops the enemy but leaves the hazard until the party secures a route', () => {
+  const s = home()
+  s.shrine[1] = 21
+  x.begin(s, 0, 'raid')
+  const f = s.world.fight!
+  expect(x.preview(f, 2).taken).toBe(9)
+  expect(x.preview(f, 1).taken).toBe(0)
+  x.issue(s, 2)
+  expect(f.hp).toBe(91)
+})
+
+test('A spent Rogue cannot bypass the penalty for repeatedly flanking into a charge', () => {
+  const s = home()
+  x.begin(s, 1, 'war')
+  const f = s.world.fight!
+  f.turn = 1
+  f.calling = 2
+  f.tripped = true
+  f.last = 0
+  const normal = x.preview(f, 1).taken
+  f.last = 4
+  expect(x.preview(f, 1).taken).toBe(normal + 6)
+})
+
+test('A partial shaman team reports the actual whole resolve restored', () => {
+  const s = home()
+  s.world.picks = [3, 0]
+  s.army[3] = 2
+  x.begin(s, 0, 'raid')
+  const f = s.world.fight!
+  f.turn = 2
+  f.hp = 70
+  const v = x.preview(f, 1)
+  expect(v.heal).toBe(3)
+  x.issue(s, 1)
+  expect(f.hp).toBe(70 - v.taken + v.heal)
+  expect(f.log).toContain('healed 3')
+})

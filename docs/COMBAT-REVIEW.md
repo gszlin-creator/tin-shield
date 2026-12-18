@@ -124,3 +124,22 @@ Run `node_modules/.bin/vite-node scripts/audit-terrain.ts` for a controlled comp
 Local picks deliberately gives a new player a competent starting point. The next playtest should check if it makes manual drafting too easy to ignore. Try keeping the same team through Highrook and Khazdrum, then bring one local specialist and keep the other place for a favourite fighter. Check the cost in turns and lost resolve. Early access to a site does not guarantee that every party can clear it.
 
 The campaign regression now gives each of eight main armies a common pool of six fighters per other type. It exercises both political routes and both verdicts with tactical orders. The separate audit still uses pure single-type forces. This distinguishes a viable campaign from the old requirement that every single troop type win every fight by following the same rule.
+
+## Combat and balance review · second pass
+
+The earlier audit above is a baseline. The repeatable comparison below covers the third encounter at each raid site. Numbers are remaining resolve out of 100. Zero is a loss. The first two parties each cost 12 slots. The rightmost columns average the 28 unordered two-type combinations without upgrades, grouped by whether a team can complete a task in one order. These averages include losses. Different troop costs can leave spare slots, and the pair sweep uses the previews to choose orders, so compare like columns.
+
+| Site | Shields + Raiders | Bugbears + Archers | Local picks | One-order route | Slower routes |
+|---|---:|---:|---:|---:|---:|
+| Kesh | 91 | 60 | 91 | 90 | 67 |
+| Highrook | 53 | 68 | 68 | 70 | 46 |
+| Khazdrum | 70 | 0 | 71 | 76 | 9 |
+| Stillwake | 27 | 18 | 55 | 70 | 22 |
+| Saltwick | 29 | 76 | 79 | 80 | 17 |
+| Ivara | 27 | 0 | 74 | 68 | 9 |
+
+The two-type sweep repeats with an upgraded settlement, for 336 trials altogether. All 168 upgraded pairs cleared with this policy. In Ivara the one-order parties still averaged 78 resolve and the rest 31. That difference matters on repeat contracts where 60 earns the extra cargo. The slower groups can recover through preparation. In a first tuning attempt all 15 slower pairs without upgrades lost in Ivara. Replacing a charge with a fortified opening in the sequence helped bring that down to two.
+
+The single-type stress test produced 118/144 raid, 45/48 warband and 36/48 siege victories by matching intent alone. Always pushing yielded 44/144, 28/48 and 0/48. Spending reserves whenever hurt still wastes turns against unfinished objectives. Shields won all 30 in the reserve-policy sample with 57.1 average resolve. Their reliability is a balance risk to watch alongside Local picks removing much of the drafting challenge. These results describe the test policies and seeded armies. They cannot predict a player's win rate.
+
+Run the three scripts with node_modules/.bin/vite-node using scripts/audit-terrain.ts, scripts/audit-raid-pairs.ts and scripts/audit-combat.ts. See [the review log](REVIEW-LOOPS.md) for the mobile journeys.
