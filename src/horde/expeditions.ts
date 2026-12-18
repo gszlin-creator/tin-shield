@@ -1,108 +1,211 @@
 import * as g from './tribe'
-import {filesFor,activeCalling as fighter,locked,episodes,tales,places,learned,type Mode,type Battle} from './frontier'
+import {
+  filesFor,
+  activeCalling as fighter,
+  locked,
+  episodes,
+  tales,
+  places,
+  learned,
+  type Mode,
+  type Battle,
+} from './frontier'
 
-export function mode(i:number):Mode{return i===1||i===2?'war':'raid'}
-export function requirement(i:number,stage:number,m:Mode){
- return m==='siege'?151+[20,0,0,0,40,80,120,160][i]:i===0?[18,100,310][stage]:[6,12,50,65,85,100,120,150][i]+stage*[3,5,15,5,5,5,10,10][i]
+export const jobs = [
+  ['Break the barricade', 'A fortified opening. Earn 15 salvage.'],
+  ['The long watch', 'A longer fight. Earn 12 Stew.'],
+  ['Bring the crew home', 'A charge at the start. Earn 5 Tonic.'],
+  ['Payday ambush', 'A volley first. Earn 120 gold.'],
+]
+export function contract(s: g.Tribe, i: number) {
+  const c = s.world.cities[i]
+  return c.clears < 3 ? -1 : (c.raids + i - 3) % jobs.length
 }
-export function blocked(s:g.Tribe,i:number,m:Mode){
- const c=s.world.cities[i]
- if(!c||s.world.fight||locked(s,i))return 'Return to the campaign'
- if(m==='siege'){
- if(c.pact||c.clears<3||i===1||i===2)return 'Finish the local story first'
- if(s.pop<151)return 'Raise a horde of 151'
- if(s.stock[2]<45)return 'Pack 45 Food'
- }else if(m!==mode(i)||((i===1||i===2)&&c.clears===3))return 'Already allied'
- const stage=Math.min(c.clears,2)
- if(i===0&&s.front<[7,13,19][stage])return 'Patrol through floor '+[7,13,19][stage]
- const need=requirement(i,stage,m)
- return g.strength(s)<need?'Assign '+(need-g.strength(s))+' more marching slots':''
+export function mode(i: number): Mode {
+  return i === 1 || i === 2 ? 'war' : 'raid'
 }
-export function begin(s:g.Tribe,i:number,m:Mode){
- if(blocked(s,i,m))return false
- const w=s.world,stage=Math.min(2,w.cities[i].clears)
- const need=requirement(i,stage,m)
- const ratio=Math.min(1.6,g.strength(s)/need)
- const power=g.power(s)/g.strength(s)
- const force=Math.round(9+Number(g.active(s)===2)*2+Number(g.active(s)===3)*3+ratio*5+Math.min(10,power*1.6))
- const guard=Math.min(7,Number(g.active(s)===1)*2+Math.round(g.guard(s)/g.strength(s)*4))
- const max=m==='siege'?175+i*3+(w.fate===1&&i>=3&&i<=5?25:0):i===2?105+stage*22:78+stage*14
- if(m==='siege')s.stock[2]-=45
- w.fight={at:i,mode:m,stage,turn:0,hp:100,enemy:max,max,reserve:m==='siege'?2:0,last:-1,log:'',force,guard,
- condition:0,relic:s.shrine[1],tripped:false,calling:fighter(s),lead:filesFor(s)[w.lead]?w.lead:filesFor(s).indexOf(true),escort:learned(s,w.escort)?w.escort:-1,count:m==='raid'?Math.min(12,g.field(s)):g.field(s),team:s.army.map(n=>Number(n>0))}
- w.report=''
- return true
+export function requirement(i: number, stage: number, m: Mode) {
+  return m === 'siege'
+    ? 151 + [20, 0, 0, 0, 40, 80, 120, 160][i]
+    : i === 0
+      ? [18, 100, 310][stage]
+      : [6, 12, 50, 65, 85, 100, 120, 150][i] + stage * [3, 5, 15, 5, 5, 5, 10, 10][i]
 }
-export const intents=['Charge','Volley','Fortify']
-export function intent(f:Battle,offset=0){
- const pattern=[[0,2,1,0,1],[1,0,0,2,1],[2,0,1,0,0],[1,1,2,0,1],[2,0,2,1,0],[0,2,2,0,1],[1,0,1,2,0],[2,1,0,1,0]]
- return pattern[f.at][(f.turn+f.stage+offset)%5]
+export function blocked(s: g.Tribe, i: number, m: Mode) {
+  const c = s.world.cities[i]
+  if (!c || s.world.fight || locked(s, i)) return 'Return to the campaign'
+  if (m === 'siege') {
+    if (c.pact || c.clears < 3 || i === 1 || i === 2) return 'Finish the local story first'
+    if (s.pop < 151) return 'Raise a horde of 151'
+    if (s.stock[2] < 45) return 'Pack 45 Food'
+  } else if (m !== mode(i) || ((i === 1 || i === 2) && c.clears === 3)) return 'Already allied'
+  const stage = Math.min(c.clears, 2)
+  if (i === 0 && s.front < [7, 13, 19][stage]) return 'Patrol through floor ' + [7, 13, 19][stage]
+  const need = requirement(i, stage, m)
+  return g.strength(s) < need ? 'Assign ' + (need - g.strength(s)) + ' more marching slots' : ''
 }
-export function preview(f:Battle,order:number){
- const t=intent(f),k=f.escort,a=f.team
- const right=t===order
- const hit=[39,26,12][t]+(f.mode==='siege'?6:f.at===2?4*f.stage:0)
- let taken=Math.max(0,hit-f.guard-(right?22:order===0?11:0)-(k===2?6:0)-(k===0&&t===1?10:0)-(order===0?a[1]*4+a[4]*2:0))
- let dealt=f.force+[0,3,8][order]+(right?10:0)
- if(f.mode==='war'&&f.last===order&&order!==intent(f))taken+=6
- if(f.calling===1&&t===0)taken=Math.max(0,taken-10)
- if(order===0)dealt+=a[5]*4
- if(order===1)dealt+=a[2]*4+a[0]*3
- if(order===2)dealt+=a[6]*5+a[7]*3
- if(f.calling===0&&f.turn%2===1)dealt+=9
- if(f.lead===0&&order===2)dealt+=5
- if(f.lead===1&&order===0)taken=Math.max(0,taken-5)
- if(f.lead===2&&order===1)dealt+=5
- if(f.lead===3&&t===2)dealt+=6
- if(t===2&&order!==2)dealt=Math.floor(dealt/2)
- if(k===3&&!f.turn)dealt+=20
- if(k===4&&t===2)dealt+=18
- if(k===5&&order===2)dealt+=10
- if(f.calling===2&&f.tripped&&f.last===1)taken=0
- if(order===3){taken=0;dealt=f.force+15+Math.floor((100-f.hp)/4)}
- if(f.condition>0&&order!==3)taken+=5
- if(dealt>=f.enemy||(!f.turn&&f.relic===21))taken=0
- const heal=(order===0&&k===1?8:0)+(f.turn%3===2?a[3]*5:0)
- return {taken,dealt,hp:Math.min(100,Math.max(0,f.hp-taken+heal))}
+export function begin(s: g.Tribe, i: number, m: Mode) {
+  if (blocked(s, i, m)) return false
+  const w = s.world,
+    stage = Math.min(2, w.cities[i].clears)
+  const need = requirement(i, stage, m)
+  const ratio = Math.min(1.6, g.strength(s) / need)
+  const power = g.power(s) / g.strength(s)
+  const force = Math.round(
+    9 + Number(g.active(s) === 2) * 2 + Number(g.active(s) === 3) * 3 + ratio * 5 + Math.min(10, power * 1.6),
+  )
+  const guard = Math.min(7, Number(g.active(s) === 1) * 2 + Math.round((g.guard(s) / g.strength(s)) * 4))
+  const max =
+    m === 'siege'
+      ? 175 + i * 3 + (w.fate === 1 && i >= 3 && i <= 5 ? 25 : 0)
+      : i === 2
+        ? 105 + stage * 22
+        : 78 + stage * 14 + (contract(s, i) === 1 ? 50 : 0)
+  if (m === 'siege') s.stock[2] -= 45
+  w.fight = {
+    at: i,
+    mode: m,
+    stage,
+    turn: 0,
+    hp: 100,
+    enemy: max,
+    max,
+    reserve: m === 'siege' ? 2 : 0,
+    last: -1,
+    log: '',
+    force,
+    guard,
+    contract: m === 'siege' ? -1 : contract(s, i),
+    condition: 0,
+    relic: s.shrine[1],
+    tripped: false,
+    calling: fighter(s),
+    lead: filesFor(s)[w.lead] ? w.lead : filesFor(s).indexOf(true),
+    escort: learned(s, w.escort) ? w.escort : -1,
+    count: m === 'raid' ? Math.min(12, g.field(s)) : g.field(s),
+    team: s.army.map((n) => Number(n > 0)),
+  }
+  w.report = ''
+  return true
 }
-export function issue(s:g.Tribe,order:number){
- const w=s.world,f=w.fight
- if(!f||![0,1,2,3].includes(order)||(order===3&&!f.reserve))return false
- const i=f.at,c=w.cities[i]
- const {hp,taken,dealt}=preview(f,order)
- f.hp=hp;f.enemy=Math.max(0,f.enemy-dealt)
- f.condition=Math.max(0,f.condition-1)
- if((i===5||i===7)&&taken>0&&order!==intent(f)&&order!==3)f.condition=2
- f.log=intents[intent(f)]+' · dealt '+dealt+' · took '+taken
- const trip=f.calling===2&&!f.tripped&&order===1
- if(trip){f.tripped=true;f.log+=' · Stun for one turn'}
- f.turn++;f.last=f.tripped&&order===1&&!trip?4:order
- if(order===3)f.reserve--
- if(f.hp&&f.enemy)return true
- w.fight=null;w.reportAt=i
- if(!hp){w.report='Driven back. Watch for the charge and save your push for fortifications. Local progress is safe.';return true}
- if(f.mode==='siege'){
- c.pact=2
- w.report='The gates opened. Our banner went up. The doors of the schools stayed shut.'
- }else{
- const first=c.clears<3
- if(first){c.clears++;if(!i)g.clearRaid(s,f.stage)}
- c.raids++
- if(i===1&&c.clears===3)c.pact=3
- const gold=first?50+i*20:30
- const scrap=first?10:5
- s.gold+=gold;s.salvage+=scrap
- w.report=(first?tales[i][f.stage]:'Patrol complete. The locals left us supper.')+' +'+gold+' gold · +'+scrap+' salvage.'
- }
- return true
+export const intents = ['Charge', 'Volley', 'Fortify']
+export function intent(f: Battle, offset = 0) {
+  if (f.contract >= 0 && f.turn + offset === 0) return [2, 1, 0, 1][f.contract]
+  const pattern = [
+    [0, 2, 1, 0, 1],
+    [1, 0, 0, 2, 1],
+    [2, 0, 1, 0, 0],
+    [1, 1, 2, 0, 1],
+    [2, 0, 2, 1, 0],
+    [0, 2, 2, 0, 1],
+    [1, 0, 1, 2, 0],
+    [2, 1, 0, 1, 0],
+  ]
+  return pattern[f.at][(f.turn + f.stage + offset) % 5]
 }
-export function opponent(f:Battle){
- if(f.mode==='siege')return places[f.at].host
- if(!f.at)return [2,14,15][f.stage]
- if(f.at===1)return [0,1,0][f.stage]
- if(f.at===2)return f.stage?3:2
- return places[f.at].host+1
+export function preview(f: Battle, order: number) {
+  const t = intent(f),
+    k = f.escort,
+    a = f.team
+  const right = t === order
+  const hit = [39, 26, 12][t] + (f.mode === 'siege' ? 6 : f.at === 2 ? 4 * f.stage : 0)
+  let taken = Math.max(
+    0,
+    hit -
+      f.guard -
+      (right ? 22 : order === 0 ? 11 : 0) -
+      (k === 2 ? 6 : 0) -
+      (k === 0 && t === 1 ? 10 : 0) -
+      (order === 0 ? a[1] * 4 + a[4] * 2 : 0),
+  )
+  let dealt = f.force + [0, 3, 8][order] + (right ? 10 : 0)
+  if (f.mode === 'war' && f.last === order && order !== intent(f)) taken += 6
+  if (f.calling === 1 && t === 0) taken = Math.max(0, taken - 10)
+  if (order === 0) dealt += a[5] * 4
+  if (order === 1) dealt += a[2] * 4 + a[0] * 3
+  if (order === 2) dealt += a[6] * 5 + a[7] * 3
+  if (f.calling === 0 && f.turn % 2 === 1) dealt += 9
+  if (f.lead === 0 && order === 2) dealt += 5
+  if (f.lead === 1 && order === 0) taken = Math.max(0, taken - 5)
+  if (f.lead === 2 && order === 1) dealt += 5
+  if (f.lead === 3 && t === 2) dealt += 6
+  if (t === 2 && order !== 2) dealt = Math.floor(dealt / 2)
+  if (k === 3 && !f.turn) dealt += 20
+  if (k === 4 && t === 2) dealt += 18
+  if (k === 5 && order === 2) dealt += 10
+  if (f.calling === 2 && f.tripped && f.last === 1) taken = 0
+  if (order === 3) {
+    taken = 0
+    dealt = f.force + 15 + Math.floor((100 - f.hp) / 4)
+  }
+  if (f.condition > 0 && order !== 3) taken += 5
+  if (dealt >= f.enemy || (!f.turn && f.relic === 21)) taken = 0
+  const heal = (order === 0 && k === 1 ? 8 : 0) + (f.turn % 3 === 2 ? a[3] * 5 : 0)
+  return { taken, dealt, hp: Math.min(100, Math.max(0, f.hp - taken + heal)) }
 }
-export function target(f:Battle){
- return f.mode==='siege'?places[f.at].name+' · City guard':episodes[f.at][f.stage]
+export function issue(s: g.Tribe, order: number) {
+  const w = s.world,
+    f = w.fight
+  if (!f || ![0, 1, 2, 3].includes(order) || (order === 3 && !f.reserve)) return false
+  const i = f.at,
+    c = w.cities[i]
+  const { hp, taken, dealt } = preview(f, order)
+  f.hp = hp
+  f.enemy = Math.max(0, f.enemy - dealt)
+  f.condition = Math.max(0, f.condition - 1)
+  if ((i === 5 || i === 7) && taken > 0 && order !== intent(f) && order !== 3) f.condition = 2
+  f.log = intents[intent(f)] + ' · dealt ' + dealt + ' · took ' + taken
+  const trip = f.calling === 2 && !f.tripped && order === 1
+  if (trip) {
+    f.tripped = true
+    f.log += ' · Stun for one turn'
+  }
+  f.turn++
+  f.last = f.tripped && order === 1 && !trip ? 4 : order
+  if (order === 3) f.reserve--
+  if (f.hp && f.enemy) return true
+  w.fight = null
+  w.reportAt = i
+  if (!hp) {
+    w.report =
+      'Driven back. Watch for the charge and save your push for fortifications. Local progress is safe.'
+    return true
+  }
+  if (f.mode === 'siege') {
+    c.pact = 2
+    w.report = 'The gates opened. Our banner went up. The doors of the schools stayed shut.'
+  } else {
+    const first = c.clears < 3
+    if (first) {
+      c.clears++
+      if (!i) g.clearRaid(s, f.stage)
+    }
+    c.raids++
+    if (i === 1 && c.clears === 3) c.pact = 3
+    const gold = first ? 50 + i * 20 : f.contract === 3 ? 120 : 0
+    if (f.contract === 1) s.stock[4] += 12
+    if (f.contract === 2) s.stock[5] += 5
+    const scrap = first ? 10 : f.contract === 0 ? 15 : 0
+    s.gold += gold
+    s.salvage += scrap
+    w.report = first
+      ? tales[i][f.stage] + ' +' + gold + ' gold · +' + scrap + ' salvage.'
+      : jobs[f.contract].join(' · ') + ' Paid in full.'
+  }
+  return true
+}
+export function opponent(f: Battle) {
+  if (f.contract >= 0) return [14, 0, 2, 5, 7, 9, 11, 13][f.at]
+  if (f.mode === 'siege') return places[f.at].host
+  if (!f.at) return [2, 14, 15][f.stage]
+  if (f.at === 1) return [0, 1, 0][f.stage]
+  if (f.at === 2) return f.stage ? 3 : 2
+  return places[f.at].host + 1
+}
+export function target(f: Battle) {
+  return f.contract >= 0
+    ? jobs[f.contract][0]
+    : f.mode === 'siege'
+      ? places[f.at].name + ' · City guard'
+      : episodes[f.at][f.stage]
 }

@@ -4,6 +4,17 @@
 
 A single-player idle horde simulator in Kesh. You arrive in Kesh just as the town crier announces a newly discovered dungeon beneath the city. A stolen tarp under the Copper Kettle becomes the start of your warren. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
 
+## Play Brackenreach
+
+Open **Adventure → World map**. Tap a destination to read its route or enter the settlement. **Explore** starts field encounters. **Relations** handles stories, trade, invasion and governance. Three mountain schools teach both traditions through different histories. **Ask Pip** replays help beside the relevant controls.
+
+1. In Kesh, rescue Pip and take the bounty dispute to Relations. Open **Tribe → Warband → Hearth callings** after floor 3. The Rogue, Cinder Caller and Bell Keeper become available on floors 3, 5 and 7. Keep a fighter assigned.
+2. Patrol to floors 7, 13 and 19 for the three Kesh raids. Win at the frontier to open the next floor, or revisit the story on an established save. A field battle waits for orders while the warren works.
+3. After the Old Gate, take 21 residents to the plains. Bring enough marching slots to each challenge. Unite the ferry tribes and challenge Gormund to open Highrook, Khazdrum and Stillwake.
+4. Follow the river to the Outer Light, then visit Saltwick. Recover the captain’s ship and take passage to Ivara on Veyra.
+
+[Campaign rules](docs/HORDE.md) · [Expansion Ideas](docs/EXPANSION-IDEAS.md) · [60 refinements](docs/EXPANSION-LOOPS.md) · [Combat review](docs/COMBAT-REVIEW.md)
+
 Open **Tribe → Warband → Tribe’s reach** or use the shortcut on the Council Desk. Tap Warren, Kesh or World for three fixed views. Blue shows the warren, the dotted trail counts dungeon floors and gold circles mark ports you have reached.
 
 **Council → Desk** gathers requests, receipts, supply gaps and field orders. Hear the first complaint at six residents in **Society**. After the Old Gate, **Trade** lets you repeat a route, meet Kesh buyers and fit out the boat. You can also reach the Desk from Den.

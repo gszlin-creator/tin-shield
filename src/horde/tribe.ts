@@ -1,4 +1,4 @@
-import {emptyWorld,tribute,activeCalling} from './frontier'
+import { emptyWorld, tribute, activeCalling } from './frontier'
 import * as fx from './effects'
 const notebook = (enabled = true) => ({ enabled, read: [] as string[] })
 import * as civic from './civic'
@@ -580,11 +580,11 @@ function victory(s: Tribe) {
   reset(s)
 }
 
-export function clearRaid(s:Tribe,stage:number){
- const n=[7,13,19][stage]
- if(s.front!==n||has(s,n))return
- travel(s,n)
- victory(s)
+export function clearRaid(s: Tribe, stage: number) {
+  const n = [7, 13, 19][stage]
+  if (s.front !== n || has(s, n)) return
+  travel(s, n)
+  victory(s)
 }
 export const healing = (s: Tribe) =>
   Math.min(maxHP(s) - s.hp, Math.ceil(maxHP(s) * (0.3 + 0.2 * s.studies[4])))
@@ -596,7 +596,8 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
       fx.attack(s.effects.band) *
         fx.exposed(s.effects.foe) *
         (power(s) *
-          (activeCalling(s)===0&&heavy(s)?1.12:1)* (s.captain >= 3 && heavy(s) ? 1.1 : 1) *
+          (activeCalling(s) === 0 && heavy(s) ? 1.12 : 1) *
+          (s.captain >= 3 && heavy(s) ? 1.1 : 1) *
           (order === 1 ? (manual ? 3 : 2) : 1) *
           (active(s) === 3 && heavy(s) ? 2 : 1) +
           (heavy(s) ? boon(s, 'skill damage') : 0)) *
@@ -606,7 +607,7 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
   const tonic = !caught && heavy(s) && s.stock[5] > 0 && !(manual && order === 0)
   let multiplier = (s.charter === 1 ? 0.85 : 1) * (1 - 0.05 * equipped(s, 1))
   if (heavy(s)) {
-    if(activeCalling(s)===1)multiplier*=.8
+    if (activeCalling(s) === 1) multiplier *= 0.8
     if (s.zone >= 5 && s.zone < 8 && active(s) === 1) multiplier *= 0.75
     if (s.zone >= 8 && s.zone < 14 && !synergy(s)) multiplier *= 1.4
     if (s.zone >= 14 && !tonic && order !== 0) multiplier *= s.contract === 2 ? 3 : 1.5
@@ -640,7 +641,10 @@ function advance(s: Tribe, made?: number[]) {
   const host = heroes.people[s.heroes.posts[1]]
   heroes.shift(s, !!host && !!s.crew[host.job])
   s.damage = s.taken = 0
-  if(s.world.fight){s.last="Patrol paused · expedition in progress";return}
+  if (s.world.fight) {
+    s.last = 'Patrol paused · expedition in progress'
+    return
+  }
   if (s.rest || !s.patrol) {
     if (s.rest) s.rest = Math.max(s.rest - 1, s.drills.wait && wounded(s) ? 1 : 0)
     heal(s, Math.ceil(maxHP(s) / 4))

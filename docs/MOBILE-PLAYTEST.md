@@ -1,5 +1,11 @@
 # Kesh mobile playtest
 
+## Brackenreach
+
+An accelerated fresh 390 × 844 touch run on the second checkpoint reached Poison Gardens at 11m06s with 188 residents. It cleared floor 20 at 17m06s with 488 residents. The Outer Light was visited by 21m36s with 600 residents. The script used Reeds, automatic jobs, the command tent, the four heroes, investment in the Den, crafting and all six river stops. It finished with three crafted relics, no defeats, 642 taps, 117 shipyard taps and no browser errors. The previous comparable route took 23m45s and lost once. These are single scripted runs. Different decisions and timing prevent attributing that difference to the build.
+
+The city branches use separate stocked saves at 320, 390 and 1280 widths. The tests walk the three plains conflicts and Gormund’s three encounters through real buttons, reload at the final phase and verify Highrook. The smallest phone chooses invasion, spends a reserve and restores the school. The other widths sign a trade pact and cross-train. Only the 390 run chooses execution. These saves do not claim the new cities were played end to end manually. See [the campaign sweep](../src/horde/expeditions.test.ts) for all cities, all six school unlocks, save round trips and negative tests.
+
 ## Navigation, discoveries and combat effects
 
 A fresh save using the new controls in 390 × 844 touch Chromium cleared floor 20 at 20m15s and reached the Outer Light at 23m45s on an accelerated game clock. The run used 660 taps, finished with 600 residents, one defeat and visits to all six ports. No browser errors were logged. The campaign ran before the final map and Council illustration adjustments. Treat this as a check that the route works. A scripted player spends resources much faster than someone reading the story.

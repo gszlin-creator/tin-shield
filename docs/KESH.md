@@ -1,5 +1,9 @@
 # Kesh and the people under it
 
+## Playable now
+
+Brackenreach is the central continent. The Crownspine rises across the plains. The first atlas release includes the three plains contests, the Cragkin court, the three mountain cities, Saltwick and Ivara. Pip’s bounty and crew signatures, Captain Otterby’s favour and Gormund’s verdict are playable. The detailed dialogue and situations below remain a writing notebook. The [campaign rules](HORDE.md) describe what has mechanical consequences today.
+
 ## Setting
 
 Kesh sits on the central continent where the human roads meet the open plains. Humans run most of the city. Travellers of many peoples pass through its gates. A room at the Copper Kettle can give us a first acquaintance with a distant homeland long before we have any business sending a boat there.
@@ -12,7 +16,7 @@ Goblins already have a civilisation. Their neighbours' slow and uneven recogniti
 
 ## A proposed first chapter · The second copy
 
-These are writing pitches. The current game has the rat, petitions, trade and answering light. It does not yet award legal rights or resolve a bounty dispute.
+These are writing pitches. The playable bounty and boat ledger are shorter versions of these scenes. A treaty applies to one city and does not settle the legal status of all goblins.
 
 **One hungry traveller.** The Chief followed a grain cart because it was the first time they had seen food travelling without anyone chasing it. At the Kettle a notice offers good money for the dungeon rats. The first line is legible from the pavement. The list of other eligible monsters is in much smaller print.
 

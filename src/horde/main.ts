@@ -128,10 +128,20 @@ function meter(label: string, v: number, max: number, foe = false) {
   return `<div class="vital ${foe ? 'vital-foe' : ''} ${v <= max * 0.25 ? 'critical' : ''}"><div class="vitalLabel"><b>${label}</b><span>${v}<em>/${max}</em></span></div><div class="vitalTrack" role="meter" aria-label="${label} health" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${(v * 100) / max}%"></i></div>${fx.tag(foe ? s.effects.foe : s.effects.band)}</div>`
 }
 function stageTop() {
- if(abroad()){
- const f=s.world.fight
- return f?'<div class="battleHealth">'+meter('Resolve',f.hp,100)+'<b class="hpMark">VS</b>'+meter('Opposition',f.enemy,f.max,true)+'</div>':'<div class="denTitle"><b>'+(page===4?'World map':frontier.places[locationId].name)+'</b>'+small(page===4?'Brackenreach and Veyra':frontier.places[locationId].folk)+'</div>'
- }
+  if (abroad()) {
+    const f = s.world.fight
+    return f
+      ? '<div class="battleHealth">' +
+          meter('Resolve', f.hp, 100) +
+          '<b class="hpMark">VS</b>' +
+          meter('Opposition', f.enemy, f.max, true) +
+          '</div>'
+      : '<div class="denTitle"><b>' +
+          (page === 4 ? 'World map' : frontier.places[locationId].name) +
+          '</b>' +
+          small(page === 4 ? 'Brackenreach and Veyra' : frontier.places[locationId].folk) +
+          '</div>'
+  }
   const r = g.routes[s.zone]
   if (!tab && s.patrol && !s.rest)
     return (
@@ -168,7 +178,16 @@ function stageTop() {
   )
 }
 function status() {
- if(abroad())return s.world.fight?small(s.world.fight.mode==='war'?'Warband · fight for the hearth':s.world.fight.mode==='siege'?'Horde invasion · commit reserves':'Raiding party · up to twelve fighters'):'' 
+  if (abroad())
+    return s.world.fight
+      ? small(
+          s.world.fight.mode === 'war'
+            ? 'Warband · fight for the hearth'
+            : s.world.fight.mode === 'siege'
+              ? 'Horde invasion · commit reserves'
+              : 'Raiding party · up to twelve fighters',
+        )
+      : ''
   if (tab === 2 && page === 6)
     return title(
       'Chief’s Desk',
@@ -259,7 +278,7 @@ function ordersPanel() {
     ? 'Finishing blow · no retaliation'
     : first.down
       ? 'Lethal hit incoming'
-      : 'Next · Deal ' + first.dealt + ' · Take ' + first.taken
+      : (index ? 'Ordinary hit · Deal ' : 'Impact · Deal ') + first.dealt + ' · Take ' + first.taken
   let choice = ''
   if (show) {
     const outcome = (k: number) => {
@@ -280,7 +299,7 @@ function ordersPanel() {
       small(
         s.order >= 0
           ? (s.order ? 'Counter' : 'Brace') + ' set · Tap again for auto'
-          : 'Choose now or auto-' +
+          : 'Queue now · otherwise auto-' +
               g.orders[turns[index].order].toLowerCase() +
               ' · ' +
               (turns[index].won ? 'Finish' : 'Take ' + turns[index].taken),
@@ -325,20 +344,27 @@ function clock() {
         1,
       ) + 's'
 }
-let locationId=0,cityPage=0, pact=-1
-function abroad(){return !tab && !unfolded && (page===4||page===5||!!s.world.fight)}
-function onSite(){return s.world.fight?.at??(page===5?locationId:0)}
+let locationId = 0,
+  cityPage = 0,
+  pact = -1
+function abroad() {
+  return !tab && !unfolded && (page === 4 || page === 5 || !!s.world.fight)
+}
+function onSite() {
+  return s.world.fight?.at ?? (page === 5 ? locationId : 0)
+}
 let mapScale = 0
 let bandSheet = false
 let asked = -1
 function adventure() {
- if(s.world.fight)return atlas.clash(s)
- if(page===4)return atlas.chart(s)
- if(page===5)return atlas.city(s,locationId,cityPage,pact)
+  if (s.world.fight) return atlas.clash(s)
+  if (page === 4) return atlas.chart(s)
+  if (page === 5) return atlas.city(s, locationId, cityPage, pact)
   if (map && page === 3) return contractBoard()
   if (map)
     return (
-      action('worldMap','World map · Brackenreach','Raid, negotiate or invade') + title('Kesh · Dungeon patrol', 'Choose a floor beneath the city to patrol.') +
+      action('worldMap', 'World map · Brackenreach', 'Raid, negotiate or invade') +
+      title('Kesh · Dungeon patrol', 'Choose a floor beneath the city to patrol.') +
       btn('map', '← Back to patrol') +
       quayLink(s) +
       commandLink(s) +
@@ -405,7 +431,10 @@ function adventure() {
     `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div>${btn('map', 'Floors')}</div>
  <div class="rail"><i style="width:${100 * Math.min(s.wins[s.zone] / g.goals[s.zone], 1)}%"></i></div>
  <div class="facts"><span>${g.has(s, s.zone) ? '✓ Cleared' : s.wins[s.zone] + ' / ' + g.goals[s.zone] + ' wins'}</span><span>${g.power(s)} power · ${g.guard(s)} guard</span></div>` +
-    group([btn('worldMap','World map'),btn('visit0',s.front&&!s.world.petition?'Pip’s bounty':'Kesh · Raids')])+
+    group([
+      btn('worldMap', 'World map'),
+      btn('visit0', s.front && !s.world.petition ? 'Pip’s bounty' : 'Kesh · Raids'),
+    ]) +
     tracker(s) +
     drills.report(s) +
     (s.contract >= 0
@@ -626,8 +655,8 @@ function steps() {
   )
 }
 function tribe() {
-  if(page===9)return atlas.classes(s)
-  if(page===8)return atlas.companions(s)
+  if (page === 9) return atlas.classes(s)
+  if (page === 8) return atlas.companions(s)
   if (page === 7) return reach(s, mapScale)
   if (page === 6) return drills.board(s, drill, overwrite)
   if (page === 5) return fireside(s, hero, tale, pendingChoice)
@@ -655,7 +684,19 @@ function tribe() {
     )
   return (
     sub +
-    (!page ? census(s) + (s.front>=3?action('page9','Hearth callings',frontier.callings[s.world.calling]?.[0]??'Teach a marching fighter'): '')+ atlas.muster(s) + (bandSheet ? stats(s, false) : '') + heroLink(s) : '') +
+    (!page
+      ? census(s) +
+        (s.front >= 3
+          ? action(
+              'page9',
+              'Hearth callings',
+              frontier.callings[s.world.calling]?.[0] ?? 'Teach a marching fighter',
+            )
+          : '') +
+        atlas.muster(s) +
+        (bandSheet ? stats(s, false) : '') +
+        heroLink(s)
+      : '') +
     (!page && s.rooms[5]
       ? action(
           'drills',
@@ -1110,7 +1151,7 @@ function render(attack = false) {
   const destination = unfolded
     ? 'The Warren'
     : [
-        abroad()?'The Atlas':'The Road',
+        abroad() ? 'The Atlas' : 'The Road',
         heroes.colours[s.heroes.banner] ?? 'The Tribe',
         page === 6 ? 'Council' : page === 5 ? 'River quay' : 'The Den',
         'The Hoard',
@@ -1131,7 +1172,8 @@ function render(attack = false) {
     app.dataset.leaves = String(notes.length)
     if (grew) el('.scribe').classList.add('inscribed')
   }
-  app.classList.toggle('mapOpen',abroad()&&page===4&&!s.world.fight)
+  app.classList.toggle('fieldOpen', abroad() && !!s.world.fight)
+  app.classList.toggle('mapOpen', abroad() && page === 4 && !s.world.fight)
   app.dataset.rank = String(g.rank(s))
   const panel = tab === 2 && page === 6 ? 4 : tab
   app.dataset.tab = String(panel)
@@ -1143,9 +1185,15 @@ function render(attack = false) {
   el('.margin').innerHTML = '<b>' + notes[0].name + '</b><q>' + notes[0].story + '</q>'
   refresh(el('.report'), status())
 
-  const paintedJob=abroad()?-10-onSite():job
+  const paintedJob = abroad() ? -10 - onSite() : job
   const art = [
-    paintedJob,s.world.calling,s.world.fight?.turn,s.world.fight?.mode,s.world.fight?.stage,s.world.escort,
+    paintedJob,
+    s.world.fate,
+    s.world.calling,
+    s.world.fight?.turn,
+    s.world.fight?.mode,
+    s.world.fight?.stage,
+    s.world.escort,
     unfolded,
     panel,
     job,
@@ -1180,6 +1228,7 @@ function render(attack = false) {
     if (!unfolded) animate(el('.window'), s, panel, paintedJob, attack)
   }
   const menu =
+    (s.world.fight && tab ? btn('tab0', 'Resume · ' + expeditions.target(s.world.fight)) : '') +
     (!abroad() && trail.length ? btn('returnHere', '← Back to ' + trail[trail.length - 1].label) : '') +
     (unfolded
       ? tracker(s) + tapestry()
@@ -1211,7 +1260,7 @@ function chime() {
   tone.stop(audio.currentTime + 0.12)
 }
 function go(t: number, p = 0) {
-  pact=-1
+  pact = -1
   asked = -1
   builtHere.clear()
   tab = t
@@ -1228,12 +1277,21 @@ function dockTab() {
 }
 function viewName() {
   if (unfolded) return 'Warren plan'
-  if(abroad())return page===4?'World map':frontier.places[onSite()].name
-  if (tab === 0) return map ? 'Map' : 'Adventure'
+  if (abroad()) return page === 4 ? 'World map' : frontier.places[onSite()].name
+  if (tab === 0) return map ? 'Floors' : 'Adventure'
   if (tab === 1)
-    return ['Warband', 'Workers', 'Formation', 'Intake', 'Captain', 'Heroes', 'Drill yard', 'Tribe’s reach','Escort','Callings'][
-      page
-    ]
+    return [
+      'Warband',
+      'Workers',
+      'Formation',
+      'Intake',
+      'Captain',
+      'Heroes',
+      'Drill yard',
+      'Tribe’s reach',
+      'Escort',
+      'Callings',
+    ][page]
   if (tab === 2)
     return page === 6
       ? ['Desk', 'Society', 'Orders', 'Buyers', 'Fittings'][deskPage]
@@ -1253,7 +1311,8 @@ function bookmark() {
     unfolded,
     map,
     job,
-    locationId,cityPage,
+    locationId,
+    cityPage,
     deskPage,
     riverPage,
     hero,
@@ -1278,8 +1337,9 @@ function bookmark() {
         unfolded,
         map,
         job,
-        locationId,cityPage,
-    deskPage,
+        locationId,
+        cityPage,
+        deskPage,
         riverPage,
         hero,
         tale,
@@ -1339,6 +1399,7 @@ app.addEventListener('click', (e) => {
     !direct &&
     [
       'companions',
+      'teach',
       'reach',
       'explain',
       'goldLibrary',
@@ -1377,50 +1438,72 @@ app.addEventListener('click', (e) => {
       : null
   const previousDock = dockTab()
   switch (command) {
-    case 'vanguard':if(frontier.filesFor(s)[n])s.world.lead=n;break
-    case 'calling':
-      if(!s.world.fight&&s.front>=frontier.opens[n])s.world.calling=s.world.calling===n?-1:n
+    case 'vanguard':
+      if (frontier.filesFor(s)[n]) s.world.lead = n
       break
-    case 'companions':go(1,8);break
+    case 'calling':
+      if (!s.world.fight && s.front >= frontier.opens[n]) s.world.calling = s.world.calling === n ? -1 : n
+      break
+    case 'teach':
+      go(1, 9)
+      break
+    case 'companions':
+      go(1, 8)
+      break
     case 'brief':
-      atlas.brief(s,n)
+      atlas.brief(s, n)
       break
     case 'worldMap':
-      trail.length=0
-      pact=-1
-      go(0,4)
+      trail.length = 0
+      pact = -1
+      go(0, 4)
       break
     case 'visit':
-      trail.length=0
-      locationId=n;cityPage=0;pact=-1
-      go(0,5)
+      trail.length = 0
+      locationId = n
+      cityPage = 0
+      pact = -1
+      go(0, 5)
       break
     case 'cityTab':
-      cityPage=n;pact=-1;go(0,5);break
+      cityPage = n
+      pact = -1
+      go(0, 5)
+      break
     case 'consider':
-      pact=n;break
+      pact = n
+      break
     case 'cancelPact':
-      pact=-1;break
+      pact = -1
+      break
     case 'cityChoice':
-      if(n===11&&pact===11)expeditions.begin(s,locationId,'siege')
-      else if(n>2||pact===n)frontier.decide(s,locationId,n)
-      pact=-1
-      if(s.world.fight)go(0,5)
+      if (n === 11 && pact === 11) expeditions.begin(s, locationId, 'siege')
+      else if (n > 2 || pact === n) frontier.decide(s, locationId, n)
+      pact = -1
+      if (s.world.fight) go(0, 5)
       break
     case 'raid':
-      expeditions.begin(s,locationId,expeditions.mode(locationId));go(0,5)
+      expeditions.begin(s, locationId, expeditions.mode(locationId))
+      go(0, 5)
       break
     case 'withdraw':
     case 'issue':
-      if(s.world.fight){
-       locationId=s.world.fight.at
-       if(command==='issue')expeditions.issue(s,n)
-       else s.world.fight=null
-       if(!s.world.fight){cityPage=0;go(0,5)}
+      if (s.world.fight) {
+        locationId = s.world.fight.at
+        if (command === 'issue') expeditions.issue(s, n)
+        else {
+          s.world.fight = null
+          s.world.report = 'Withdrew in good order. Patrol can resume.'
+          s.world.reportAt = locationId
+        }
+        if (!s.world.fight) {
+          cityPage = 0
+          go(0, 5)
+        }
       }
       break
     case 'escort':
-      if(frontier.learned(s,n))s.world.escort=n
+      if (frontier.learned(s, n)) s.world.escort = n
       break
     case 'reach':
       mapScale = 0
@@ -1818,7 +1901,8 @@ app.addEventListener('click', (e) => {
       break
     case 'reset':
       if (confirm('Start again with one goblin? All progress in this tribe will be lost.')) {
-        locationId=cityPage=0;pact=-1;
+        locationId = cityPage = 0
+        pact = -1
         s = g.found(Date.now())
         trail.length = 0
         deskPage = 0
@@ -2000,7 +2084,7 @@ app.addEventListener('click', (e) => {
   if (
     from &&
     !(command === 'job' && previousDock === 2 && !unfolded && job >= 0 && from.label !== 'Stores') &&
-    !(command === 'map' && previousDock === 0) &&
+    !(command === 'map' && previousDock === 0 && from.label !== 'Kesh') &&
     from.label !== viewName() &&
     (previousDock !== dockTab() ||
       !['desk', 'library', 'hero', 'port'].includes(command) ||

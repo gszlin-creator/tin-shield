@@ -1,4 +1,4 @@
-import {history} from './frontier'
+import { history } from './frontier'
 import { records } from './civic'
 import { leaves } from './river'
 import { group, btn, tip } from './markup'
@@ -118,7 +118,8 @@ function unlocked(s: g.Tribe) {
     ),
     ...stories(s),
     ...leaves(s),
-    ...records(s),...history(s),
+    ...records(s),
+    ...history(s),
   ]
 }
 // New leaves and galleries are append-only, even when a worker moves away.

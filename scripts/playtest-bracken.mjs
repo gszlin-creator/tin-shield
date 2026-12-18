@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({ executablePath: process.env.PLAYTEST_CHROME })
 try {
-  for (const width of [320,1280,390]) {
+  for (const width of [320, 1280, 390]) {
     const phone = width < 500
     const p = await browser.newPage({
       viewport: { width, height: phone ? (width === 320 ? 568 : 844) : 800 },
@@ -61,49 +61,94 @@ try {
       [key, s],
     )
     await p.reload()
- const shot=async name=>{
-   if(!process.env.SHOTS)return
-   await p.waitForFunction(()=>document.querySelector('.world canvas').getContext('2d').getImageData(230,90,1,1).data[3]>0 || document.querySelector('.mapOpen'))
-   await p.screenshot({path:resolve(process.env.SHOTS,width+name+'.png')})
- }
- await use('worldMap')
- await shot('world')
- await use('visit1')
- await shot('ford')
- const win=async ()=>{
-  for(let j=0;j<12;j++){
-   const f=(await read()).world.fight
-   if(!f)return
-   const intent=await p.locator('.hint').first().innerText()
-   const choice=['Charge','Volley','Fortify'].findIndex(x=>intent.includes(x))
-   assert(choice>=0,intent)
-   await use('issue'+choice)
+    const shot = async (name) => {
+      if (!process.env.SHOTS) return
+      await p.waitForFunction(
+        () =>
+          document.querySelector('.world canvas').getContext('2d').getImageData(230, 90, 1, 1).data[3] > 0 ||
+          document.querySelector('.mapOpen'),
+      )
+      await p.screenshot({ path: resolve(process.env.SHOTS, width + name + '.png') })
+    }
+    await use('worldMap')
+    await shot('world')
+    const pins = await p
+      .locator('.routeChart button')
+      .evaluateAll((buttons) => buttons.map((el) => el.getBoundingClientRect().toJSON()))
+    assert.equal(pins.length, 8)
+    for (const a of pins) {
+      assert(a.width >= 44 && a.height >= 44 && a.x >= 0 && a.right <= width)
+      for (const b of pins)
+        if (a !== b)
+          assert(
+            a.right <= b.x || a.x >= b.right || a.bottom <= b.y || a.y >= b.bottom,
+            'Overlapping map destinations',
+          )
+    }
+    await use('visit1')
+    await use('teach')
+    await use('calling2')
+    await use('returnHere')
+    assert.equal((await read()).world.calling, 2)
+    await shot('ford')
+    const win = async () => {
+      for (let j = 0; j < 12; j++) {
+        const f = (await read()).world.fight
+        if (!f) return
+        const intent = await p.locator('.hint').first().innerText()
+        const choice = ['Charge', 'Volley', 'Fortify'].findIndex((x) => intent.includes(x))
+        assert(choice >= 0, intent)
+        await use('issue' + choice)
+      }
+      assert.fail('Unresolved encounter')
+    }
+    for (const i of [1, 2]) {
+      if (i === 2) {
+        await use('worldMap')
+        await use('visit2')
+      }
+      for (let k = 0; k < 3; k++) {
+        await use('raid')
+        if (i === 2 && k === 2) {
+          await p.reload()
+          await shot('king')
+        }
+        await win()
+        assert.equal((await read()).world.cities[i].clears, k + 1)
+      }
+    }
+    await use('cityTab1')
+    const fate = width === 390 ? 1 : 0
+    await use('consider' + fate)
+    await use('cityChoice' + fate)
+    assert.equal((await read()).world.fate, fate + 1)
+    await use('worldMap')
+    await use('visit3')
+    for (let k = 0; k < 3; k++) {
+      await use('raid')
+      await win()
+    }
+    await use('cityTab1')
+    if (width === 320) {
+      await use('consider11')
+      await use('cityChoice11')
+      await shot('siege')
+      await use('issue3')
+      await win()
+      await use('cityTab1')
+    } else {
+      await use('consider2')
+      await use('cityChoice2')
+    }
+    await use('cityTab2')
+    for (let k = 0; k < 6; k++) await use('cityChoice3')
+    await shot('academy')
+    await p.reload()
+    assert.equal((await read()).world.cities[3].progress, 6)
+    assert.deepEqual(errors, [])
+    console.log(width, 'Brackenreach passed')
+    await p.close()
   }
-  assert.fail('Unresolved encounter')
- }
- for(const i of [1,2]){
- if(i===2){await use('worldMap');await use('visit2')}
- for(let k=0;k<3;k++){
-  await use('raid')
-  if(i===2&&k===2){await p.reload();await shot('king')}
-  await win()
-  assert.equal((await read()).world.cities[i].clears,k+1)
- }
- }
- await use('cityTab1')
- await use('consider0');await use('cityChoice0')
- await use('worldMap');await use('visit3')
- for(let k=0;k<3;k++){await use('raid');await win()}
- await use('cityTab1')
- if(width===320){await use('consider11');await use('cityChoice11');await shot('siege');await use('issue3');await win();await use('cityTab1')}
- else{await use('consider2');await use('cityChoice2')}
- await use('cityTab2')
- for(let k=0;k<6;k++)await use('cityChoice3')
- await shot('academy')
- await p.reload()
- assert.equal((await read()).world.cities[3].progress,6)
- assert.deepEqual(errors,[])
- console.log(width,'Brackenreach passed')
- await p.close()
- }
-}finally{await browser.close()}
+} finally {
+  await browser.close()
+}

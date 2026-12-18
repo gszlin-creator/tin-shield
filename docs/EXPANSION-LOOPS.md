@@ -49,3 +49,30 @@ The browser passed 320, 390 and 1280 widths through Gormund and Highrook, includ
 18. Give the innkeeper’s guarantee an alternative advantage on treaty costs.
 19. Reward restoring conquered schools with a civic dividend.
 20. Explain restored-school income and provide a free return sailing from Ivara.
+
+The second checkpoint passed both routes, a cold reload, all six variants and the trade and ward tests. A three-damage rat is too weak to demonstrate a 20% reduction after rounding. The defensive comparison uses a Gardens attack.
+
+## Three · recurring jobs, illustrations and navigation
+
+1. Add lessons for hearth training, lead lines and repeat jobs. Explain rounding.
+2. Rotate four contracts with different openers and endurance demands.
+3. Show exact contract pay and transfer salvage, supplies or gold once.
+4. Separate repeat hazards from named story finales.
+5. Wash territory by outcome, with solid borders for held land.
+6. Show progress on independent pins and label territorial colours.
+7. Provide a direct resume control on other tabs during battle.
+8. Explain the cost of withdrawing.
+9. Let players change magical or rogue support from the expedition briefing and return.
+10. Distinguish a finishing blow from remaining resolve.
+11. Keep orders in place when a hazard appears.
+12. Name ordinary hits separately from heavy impact.
+13. Offer reinforcement or food shortcuts at a blocked siege.
+14. Link school shortages to their workplaces.
+15. Remember Kesh when opening its floor list.
+16. Paint Gormund seated, armed and finally unmasked, plus the missing ferryman.
+17. Vary each new dungeon’s encounters with a second sheet of local creatures.
+18. Meet Sedge in Kesh and remove Gormund from court after the verdict.
+19. Stagger the opposing ranks and vary their dyes and contact heights.
+20. Give short phones more room for orders and respect reduced motion on the chart.
+
+Final visual review replaced the temporary terrain diagram with a painted chart and retained the separate, save-driven route and border overlay. The final touch suite checks map pin separation, classroom training, a reload in the last royal fight, both verdicts, both political routes, access to both Highrook traditions and horizontal overflow. See [the combat review](COMBAT-REVIEW.md) for the policy comparison. These checks use Chromium emulation. Long sessions on physical phones, battery use and subjective touch feel remain unmeasured.

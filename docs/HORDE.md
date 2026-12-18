@@ -151,3 +151,26 @@ Open Tactics during a fight to inspect both sides. Enemy numbers there are after
 Opening hits rotate through displayed enchanted pieces, in shelf order, once every three beats. Bilge fang, Dusk lily and Heart of Rue poison. Bottled wobble and Pew pincer paralyse. Storm coil shocks. Everwick and Witchlight burn. Porter’s stomp stuns. An opening hit can never cancel the following heavy beat.
 
 Carapace catches the first heavy of every fight without using Tonic. A displayed Cracked bell brings one patient back to duty on a patrol win. A Kettle claw finishing on a heavy beat brings three extra salvage from that patrol. Contracts retain their separate victory rewards. Ownership and display remain separate. Each floor bonus stays with the tribe, while special triggers follow the shrine.
+
+## Beyond the patrol
+
+The [atlas](../src/horde/atlas.ts) uses eight places. World map and Floors are separate actions in Adventure. The warren’s population, labour, heroes, equipment and supplies persist when changing pages. A pending field encounter pauses the automatic patrol even offline. Production and river crews keep working. Return to Adventure to resume. Strength, calling, front and escort are captured at departure. Orders consume no real time. Resolve starts at 100 and is separate from patrol HP. A field loss ends that attempt without losing a cleared stage. Invasion provisions are spent when marching.
+
+| Home | Requirement | Story and reward |
+| --- | --- | --- |
+| Kesh | The Chief arrives here | Rescue Pip. Choose a receipt or a proxy. At the Old Gate, choose cheaper treaties or higher trading income. A repaired rudder later buys a free crossing. |
+| Plains | Old Gate and 21 residents | Three warband challenges. The ferry crew joins the hearth. |
+| Cragkin | Clear all three contests | The royal audience, sceptre and unmasked king. Exile adds 25 resistance to mountain sieges. Execution adds 100 gold to mountain treaties. Both open the passes. |
+| Highrook | Decide Gormund’s fate | Corvid couriers teach Twigwings. The tower yields Divebombers. |
+| Khazdrum | Decide Gormund’s fate | Dwarven apprentices become Falsebeards. The siege shed trains Breachers. |
+| Stillwake | Decide Gormund’s fate | Golem mentors train Mossbacks. Basalt casts create Cragfists. |
+| Saltwick | Complete a trip to the Outer Light | Recover the ship. Pay 60 Food or call in Otterby’s favour. |
+| Ivara | Arrange passage | Defend the basilisk nest in Veyra. Return for free. |
+
+Kesh raids become available at floors 7, 13 and 19 in story order. Completing one while the corresponding patrol boss remains at the frontier also awards the normal floor clear. The original automatic route remains accessible to returning and idle players. Completed raiding sites rotate through four field jobs. They change the opening attack, opponent or fight length and pay salvage, Stew, Tonic or gold. A city defence and a repeat contract have separate consequences.
+
+Learn one hearth calling for a marching fighter. The Rogue can disrupt an opponent, the Cinder Caller deals direct damage and the Bell Keeper mitigates blows. Existing Shamans remain healers. The eight marching types determine which lead formations can be selected. One additional school escort can join each expedition. These are duties on the existing force. They do not each occupy another row of the population ledger.
+
+Answer a charge with Hold, a volley with Flank and fortifications with Push. The buttons forecast damage and remaining resolve. Warbands are vulnerable to repeating an exposed move. An invasion costs 45 Food, requires at least 151 residents and a local strength threshold, and allows two reserve calls. Choosing a stronger relief when hurt carries the risk of holding on too long. An occupied city pays three local goods or eight salvage each minute. A trade partner pays one good plus 35 gold before ledger bonuses. Hearth allies send one good.
+
+Local projects one through three teach the tradition associated with the city’s status. Projects four through six unlock its counterpart by joint defence or reconciliation. Restoring a conquered school also earns ten gold per minute. The two political histories persist even after both traditions have been learned. Occupation and trade exclude one another. A treaty never consumes a city’s independence.

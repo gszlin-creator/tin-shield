@@ -2,7 +2,7 @@
 
 Keep the original intent here when an idea becomes playable. The [Kesh notebook](KESH.md) holds longer pitches and dialogue.
 
-## In progress
+## Playable first pass
 
 - Brackenreach, three scales of combat, cultural exchange and the Law of the Hearth. See the Kesh notebook.
 - Preserve healing Shamans. Add offensive and supportive magic and a goblin rogue who specialises in applying conditions. Use direct damage and shielding for the two casters and one disruption trick for the Rogue. Reserve new status specialisations for later discoveries.
