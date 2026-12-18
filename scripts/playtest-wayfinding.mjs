@@ -48,9 +48,9 @@ try {
     await use('returnHere')
     assert.match(await page.locator('.way').innerText(), /Settings/)
     await use('inspect')
-    await use('inspect1')
-    await use('inspect3')
-    await use('inspect2')
+    await use('.breakdown [data-id="inspect1"]')
+    await use('.breakdown [data-id="inspect3"]')
+    await use('.breakdown [data-id="inspect2"]')
     await use('closeRead')
     if (!mobile) {
       await page.keyboard.press('2')
