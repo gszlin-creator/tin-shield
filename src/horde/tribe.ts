@@ -822,6 +822,7 @@ export function restore(tribe: Tribe) {
   const s = {
     ...found(tribe.time),
     ...tribe,
+    world: { ...emptyWorld(), ...tribe.world },
     guide: tribe.guide ?? notebook(false),
     river: { ...harbour(), ...tribe.river },
     heroes: { ...heroes.roll(), ...tribe.heroes },

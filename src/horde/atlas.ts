@@ -1,3 +1,6 @@
+import { draft, grounds, routes, verbs, work } from './terrain'
+import { face } from './markup'
+import type { Mode } from './frontier'
 import {
   witness,
   fronts,
@@ -31,7 +34,7 @@ const hints = [
   ],
   [
     'Pick the moment',
-    'Hold against a charge, flank a volley and push through a fortification. The numbers show what this order will do. Finish them and they can’t hit back.',
+    'Hold against a charge, flank a volley and push through a fortification. The numbers show what this order will do. Secure the ground first. A finishing blow prevents retaliation.',
   ],
   [
     'The Law of the Hearth',
@@ -63,7 +66,11 @@ const hints = [
   ],
   [
     'The lead line',
-    'Choose a front from the troops you have assigned. The marching army supports a small raid. A warband or siege sends the full line. We remember your pick.',
+    'Choose a front from the troops you have assigned. Only the chosen teams enter a raid. A warband or siege sends the full line. We remember your pick.',
+  ],
+  [
+    'Footing',
+    'Each unfinished turn costs resolve and cuts damage by 35%. We cannot win until the way is clear. Send four slots of the named troop to do it in one order. Otherwise repeat the order. For invasions we need both tasks. Nobody told the bridge it was neutral.',
   ],
 ]
 export function help(s: g.Tribe, k: number) {
@@ -245,8 +252,124 @@ export function companions(s: g.Tribe) {
     variants.flatMap((_, k) => (learned(s, k) ? [specialist(s, k)] : [])).join('')
   )
 }
-function line(s: g.Tribe) {
-  const ready = filesFor(s)
+export let editing = -1
+export function edit(n: number) {
+  editing = n
+}
+function deployment(s: g.Tribe, i: number, m: Mode) {
+  const plan = draft(s, i, m)
+  const { counts, picks, escort } = plan
+  const raid = m === 'raid'
+  const labels = raid ? ['First team', 'Second team'] : m === 'war' ? ['Centre', 'Flank'] : ['Gate', 'Walls']
+
+  const slots = raid
+    ? plan.used + '/12 slots · Chief' + (escort >= 0 ? ' + ' + variants[escort][0] : '')
+    : 'Full army · two active lines'
+  const job = raid && contract(s, i) >= 0
+  const tasks = routes(i)
+    .map(
+      ([order, name, role], j) =>
+        '<div><b>' +
+        verbs[order] +
+        ' · ' +
+        name +
+        '</b>' +
+        small(
+          (escort === routes(i)[j][3]
+            ? variants[escort][0]
+            : plan.speed[j] === 1
+              ? 'Any crew'
+              : g.troops[role]) +
+            ' · ' +
+            Math.ceil(3 / plan.speed[j]) +
+            (plan.speed[j] === 3 ? ' turn' : ' turns') +
+            (plan.speed[j] < 3 ? ' · faster with 4 slots of ' + g.troops[role] : '') +
+            (job ? ' · +4 ' + g.supplies[j] : ''),
+        ) +
+        '</div>',
+    )
+    .join('')
+  const canSwap = s.army.filter(Boolean).length > picks.length
+  const choose = picks.map((k, j) =>
+    btn(
+      'swap' + j,
+      face(k) +
+        small(labels[j] + (canSwap ? ' · Change' : '')) +
+        rosterName(k, counts) +
+        (!raid && (!j ? [1, 4, 5, 7] : [0, 2, 3, 6]).includes(k)
+          ? small(
+              j
+                ? 'Flank +' + Math.round(6 * Math.min(1, (counts[k] * g.slots[k]) / 4))
+                : 'Hold blocks ' + Math.round(5 * Math.min(1, (counts[k] * g.slots[k]) / 4)),
+            )
+          : ''),
+      editing === j,
+      !canSwap,
+    ),
+  )
+  const options =
+    editing < 0
+      ? ''
+      : '<div id="replacements">' +
+        small('Replace ' + g.troops[picks[editing]] + ' · counts include available recruits') +
+        '<div class="recruits">' +
+        s.army
+          .flatMap((n, k) => {
+            if (!n || picks.includes(k)) return []
+            const updated = picks.slice()
+            updated[editing] = k
+            const after = draft({ ...s, world: { ...s.world, picks: updated } }, i, m)
+            const task = routes(i).find((r) => r[2] === k)
+            return [
+              btn(
+                'selectRole' + k,
+                face(k) +
+                  rosterName(k, after.counts) +
+                  small(
+                    g.slots[k] +
+                      (g.slots[k] === 1 ? ' slot each' : ' slots each') +
+                      (task ? ' · ' + task[1] : ''),
+                  ),
+              ),
+            ]
+          })
+          .join('') +
+        '</div>' +
+        btn('swap2', 'Keep current teams') +
+        '</div>'
+  return (
+    '<div id="fieldTeams" class="muster">' +
+    title(
+      grounds[i][0],
+      m === 'siege' ? 'Complete both tasks to take the city' : 'Complete either task to open the way',
+    ) +
+    '<div class="paths">' +
+    tasks +
+    '</div>' +
+    (job ? small('Keep 60 resolve to bring home the chosen materials.') : '') +
+    small(slots) +
+    group(choose) +
+    options +
+    (!raid && picks.length === 2 ? btn('reverseTeams', 'Switch positions') : '') +
+    (!canSwap ? small('Assign another troop type in Tribe to swap teams.') : '') +
+    (raid && plan.used < 10 ? small('Room for more. Change teams or assign troops in Tribe.') : '') +
+    group([
+      btn('localTeams', 'Local picks'),
+      btn(
+        'lastTeams',
+        'Use last party',
+        false,
+        !s.world.lastParty.length || s.world.lastParty.some((k) => !s.army[k]),
+      ),
+    ]) +
+    '</div>'
+  )
+}
+function rosterName(k: number, counts: number[]) {
+  return counts[k] + ' ' + g.troops[k]
+}
+function line(s: g.Tribe, i: number, m: Mode) {
+  const ready = filesFor({ ...s, army: draft(s, i, m).counts })
   const k = ready[s.world.lead] ? s.world.lead : ready.indexOf(true)
   if (k < 0) return ''
   return (
@@ -270,15 +393,37 @@ export function clash(s: g.Tribe) {
         intents[intent(f)] +
         (f.escort === 0 ? ' → ' + intents[intent(f, 1)] : '') +
         ' · ' +
-        ['A heavy rush', 'Arrows from cover', 'Shields lock'][intent(f)],
+        verbs[intent(f)] +
+        ' counters',
     ) +
+    (f.mission
+      ? '<div class="ground" aria-live="polite">' +
+        grounds[f.at][0] +
+        ' · ' +
+        (work(f, -1).remaining
+          ? (f.mode === 'siege' ? (work(f, -1).remaining === 2 ? 'Both tasks' : 'One left') : 'Either task') +
+            ' · −' +
+            work(f, -1).drain +
+            ' per turn'
+          : '✓ Secured') +
+        '</div>'
+      : '') +
     group(
       names.map((name, j) => {
         const v = preview(f, j)
         return btn(
           'issue' + j,
           name +
-            small('Deal ' + v.dealt) +
+            (v.task.gain && f.mission
+              ? '<span class="taskGain">' +
+                routes(f.at)[v.task.lane][1] +
+                ' ' +
+                f.mission.progress[v.task.lane] +
+                ' → ' +
+                (f.mission.progress[v.task.lane] + v.task.gain) +
+                '/3</span>'
+              : '') +
+            small(v.dealt ? 'Deal ' + v.dealt : 'Blocked') +
             small(v.hp ? (v.dealt >= f.enemy ? 'Finish' : 'Keep ' + v.hp) : 'Defeat'),
         )
       }),
@@ -298,6 +443,19 @@ export function clash(s: g.Tribe) {
     (!f.turn && f.relic === 21 ? tip('Carapace catches the opening hit.') : '') +
     (f.mode === 'war' ? small('Repeating a move outside its counter exposes the flank · +6 taken.') : '') +
     small(f.log || 'Keep = resolve after the exchange. Your order waits for a tap.') +
+    (f.mission
+      ? small(f.mission.counts.flatMap((n, k) => (n ? [n + ' ' + g.troops[k]] : [])).join(' · ')) +
+        (!work(f, -1).remaining ? small(grounds[f.at][3]) : '') +
+        help(s, 11)
+      : '') +
+    (f.contract >= 0 && f.mission
+      ? small(
+          'Finish with 60 resolve · ' +
+            routes(f.at)
+              .map((r, j) => r[1] + ' +4 ' + g.supplies[j])
+              .join(' or '),
+        )
+      : '') +
     help(s, f.mode === 'siege' ? 5 : 2) +
     (f.calling >= 0
       ? small(
@@ -405,6 +563,7 @@ export function city(s: g.Tribe, i: number, view: number, pending: number) {
     (i === 0
       ? small('Win a raid at the frontier to open its floor for patrol. Older clears still count.')
       : '') +
+    (!reason ? deployment(s, i, m) : '') +
     title(p.site, c.clears + '/3 · ' + (m === 'raid' ? 'Raid' : 'Warband')) +
     (c.clears === 3 && m === 'war'
       ? action('cityTab1', 'Tribal council', relations[c.pact])
@@ -413,12 +572,12 @@ export function city(s: g.Tribe, i: number, view: number, pending: number) {
           (c.clears === 3
             ? jobs[contract(s, i)][0]
             : (m === 'war' ? 'Challenge · ' : 'Raid · ') + episodes[i][next]) +
-            small(reason || 'Take command · ' + g.strength(s) + ' marching slots'),
+            small(reason || 'Take command · patrol pauses'),
           false,
           !!reason,
         )) +
     (c.clears === 3 && m === 'raid' ? tip(jobs[contract(s, i)][1]) + help(s, 9) : '') +
-    (!reason ? line(s) : '') +
+    (!reason ? line(s, i, m) : '') +
     (reason && reason.startsWith('Assign') ? btn('tab1', 'Assign troops ›') : '') +
     (i === 0 ? action('map', 'Dungeon patrol', s.front + ' / 20 floors clear') : '') +
     (c.clears === 3 && m === 'raid' && !c.pact
@@ -533,7 +692,8 @@ function relationsPage(s: g.Tribe, i: number, pending: number) {
             : why.startsWith('Pack')
               ? btn('food', 'Visit the fishers')
               : '')
-        : confirm(
+        : deployment(s, i, 'siege') +
+          confirm(
             11,
             'Invade',
             'Spend 45 Food. Victory permanently absorbs the city. Collect 3 ' +

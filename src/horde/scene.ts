@@ -1,3 +1,4 @@
+import { work } from './terrain'
 import { opponent } from './expeditions'
 import { places } from './frontier'
 import bestiary from './plates/bestiary.webp'
@@ -832,6 +833,51 @@ function waterfront(c: Brush, s: g.Tribe, t: number, level = s.river.level) {
   if (level === 4 && s.river.beacon) fire(c, 405, 47, t, false)
   if (level >= 3) stamp(c, 'folk', 1, 133, 219, 82)
 }
+// Transparent washes leave the paper and ink of the original plate visible.
+function weather(c: Brush, i: number, t: number, strength: number) {
+  c.save()
+  const drift = reduced.matches ? 0 : wave(t * 0.26)
+  if ([0, 1, 6, 7].includes(i)) {
+    for (let j = 0; j < 3; j++) {
+      c.fillStyle = ['#387ea14d', '#42778252', '#22567a66'][j]
+      c.strokeStyle = '#fff3c7ae'
+      c.lineWidth = 2
+      c.beginPath()
+      for (let x = 0; x <= 768; x += 8) {
+        const y =
+          258 - (45 - j * 12) * strength + Math.sin(x / 32 + j + drift) * 4 + Math.sin(x / 10 - j + drift)
+        c.lineTo(x, y)
+      }
+      c.stroke()
+      c.lineTo(768, 260)
+      c.lineTo(0, 260)
+      c.fill()
+    }
+  } else if (i === 3) {
+    c.strokeStyle = '#fffbddd4'
+    for (let j = 0; j < Math.ceil(6 * strength); j++) {
+      const x = 45 + j * 110 + drift * 40,
+        y = 76 + Math.sin(j * 12) * 54
+      c.lineWidth = 1 + (j % 3)
+      c.beginPath()
+      c.moveTo(x - 80, y + 9)
+      c.bezierCurveTo(x + 120, y - 42, x + 65, y + 23, x + 38, y + 2)
+      c.stroke()
+    }
+  } else {
+    for (let j = 0; j < Math.round(32 * strength); j++) {
+      c.fillStyle = i === 2 ? '#a81e20bb' : i === 4 ? '#ffba3ad9' : '#574330b8'
+      const x = 15 + ((j * 101) % 731) + drift * 9,
+        y = 22 + ((j * 37) % 180) + drift * 15
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x + 5, y + 3)
+      c.lineTo(x - 2, y + 6 + (j % 6))
+      c.fill()
+    }
+  }
+  c.restore()
+}
 function expedition(c: Brush, s: g.Tribe, t: number, i: number) {
   const f = s.world.fight
   stamp(c, f ? 'caverns' : 'towns', i, 384, 256, 768, 256)
@@ -847,7 +893,7 @@ function expedition(c: Brush, s: g.Tribe, t: number, i: number) {
   }
   const motion = reduced.matches ? 0 : Math.max(0, wave(t * 0.44))
   const rows = f.mode === 'siege' ? 3 : f.mode === 'war' ? 2 : 1
-  const roles = f.team.flatMap((n, k) => (n ? [k] : []))
+  const roles = f.mission?.picks ?? f.team.flatMap((n, k) => (n ? [k] : []))
   const id = opponent(f)
   const local = [
     [3, 4],
@@ -909,6 +955,10 @@ function expedition(c: Brush, s: g.Tribe, t: number, i: number) {
   if (plate >= 0) stamp(c, 'bestiary', plate, 558 - motion * 29, 246, h)
   else if (i === 0 && f.stage === 0 && f.contract < 0) stamp(c, 'beasts', 7, 562 - motion * 29, 246, h)
   else stamp(c, 'visitors', id, 562 - motion * 29, 246, h)
+  if (f.mission && work(f, -1).remaining) {
+    const [a, b] = f.mission.progress
+    weather(c, i, t, 1 - (f.mode === 'siege' ? (a + b) / 6 : Math.max(a, b) / 3))
+  }
 }
 function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: number) {
   if (!tab && job <= -10) return expedition(c, s, t, -10 - job)

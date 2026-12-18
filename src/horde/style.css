@@ -2370,3 +2370,66 @@ header button[data-id='settings'] {
     }
   }
 }
+.muster {
+  display: grid;
+  gap: 6px;
+  padding-block: 5px;
+  border-block: 1px dashed #88512d77;
+}
+.muster .pill {
+  min-height: 46px;
+  padding: 5px;
+  line-height: 1.12;
+}
+.muster .folk {
+  display: block;
+  width: 52px;
+  height: 46px;
+  margin: auto;
+}
+.muster .pill small {
+  font-size: 0.88rem;
+}
+.paths,
+.recruits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+}
+.paths {
+  color: #233f74;
+}
+.ground {
+  font-weight: 750;
+  text-align: center;
+  color: #754023;
+  font-size: 1rem;
+}
+.fieldOpen .choices {
+  align-items: stretch;
+}
+.fieldOpen .pill {
+  padding-inline: 3px;
+}
+.taskGain {
+  display: block;
+  color: #223f82;
+  font-size: 0.88rem;
+  line-height: 1.12;
+  padding-block: 3px;
+  font-weight: 700;
+}
+.fieldOpen .choices .pill:has(.taskGain) {
+  background-color: #476eab12;
+  border-color: #466892;
+}
+@media (max-width: 809px) {
+  .fieldOpen .chapter {
+    display: none;
+  }
+  .fieldOpen .heading,
+  .fieldOpen .hint {
+    padding-block: 4px;
+  }
+}

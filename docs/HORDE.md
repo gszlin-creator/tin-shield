@@ -174,3 +174,15 @@ Learn one hearth calling for a marching fighter. The Rogue can disrupt an oppone
 Answer a charge with Hold, a volley with Flank and fortifications with Push. The buttons forecast damage and remaining resolve. Warbands are vulnerable to repeating an exposed move. An invasion costs 45 Food, requires at least 151 residents and a local strength threshold, and allows two reserve calls. Choosing a stronger relief when hurt carries the risk of holding on too long. An occupied city pays three local goods or eight salvage each minute. A trade partner pays one good plus 35 gold before ledger bonuses. Hearth allies send one good.
 
 Local projects one through three teach the tradition associated with the city’s status. Projects four through six unlock its counterpart by joint defence or reconciliation. Restoring a conquered school also earns ten gold per minute. The two political histories persist even after both traditions have been learned. Occupation and trade exclude one another. A treaty never consumes a city’s independence.
+
+## Field objectives
+
+Patrol still fights on its own. Start an expedition from Adventure → World map → a city. Only the expedition waits for a tap. Den and river work continue. Old battles can finish under the earlier rules. New departures store a snapshot of the fighters, tasks and their progress.
+
+- Raids open at five marching slots once the story permits. Two troop types share twelve slots with the Chief and any escort. Troops take turns filling the remaining spaces, paying their usual helper costs. If only one type is available it fills the party. The rest stay home. Use last party recalls the previous types and refills from today's available troops. Local picks restores automatic selection.
+- Warbands field the whole army. The two chosen lines contribute their special abilities. A centre of Shields, Hobs, Bugbears or Lords can block up to five extra damage on Hold. Raiders, Archers, Shamans or Fomirelins on the flank add up to six damage on Flank. Switch positions to change these benefits.
+- Invasions use the same position rules at the gate and walls. Complete both local tasks. Rally absorbs a blow and spends a reserve without doing the work. The siege still costs 45 Food up front.
+
+Any troop can finish a task in three matching orders. Two slots of the named type contribute two points per order. Four or more slots or the associated escort give all three at once. For example, Highrook's bridge can be anchored with Bugbears or crossed by Archers running a lifeline. The field orders screen shows both alternatives. In a raid or warband, either opens the way.
+
+An unfinished turn reduces ordinary damage by 35% before rounding and adds the displayed hazard to incoming damage. Progress absorbs seven damage per point. Siege work also deals ten extra damage. Opposition cannot fall below one until the tasks are complete. A finishing blow on the order that opens the way prevents retaliation. Repeating a cleared contract with at least 60 resolve earns four Copper for the first approach or four Oak for the second, in addition to normal pay.

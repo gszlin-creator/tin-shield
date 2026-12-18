@@ -1,3 +1,4 @@
+import { draft, work, grounds } from './terrain'
 import * as g from './tribe'
 import {
   filesFor,
@@ -6,7 +7,6 @@ import {
   episodes,
   tales,
   places,
-  learned,
   type Mode,
   type Battle,
 } from './frontier'
@@ -25,11 +25,8 @@ export function mode(i: number): Mode {
   return i === 1 || i === 2 ? 'war' : 'raid'
 }
 export function requirement(i: number, stage: number, m: Mode) {
-  return m === 'siege'
-    ? 151 + [20, 0, 0, 0, 40, 80, 120, 160][i]
-    : i === 0
-      ? [18, 100, 310][stage]
-      : [6, 12, 50, 65, 85, 100, 120, 150][i] + stage * [3, 5, 15, 5, 5, 5, 10, 10][i]
+  if (m === 'raid') return 5
+  return m === 'siege' ? 151 + [20, 0, 0, 0, 40, 80, 120, 160][i] : i === 1 ? 12 + stage * 5 : 50 + stage * 15
 }
 export function blocked(s: g.Tribe, i: number, m: Mode) {
   const c = s.world.cities[i]
@@ -49,12 +46,22 @@ export function begin(s: g.Tribe, i: number, m: Mode) {
   const w = s.world,
     stage = Math.min(2, w.cities[i].clears)
   const need = requirement(i, stage, m)
-  const ratio = Math.min(1.6, g.strength(s) / need)
-  const power = g.power(s) / g.strength(s)
+  const plan = draft(s, i, m)
+  const company = { ...s, army: plan.counts }
+  const deployed = m === 'raid' ? company : s
+  const ratio = m === 'raid' ? plan.used / 9 : Math.min(1.6, g.strength(s) / need)
+  const power = g.power(deployed) / g.strength(deployed)
   const force = Math.round(
-    9 + Number(g.active(s) === 2) * 2 + Number(g.active(s) === 3) * 3 + ratio * 5 + Math.min(10, power * 1.6),
+    9 +
+      Number(g.active(deployed) === 2) * 2 +
+      Number(g.active(deployed) === 3) * 3 +
+      ratio * 5 +
+      Math.min(10, power * 1.6),
   )
-  const guard = Math.min(7, Number(g.active(s) === 1) * 2 + Math.round((g.guard(s) / g.strength(s)) * 4))
+  const guard = Math.min(
+    7,
+    Number(g.active(deployed) === 1) * 2 + Math.round((g.guard(deployed) / g.strength(deployed)) * 4),
+  )
   const max =
     m === 'siege'
       ? 175 + i * 3 + (w.fate === 1 && i >= 3 && i <= 5 ? 25 : 0)
@@ -62,6 +69,7 @@ export function begin(s: g.Tribe, i: number, m: Mode) {
         ? 105 + stage * 22
         : 78 + stage * 14 + (contract(s, i) === 1 ? 50 : 0)
   if (m === 'siege') s.stock[2] -= 45
+  w.lastParty = plan.picks
   w.fight = {
     at: i,
     mode: m,
@@ -80,10 +88,11 @@ export function begin(s: g.Tribe, i: number, m: Mode) {
     relic: s.shrine[1],
     tripped: false,
     calling: fighter(s),
-    lead: filesFor(s)[w.lead] ? w.lead : filesFor(s).indexOf(true),
-    escort: learned(s, w.escort) ? w.escort : -1,
-    count: m === 'raid' ? Math.min(12, g.field(s)) : g.field(s),
-    team: s.army.map((n) => Number(n > 0)),
+    lead: filesFor(company)[w.lead] ? w.lead : filesFor(company).indexOf(true),
+    escort: plan.escort,
+    count: m === 'raid' ? g.field(company) + Number(plan.escort >= 0) : g.field(s),
+    team: plan.counts.map((n, k) => Math.min(1, (n * g.slots[k]) / 4)),
+    mission: { ...plan, progress: [0, 0] },
   }
   w.report = ''
   return true
@@ -119,6 +128,11 @@ export function preview(f: Battle, order: number) {
       (order === 0 ? a[1] * 4 + a[4] * 2 : 0),
   )
   let dealt = f.force + [0, 3, 8][order] + (right ? 10 : 0)
+  if (f.mission && f.mode !== 'raid') {
+    const [front, wing] = f.mission.picks
+    if (order === 0 && [1, 4, 5, 7].includes(front)) taken = Math.max(0, taken - 5 * a[front])
+    if (order === 1 && [0, 2, 3, 6].includes(wing)) dealt += 6 * a[wing]
+  }
   if (f.mode === 'war' && f.last === order && order !== intent(f)) taken += 6
   if (f.calling === 1 && t === 0) taken = Math.max(0, taken - 10)
   if (order === 0) dealt += a[5] * 4
@@ -139,9 +153,18 @@ export function preview(f: Battle, order: number) {
     dealt = f.force + 15 + Math.floor((100 - f.hp) / 4)
   }
   if (f.condition > 0 && order !== 3) taken += 5
+  const task = work(f, order)
+  if (task.remaining) {
+    dealt = Math.min(f.enemy - 1, Math.floor(dealt * 0.65))
+    if (order !== 3) taken += task.drain
+  }
+  if (task.gain) taken = Math.max(0, taken - task.gain * 7)
+  if (f.mode === 'siege' && task.gain) dealt = Math.min(f.enemy - Number(task.remaining > 0), dealt + 10)
+  taken = Math.round(taken)
+  dealt = Math.min(f.enemy, Math.round(dealt))
   if (dealt >= f.enemy || (!f.turn && f.relic === 21)) taken = 0
   const heal = (order === 0 && k === 1 ? 8 : 0) + (f.turn % 3 === 2 ? a[3] * 5 : 0)
-  return { taken, dealt, hp: Math.min(100, Math.max(0, f.hp - taken + heal)) }
+  return { task, taken, dealt, hp: Math.round(Math.min(100, Math.max(0, f.hp - taken + heal))) }
 }
 export function issue(s: g.Tribe, order: number) {
   const w = s.world,
@@ -149,12 +172,14 @@ export function issue(s: g.Tribe, order: number) {
   if (!f || ![0, 1, 2, 3].includes(order) || (order === 3 && !f.reserve)) return false
   const i = f.at,
     c = w.cities[i]
-  const { hp, taken, dealt } = preview(f, order)
+  const { hp, taken, dealt, task } = preview(f, order)
+  if (f.mission && task.gain) f.mission.progress[task.lane] += task.gain
   f.hp = hp
   f.enemy = Math.max(0, f.enemy - dealt)
   f.condition = Math.max(0, f.condition - 1)
   if ((i === 5 || i === 7) && taken > 0 && order !== intent(f) && order !== 3) f.condition = 2
   f.log = intents[intent(f)] + ' · dealt ' + dealt + ' · took ' + taken
+  if (task.gain && !task.remaining) f.log += ' · ' + grounds[i][3]
   const trip = f.calling === 2 && !f.tripped && order === 1
   if (trip) {
     f.tripped = true
@@ -167,8 +192,11 @@ export function issue(s: g.Tribe, order: number) {
   w.fight = null
   w.reportAt = i
   if (!hp) {
-    w.report =
-      'Driven back. Watch for the charge and save your push for fortifications. Local progress is safe.'
+    w.report = task.remaining
+      ? 'Driven back at ' +
+        grounds[i][0] +
+        '. Bring four slots of a local troop or repeat its task. Local progress is safe.'
+      : 'Driven back. Watch for the charge and save your push for fortifications. Local progress is safe.'
     return true
   }
   if (f.mode === 'siege') {
@@ -192,6 +220,14 @@ export function issue(s: g.Tribe, order: number) {
       ? tales[i][f.stage] + ' +' + gold + ' gold · +' + scrap + ' salvage.'
       : jobs[f.contract].join(' · ') + ' Paid in full.'
   }
+  if (f.contract >= 0 && f.mission && hp >= 60) {
+    const cargo = f.mission.progress.indexOf(3)
+    if (cargo >= 0) {
+      s.stock[cargo] += 4
+      w.report += ' +4 ' + g.supplies[cargo] + ' brought home.'
+    }
+  }
+  if (f.mission) w.report += ' ' + grounds[i][3] + ' · ' + f.turn + ' rounds · ' + hp + ' resolve left.'
   return true
 }
 export function opponent(f: Battle) {

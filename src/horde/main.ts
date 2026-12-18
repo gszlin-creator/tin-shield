@@ -1,3 +1,4 @@
+import { draft } from './terrain'
 import * as atlas from './atlas'
 import * as frontier from './frontier'
 import * as expeditions from './expeditions'
@@ -185,7 +186,7 @@ function status() {
             ? 'Warband · fight for the hearth'
             : s.world.fight.mode === 'siege'
               ? 'Horde invasion · commit reserves'
-              : 'Raiding party · up to twelve fighters',
+              : 'Raiding party · twelve slots',
         )
       : ''
   if (tab === 2 && page === 6)
@@ -1260,6 +1261,7 @@ function chime() {
   tone.stop(audio.currentTime + 0.12)
 }
 function go(t: number, p = 0) {
+  atlas.edit(-1)
   pact = -1
   asked = -1
   builtHere.clear()
@@ -1438,6 +1440,25 @@ app.addEventListener('click', (e) => {
       : null
   const previousDock = dockTab()
   switch (command) {
+    case 'swap':
+      atlas.edit(n === 2 || n === atlas.editing ? -1 : n)
+      scrollId = atlas.editing < 0 ? 'fieldTeams' : 'replacements'
+      break
+    case 'reverseTeams':
+    case 'localTeams':
+    case 'lastTeams':
+    case 'selectRole': {
+      const plan = draft(s, locationId, cityPage === 1 ? 'siege' : expeditions.mode(locationId))
+      if (command === 'reverseTeams') s.world.picks = plan.picks.reverse()
+      else if (command === 'selectRole' && atlas.editing >= 0 && s.army[n]) {
+        plan.picks[atlas.editing] = n
+        s.world.picks = plan.picks
+      } else s.world.picks = command === 'lastTeams' ? s.world.lastParty.slice() : []
+      atlas.edit(-1)
+      scrollId = 'fieldTeams'
+      pact = -1
+      break
+    }
     case 'vanguard':
       if (frontier.filesFor(s)[n]) s.world.lead = n
       break

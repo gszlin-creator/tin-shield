@@ -76,3 +76,28 @@ The second checkpoint passed both routes, a cold reload, all six variants and th
 20. Give short phones more room for orders and respect reduced motion on the chart.
 
 Final visual review replaced the temporary terrain diagram with a painted chart and retained the separate, save-driven route and border overlay. The final touch suite checks map pin separation, classroom training, a reload in the last royal fight, both verdicts, both political routes, access to both Highrook traditions and horizontal overflow. See [the combat review](COMBAT-REVIEW.md) for the policy comparison. These checks use Chromium emulation. Long sessions on physical phones, battery use and subjective touch feel remain unmeasured.
+
+## Four · the ground fights back
+
+Changes and checks were grouped across simulations, browser passes and the release suite. The combat audit keeps single-type forces separate from mixed campaign tests.
+
+1. Isolate a raid's army snapshot. Adding 1,000 reserves leaves the battle identical.
+2. Count the Chief, heavy helpers and escort in twelve slots. Test every ordered troop pair.
+3. Drop the old army-size raid checks to five slots while retaining story gates.
+4. Fill two types from available troops. Recompute at departure.
+5. Limit formations to participating troops. Check lead fallback when swapping types.
+6. Scale abilities up to four slots to prevent token recruits buying full effects.
+7. Pair each of eight hazards with two approaches. Test both at every site.
+8. Match school escorts to terrain work. Allow any crew to complete tasks by repetition.
+9. Separate terrain work from countering the next enemy attack. Forecast both in the same tap.
+10. Increase late raid pressure after the initial intent sweep cleared every raid.
+11. Reduce siege pressure and add breach damage after only seven intent-only invasions succeeded.
+12. Preserve a second target in sieges. Check rally, reload and a blocked killing blow.
+13. Reward position choices on larger fronts. Swap centre and flank on a phone.
+14. Give local picks and last party separate controls. Exercise recall on a return trip.
+15. Show illustrated inline replacements and weighted costs. Keep replacements in view.
+16. Distinguish actual and forecast progress with arrows after inspecting a 320px battle.
+17. Add water, crosswind and debris that recede with work. Respect reduced motion.
+18. Give Pip a field lesson and add hazard-specific victory and fallback messages.
+19. Pay route-specific Copper or Oak at 60 resolve on repeat contracts. Check payout once.
+20. Compare equal-cost parties across six sites. The preferred party changes between Kesh and Highrook. See [the audit](COMBAT-REVIEW.md#after-the-field-rebuild).

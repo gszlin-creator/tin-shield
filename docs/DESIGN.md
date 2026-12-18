@@ -125,3 +125,13 @@ For example, select Kesh on the river chart, then Copper Kettle on the city map,
 | Horde invasion | Claim a settlement along a charted route | Commit reserves and decide what the supply line can support | A district or city to govern |
 
 Unlock wider conflicts through evidence and capacity. A letter about the disputed ferry can arrive before the player can field a warband. Keep smaller activities accessible. Use existing heroes, duties, customs, supplies and shrine effects across scales. In a city battle, show fronts, banners and exact counts with a tap for composition. Avoid drawing one sprite per resident. Territorial decisions need a clear preview of the cost of holding ground.
+
+## Terrain and deployments
+
+Every field site presents a problem in the landscape. Attach two short actions to the existing Hold, Flank and Push controls. Give each action a troop affinity and a specialist who can substitute. Every untrained company must still be able to do the work. Keep raid costs in resident slots, including the Chief and any escort. A calling belongs to someone already present.
+
+Before departure show the actual time to finish each task with the selected troops. Let players compare two illustrated files, change one inline, choose local picks or recall their last types. Keep the navigation, order sequence and verb labels stable across widths. No dragging, timing window or colour-only instruction. On the order itself show current progress → forecast, damage and remaining resolve. Enemy counters and terrain work compete for the same turn. Use the same pure preview calculation for resolution. Recheck a 320 × 568 phone and a wide layout when adding longer names.
+
+Layer translucent moving water, wind or debris on the painted scene. Thin it as the squad works, then remove it. Freeze motion under reduced motion preferences. The text announces the clear independently of the artwork. Keep orders available when the force has enough power to finish but the way is still blocked.
+
+See [field rules](HORDE.md#field-objectives) and [the paired-party audit](COMBAT-REVIEW.md#after-the-field-rebuild).

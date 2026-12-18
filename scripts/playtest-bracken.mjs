@@ -91,6 +91,17 @@ try {
     await use('returnHere')
     assert.equal((await read()).world.calling, 2)
     await shot('ford')
+    await use('swap0')
+    await use('selectRole1')
+    assert.deepEqual((await read()).world.picks, [1, 0])
+    await use('reverseTeams')
+    assert.deepEqual((await read()).world.picks, [0, 1])
+    await use('localTeams')
+    await p
+      .locator('.muster')
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await shot('teams')
     const win = async () => {
       for (let j = 0; j < 12; j++) {
         const f = (await read()).world.fight
@@ -98,7 +109,12 @@ try {
         const intent = await p.locator('.hint').first().innerText()
         const choice = ['Charge', 'Volley', 'Fortify'].findIndex((x) => intent.includes(x))
         assert(choice >= 0, intent)
-        await use('issue' + choice)
+        const moves = await p.locator('button[data-id^="issue"]').allInnerTexts()
+        const progress = moves.slice(0, 3).map((label) => Number(label.match(/(\d)\/3/)?.[1] ?? 0))
+        const best = Math.max(...progress)
+        const order =
+          f.reserve && f.hp < 50 ? 3 : best && progress[choice] !== best ? progress.indexOf(best) : choice
+        await use('issue' + order)
       }
       assert.fail('Unresolved encounter')
     }
@@ -108,6 +124,7 @@ try {
         await use('visit2')
       }
       for (let k = 0; k < 3; k++) {
+        if (k === 1) await use('lastTeams')
         await use('raid')
         if (i === 2 && k === 2) {
           await p.reload()
@@ -134,7 +151,13 @@ try {
       await use('cityChoice11')
       await shot('siege')
       await use('issue3')
+      await use('issue1')
+      const partial = (await read()).world.fight
+      assert.equal(partial.mission.progress[1], 3)
+      await p.reload()
+      assert.deepEqual((await read()).world.fight, partial)
       await win()
+      assert.equal((await read()).world.cities[3].pact, 2, (await read()).world.report)
       await use('cityTab1')
     } else {
       await use('consider2')

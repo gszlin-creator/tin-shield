@@ -17,7 +17,14 @@ function win(s: g.Tribe, i: number, m: f.Mode) {
   let n = 0
   while (s.world.fight && n++ < 14) {
     const a = s.world.fight
-    const order = a.reserve && a.hp < 60 ? 3 : x.intent(a)
+    const moves = [0, 1, 2].map((j) => x.preview(a, j))
+    const score = moves.map((v, j) => v.task.gain * 14 + v.hp + Number(j === x.intent(a)) * 2)
+    const order =
+      a.reserve && a.hp < 55
+        ? 3
+        : moves.some((v) => v.task.gain)
+          ? score.indexOf(Math.max(...score))
+          : x.intent(a)
     x.issue(s, order)
   }
   expect(s.world.fight).toBeNull()
@@ -28,7 +35,9 @@ for (const path of [1, 2])
     for (let k = 0; k < 8; k++) {
       test('Campaign · ' + g.troops[k] + ' · ' + f.relations[path] + ' · fate ' + fate, () => {
         let s = home()
-        s.army[k] = Math.floor(440 / g.slots[k])
+        // Each army has a different mainstay and the same modest pool of local recruits.
+        s.army.fill(6)
+        s.army[k] += Math.floor(350 / g.slots[k])
         f.decide(s, 0, 6)
         f.decide(s, 0, 8)
         for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
@@ -114,6 +123,7 @@ test('Local jobs rotate with one payout and never rerun a settled story', () => 
   const c = s.world.cities[0]
   c.clears = 3
   c.raids = 3
+  const copper = s.stock[0]
   const [gold, scrap, food, tonic] = [s.gold, s.salvage, s.stock[4], s.stock[5]]
   for (let j = 0; j < 4; j++) {
     expect(x.contract(s, 0)).toBe(j)
@@ -121,6 +131,7 @@ test('Local jobs rotate with one payout and never rerun a settled story', () => 
     expect(x.issue(s, 0)).toBe(false)
   }
   expect([s.gold - gold, s.salvage - scrap, s.stock[4] - food, s.stock[5] - tonic]).toEqual([120, 15, 12, 5])
+  expect(s.stock[0] - copper).toBe(16)
   expect(c.clears).toBe(3)
 })
 test('An unpaid invasion cannot spend food twice or change a border', () => {

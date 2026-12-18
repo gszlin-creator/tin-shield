@@ -209,6 +209,8 @@ export const emptyWorld = () => ({
   crossing: false,
   torch: false,
   calling: -1,
+  picks: [] as number[],
+  lastParty: [] as number[],
   lead: 0,
   escort: -1,
   report: '',
@@ -237,6 +239,7 @@ export type Battle = {
   escort: number
   count: number
   guard: number
+  mission?: import('./terrain').Mission
   team: number[]
 }
 export function locked(s: Tribe, i: number) {

@@ -105,3 +105,22 @@ On the phone, lead with the destination, the problem, two suggested approaches a
 | Replace all combat with a tactical grid | Deep positioning and individual movement | Pinpoint taps, long battles, large art and pathfinding costs, awkward offline resolution | Defer unless the two-site prototype fails |
 
 Before expanding the roster, compare an all-purpose army with at least two equally affordable local solutions per site. Check the twelve-slot limit with a thousand reserves, a missing specialist, a fresh save and a returning save. Test whether a player can name the danger, explain their selection and recognise the result without a wiki. Measure clear time, food, rescue count, intervention count and failed attempts separately. If the same plan wins fastest and cheapest everywhere, revise the objectives before adding another class.
+
+## After the field rebuild
+
+The earlier numbers describe the baseline. Re-run the same single-type comparison with `node_modules/.bin/vite-node scripts/audit-combat.ts`. The intent-only rule now wins 124/144 raids, 45/48 warband fights and 29/48 invasions, or 198/240 compared with the previous 240/240. Always pushing wins 55/144, 28/48 and 0/48 respectively. Calling reserves whenever hurt without checking the task can waste a vital turn. These figures are diagnostic scenario counts, not win rates for people.
+
+Run `node_modules/.bin/vite-node scripts/audit-terrain.ts` for a controlled comparison. Each party fills twelve slots on the same save with the same order policy. The third story encounter at each raiding site gives the following final resolve. Zero means defeat.
+
+| Ground | Shields + Raiders | Bugbears + Archers | Local picks |
+| --- | ---: | ---: | ---: |
+| Flooded gate | 91 | 60 | 91 |
+| Crosswind | 69 | 84 | 84 |
+| Armoured drill | 91 | 33 | 96 |
+| Rockfall | 44 | 35 | 88 |
+| Rising tide | 49 | 88 | 100 |
+| Rain channels | 13 | 0 | 67 |
+
+Local picks deliberately gives a new player a competent starting point. The next playtest should check if it makes manual drafting too easy to ignore. Try keeping the same team through Highrook and Khazdrum, then bring one local specialist and keep the other place for a favourite fighter. Check the cost in turns and lost resolve. Early access to a site does not guarantee that every party can clear it.
+
+The campaign regression now gives each of eight main armies a common pool of six fighters per other type. It exercises both political routes and both verdicts with tactical orders. The separate audit still uses pure single-type forces. This distinguishes a viable campaign from the old requirement that every single troop type win every fight by following the same rule.
