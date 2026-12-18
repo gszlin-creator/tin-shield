@@ -11,3 +11,5 @@ Keep the original intent here when an idea becomes playable. The [Kesh notebook]
 
 - Jungle expedition. Discover plants and poisons in their native habitat to teach Rogues poisoncraft. Existing poison-bearing enemies and relics can foreshadow it. Explore further regional status effects for magical classes.
 - Undead citadel abandoned by an ancient necromancer. Expedition rewards unlock several kinds of undead goblins, including ghouls, skeletons and liches. Explore who still runs the place in the necromancer’s absence.
+- Desert expansion. Sand golems, desert lizardfolk and scorpion folk with readable pincers and curled tails. Sand Dancers and sand goblins as regional traditions. Optional scarab caravans rolling water stores between oases.
+- Magic academy. Send the first goblin ever accepted as a student. A school-life side game follows classes, friendships and being the only goblin on campus. Bring new magical classes back to teach the tribe after graduation. Build on the basic casters without requiring school to use them.
