@@ -4,23 +4,27 @@
 
 A single-player idle horde simulator in Kesh. You arrive in Kesh just as the town crier announces a newly discovered dungeon beneath the city. A stolen tarp under the Copper Kettle becomes the start of your warren. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
 
-**Warren plan → Chief’s Desk** gathers requests, receipts, supply gaps and field orders. Hear the first complaint at six residents in **Society**. After the Old Gate, **Trade** lets you repeat a route, meet Kesh buyers and fit out the boat. You can also reach the Desk from Den.
+Open **Tribe → Warband → Tribe’s reach** or use the shortcut on the Council Desk. Tap Warren, Kesh or World for three fixed views. Blue shows the warren, the dotted trail counts dungeon floors and gold circles mark ports you have reached.
+
+**Council → Desk** gathers requests, receipts, supply gaps and field orders. Hear the first complaint at six residents in **Society**. After the Old Gate, **Trade** lets you repeat a route, meet Kesh buyers and fit out the boat. You can also reach the Desk from Den.
 
 **[The river beneath Kesh](docs/RIVER.md)** opens after the Old Gate. Use **Den → River quay** to trade, read letters and grow a harbour. Under **Tribe → Warband → Drill yard**, compare four drills or save two exact lineups. **Tribe → Formation** offers a longer regroup for wounded fighters.
 
 **[Fireside Council](docs/FIRESIDE.md)** — After rescuing Pip, open **Tribe → Heroes**. Give two friends different posts and follow their story in **Bonds**.
+
+Pip offers skippable tips on patrol for a new tribe. Use the gear to read unlocked notes or turn tips on for an existing save. Open **Adventure → Tactics** for enemy and troop statistics, or **Tribe → Warband stats** for the roster. Follow a shortcut and use the labelled return button to get back to your previous page.
 
 ## First patrol
 
 1. Open **Adventure**. The Chief fights automatically. During a heavy attack warning, choose Brace or Counter any time before impact. Tap again to use your standing tactic. The first win brings Pip home.
 2. Open **Tribe**. Add a Raider, then welcome more goblins. Use Workers to send one to the Mine and one to the Yard. Release a goblin with the minus button to change jobs.
 3. In **Den → Build**, spend 4 Copper, 6 Oak and 10 gold on the first bunkhouse upgrade. Fishers keep the larger tribe fed.
-4. Visit **Hoard → Hunt** to repeat a floor for rare ingredients. Forge a relic in **Craft**, then display it in **Shrine**. Each floor also has a permanent trophy.
-5. Raise the first standard under **Tribe → Warband → Captain** after floor 2. Visit **Den → Kin Hall** for Fen’s pact after floor 5. Open **Research** from the bottom bar to learn discoveries. The leaf counter opens **Chronicle**. Reset lives under **Research → Settings**.
+4. Visit **Hoard → Hunt** to repeat a floor for rare ingredients. Forge a relic in **Craft**, then display it on the shrine in **Collection**. Each floor also has a permanent trophy.
+5. Raise the first standard under **Tribe → Warband → Captain** after floor 2. Visit **Den → Kin Hall** for Fen’s pact after floor 5. Open **Council → Research** to learn discoveries. The leaf counter opens **Chronicle**. The gear in the header opens **Settings**, including reset, sound and Pip’s field notes. A reset requires confirmation.
 
 Use **Track** on a build, upgrade or discovery to follow its cost across pages. **Den → Stores** shows the next twenty seconds of supply and demand. Select a workshop supply to set a stock limit. [Read the interface study](docs/UI-RESEARCH.md).
 
-In **Research**, choose Industry, Military or Kin lab. Study either route to open the last discovery. You can come back for the other. After the Old Gate, Military’s Candle Choir lets you compare the next boss’s opening blows at Fen’s map table.
+In **Council → Research**, choose Industry, Military or Kin lab. Study either route to open the last discovery. You can come back for the other. After the Old Gate, Military’s Candle Choir lets you compare the next boss’s opening blows at Fen’s map table.
 
 Build the **Command tent** after floor 5 and open it under **Den → Rooms**. Hold waits for you to challenge a boss. Challenge attacks after a win on the preceding patrol when the tribe is fed, at 80% health or better, and the warband meets its slot target. Choose extra slots and a retry limit. Set **Tribe → Intake** separately for automatic recruitment and jobs.
 

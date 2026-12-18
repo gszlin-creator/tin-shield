@@ -4,7 +4,7 @@ Goblins! is the main game. The Chief arrives in Kesh on the day the town crier a
 
 ## Geography and future chapters
 
-Kesh is the first city. Its dungeon connects the Drowned Cellars, Sunken Chapel and Poison Gardens. The Den is the tribe’s home beneath the inn. Keep its rooms separate from the dungeon’s floors. The Crown of Kesh is a local milestone. Rue’s shipping chart and the docks point to other cities and continents. Future journeys should extend the map through named roads and ports with a clear way home. Start each destination on a new chapter with its own local route and numbering. Preserve Kesh, its galleries and its Chronicle when travelling. Only Kesh is currently playable. [The quay](RIVER.md) extends its river to the outer light. Present it as a side passage from the pool. Retain the five main banners and the positions of existing rooms. The shore belongs beside the lift. Reuse the same bridge and river direction at all five stages.
+[Kesh](KESH.md) is a human-run border city on the central continent, a crossroads beside the plains where the Chief grew up. Outsiders largely classify goblins as pests or monsters. Let players encounter goblin customs early and see the city struggle to recognise them. Its dungeon connects the Drowned Cellars, Sunken Chapel and Poison Gardens. The Den is the tribe’s home beneath the inn. Keep its rooms separate from the dungeon’s floors. The Crown of Kesh is a local milestone. Rue’s shipping chart and the docks point to other cities and continents. Future journeys should extend the map through named roads and ports with a clear way home. Start each destination on a new chapter with its own local route and numbering. Preserve Kesh, its galleries and its Chronicle when travelling. Only Kesh is currently playable. [The quay](RIVER.md) extends its river to the outer light. Present it as a side passage from the pool. Retain the five main banners and the positions of existing rooms. The shore belongs beside the lift. Reuse the same bridge and river direction at all five stages.
 
 Show the manifest before dispatch. If food and crew are both short, help the player feed the tribe first. Releasing fighters and dispatching them are separate taps. Crew, cargo, journey time and payout stay fixed at departure. A letter requires a preview and an explicit seal. Personal choices should leave a trace in daily work and a line in the Chief’s book.
 
@@ -39,7 +39,7 @@ Keep the mobile dock on a single strip of parchment with fine ink dividers. Midn
 
 Place the Captain at the head of a grounded crowd. Share role indices between portraits, the Kin Hall and both pose sheets. Allow big bodies to rise above the back rank. Reduce the number of representatives before shrinking a bugbear to raider size. Check idle, contact and recovery with mixed roles and with a single recruit.
 
-The five destinations are Adventure, Tribe, Den, Hoard and Research. Research opens on knowledge purchases. The gold counter links there as well. Keep the leaf count and margin note linked directly to Chronicle, with its discoveries linking back to Research. Keep Settings a sibling of Chronicle.
+The five destinations are Adventure for fights and routes, Tribe for people and assignments, Den for rooms and production, Hoard for treasure, and Council for the Desk, Society, Trade and Research. The gold counter goes directly to Research. The leaf count and margin note open Chronicle. A gear in the header opens Settings. Keep reset behind confirmation. The current tab follows the activity, including Council for river trade. A shortcut should offer a labelled return to the originating page and reading position. A deliberate dock selection starts a new journey. Return restores the view, never an old inventory, combat state or unsigned choice.
 
 Keep Industry, Military and Kin lab visible together. Each branch shows learned count, affordability, prerequisites and the two routes side by side even on a narrow phone. A Chronicle link must return to the right study. Tie new experiments to people, local finds or working rooms in Kesh. Keep the marching count, upcoming boss and active order together. A forecast must compare the same encounter, preserve the save and leave combat warnings available before research.
 
@@ -77,7 +77,7 @@ Offer two reversible choices side by side for the posts. Every action that displ
 
 ## The Chief’s Desk
 
-The Chief keeps a board across two barrels under the Copper Kettle. A sprawling settlement earns more paperwork. Keep the Desk accessible in one tap from the open Warren plan and Den rooms. It shares the hearth illustration, chapter navigation and five-tab dock. Use ink headings, thin double rules, soft washes, hero portraits and small marginal notes. The active page takes the royal-blue brushstroke. Reserve red ink and a warning mark for exceptional combat threats. Preserve the actual signature, clock and both responses.
+The Chief keeps a board across two barrels under the Copper Kettle. A sprawling settlement earns more paperwork. Open the Desk directly from Council. Keep shortcuts on the open Warren plan and Den rooms. It shares the hearth illustration, chapter navigation and five-tab dock. Use ink headings, thin double rules, soft washes, hero portraits and small marginal notes. The active page takes the royal-blue brushstroke. Reserve red ink and a warning mark for exceptional combat threats. Preserve the actual signature, clock and both responses.
 
 Today gathers petitions, the last receipt, the next yard requirement, ready buyers, post, staffing gaps, projected stores, current objective, missing studies and hero requests. Route each entry to the screen where the player can act. Show the tracked project once, above the Desk. Keep the active voyage separate from the editable plan. Long lists of post share one entry. This is a normal page in the existing scroll surface. No horizontal gestures, independent card scrolling or timed popups. On narrow displays, picking a port brings its manifest into view.
 
@@ -88,3 +88,32 @@ A dispute should come from the growing settlement. At six residents someone has 
 The first four bunkhouse expansions allow four furnishings. Each furnishing or hearth improvement supplies one comfort. Two comfort give one morale, capped at three. Hunger suspends morale. Every supper, each staffed raw industry gets its morale in extra goods. Two morale also attracts another recruit on ordinary boss wins. A Work song or Open house spends 20 Stew and 300 gold at 21 residents. Both grant one morale for 60 beats. Choose five extra goods per staffed raw industry each supper or two additional recruits per boss. Holidays run through offline time, never stack and never repeat themselves.
 
 Drill notes explain a tradeoff and lead to an unlearned study. Pair marching hobs and bugbears one to one. Recompute guard on refits, injury and recovery. Scouts can identify a missing defence such as Pollen trials and discuss the cost of Tonic. Never simulate the fight for a scouting verdict.
+
+
+## Teaching at the point of discovery
+
+Pip’s field notes are brief, optional and tied to actual events. Each describes a choice, its effect on another system and where to try it. Put one on patrol below live orders and hide it while the player reads Tactics. Keep unlocked notes in Settings even when tips are off. Start tips on for fresh saves and off for returning tribes. Never obscure the fight or advance a tutorial by spending resources. Show rank progress, staffing and signed choices with labels or marks as well as paint.
+
+## Painting a crowd
+
+The original painted pose and two additional dye palettes give each of eight roles three looks. Preserve the outlines and paper highlights. Cache variants by pose and dye at panel resolution. Stagger movement within one shared beat. Keep support behind the front line and a clear silhouette around the Chief. Deep ranks are representatives of real assignments. The counts and stats are authoritative. Vary the sitting poses, neighbours, facing and gesture timing at the hearth.
+
+## Tribe’s reach
+
+The current map is a schematic of the warren and its connections on the central continent. It pulls back from Warren to Kesh to World. The blue footprint grows with galleries and improvements to the home. Gold flecks count residents at close range. Each explored dungeon floor extends a dotted route. Only a visit adds a gold port marker. Kesh remains human-run even at the population cap. Land beyond the plains and river is still open for the [worldbuilding pass](KESH.md). A future claim needs its own persistent record.
+
+## Map and battle direction for later chapters
+
+The following is a proposal. The current release keeps the existing Kesh dungeon and roster limits.
+
+Start at the Copper Kettle and the stairs below it. A recovered survey opens the city map of Kesh. River letters and scouts gradually sketch the surrounding country on the same sheet. Pull back to see known cities, tap a city to read its districts and tap a site to enter it. Give the camera a fixed, hand-composed 2D view for each destination. No pinch, drag, wheel zoom, free panning or inertia in the game map. Keep browser accessibility zoom available. The player chooses a marked destination and the camera glides along the established route to its framing. A labelled Back action retraces the route to the previous composition. Adjacent destinations can use directional signs. Keep the same landmark visible through the move for orientation. Use an immediate cut with reduced motion. Reframe on rotation around the selected destination. Never show a grid of undiscovered cities.
+
+For example, select Kesh on the river chart, then Copper Kettle on the city map, then the cellar stairs in the inn. Back returns to the inn, then Kesh, then the river chart. Each view should be legible while the camera is still. The game can add new cities and paths without changing the framing of an existing destination.
+
+| Scale | First opportunity | Main choice | Lasting result |
+| --- | --- | --- | --- |
+| Raiding party | Descend into the dungeon beneath Kesh | Who goes and how to answer the next blow | Rescues, treasure and clues |
+| Warband | Another tribe disputes the ferry toll | Put ranged troops behind cover or reinforce a flank | Passage, an agreement or a rival |
+| Horde invasion | Claim a settlement along a charted route | Commit reserves and decide what the supply line can support | A district or city to govern |
+
+Unlock wider conflicts through evidence and capacity. A letter about the disputed ferry can arrive before the player can field a warband. Keep smaller activities accessible. Use existing heroes, duties, customs, supplies and shrine effects across scales. In a city battle, show fronts, banners and exact counts with a tap for composition. Avoid drawing one sprite per resident. Territorial decisions need a clear preview of the cost of holding ground.

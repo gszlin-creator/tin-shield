@@ -197,3 +197,11 @@ export function purchase(s: Tribe, kind: Project, k: number) {
   }
   return true
 }
+
+export const known = (s: Tribe, k: number) => !!(s.finds[k] || s.crafted[k] || s.works[k])
+export const chance = (s: Tribe, n: number) => (s.misses[region(n)] + 1 >= limit(s) ? 100 : odds(s, n))
+export const clues = [
+  'Something pearly rattles in the wash.',
+  'A small chime answers the chapel bell.',
+  'One flower in the garden opens after dark.',
+]

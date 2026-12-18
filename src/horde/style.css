@@ -2098,3 +2098,157 @@ section .project {
   content: '⚠ ';
   color: #932519;
 }
+header button[data-id='settings'] {
+  flex: 0 0 44px;
+  min-height: 44px;
+}
+.pipNote {
+  display: grid;
+  gap: 6px;
+  border-block: 3px double #a16a2d8c;
+  padding: 7px;
+  background: radial-gradient(ellipse at left top, #3954901f, transparent 84%);
+}
+.pipNote > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #7c2914;
+}
+.pipNote q {
+  font-style: italic;
+  line-height: 1.25;
+}
+.pipNote .likeness {
+  width: 42px;
+}
+.pipNote .pill,
+.councilTabs .pill {
+  min-height: 44px;
+  padding-inline: 2px;
+}
+[data-id='returnHere'] {
+  text-align: left;
+  color: var(--blue);
+  min-height: 44px;
+}
+.census,
+.statBook {
+  display: grid;
+  gap: 7px;
+  padding: 6px 0;
+}
+.statBook > div:not(.heading, .lineup) {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px dotted #a97e47;
+}
+.distribution,
+.legend {
+  display: flex;
+  gap: 1px;
+  overflow: hidden;
+}
+.distribution {
+  height: 11px;
+  border-radius: 35%;
+  border: 1px solid #8b5723;
+}
+.legend {
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  font-size: 0.88rem;
+}
+.legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-radius: 50%;
+}
+.ink0 {
+  background: #2d477c;
+}
+.ink1 {
+  background: #617636;
+}
+.ink2 {
+  background: #246b73;
+}
+.ink3 {
+  background: #9b301e;
+}
+.ink4 {
+  background: #c38f32;
+}
+.distribution i {
+  background-image: var(--wash);
+  background-blend-mode: soft-light;
+}
+.rankDots {
+  font-size: 0.8rem;
+  color: #8a4c0a;
+}
+.staffed {
+  background: linear-gradient(98deg, #34549021, transparent);
+  color: var(--blue);
+}
+.ailment {
+  color: #802611;
+  font-weight: 800;
+}
+.relics button {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.altar button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.relics .workArt {
+  width: 100%;
+}
+.atlasInk {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  display: block;
+  overflow: hidden;
+  border-block: 3px double var(--gold);
+  background: #c48e3224;
+  isolation: isolate;
+}
+.camera {
+  transform-origin: 0 0;
+  transition: transform 0.55s ease-in-out;
+}
+.focus0 .camera {
+  transform: translate(-156px, -252px) scale(3);
+}
+.focus1 .camera {
+  transform: translate(-43px, -81px) scale(1.7);
+}
+.mapNames {
+  font-size: 18px;
+  font-weight: 850;
+  font-style: italic;
+  fill: #402311;
+  stroke: #ffdfa4;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.focus0 .mapNames,
+.focus2 .residents {
+  display: none;
+}
+.tradeDot {
+  background: #e6a510;
+  border: 1px solid #60330c;
+}
+@media (prefers-reduced-motion: reduce) {
+  .camera {
+    transition: none;
+  }
+}

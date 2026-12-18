@@ -130,7 +130,67 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 type Brush = CanvasRenderingContext2D
-function stamp(c: Brush, key: Sheet, i: number, x: number, y: number, w: number, h = w, mirror = false) {
+// Two extra dye lots per painted cell. Preserve the ink, paper highlights and alpha.
+// Cache at panel resolution instead of filtering the entire crowd on every frame.
+const dyes = new Map<string, HTMLCanvasElement>()
+function dyed(
+  key: Sheet,
+  i: number,
+  look: number,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const id = key + ':' + i + ':' + look
+  const cached = dyes.get(id)
+  if (cached) return cached
+  const cell = document.createElement('canvas')
+  cell.width = cell.height = 176
+  const ctx = cell.getContext('2d')!
+  ctx.drawImage(img, x, y, w, h, 0, 0, 176, 176)
+  const pixels = ctx.getImageData(0, 0, 176, 176),
+    d = pixels.data
+  for (let j = 0; j < d.length; j += 4) {
+    if (!d[j + 3]) continue
+    const r = d[j],
+      g = d[j + 1],
+      b = d[j + 2],
+      light = (r * 3 + g * 6 + b) / 10
+    if (light < 38 || light > 222) continue
+    const skin = g > b * 1.25 && g >= r * 0.9
+    const fur = r > g && g > b && r < g * 1.65
+    const shade =
+      look === 1
+        ? skin
+          ? [0.63, 1.08, 0.82]
+          : fur
+            ? [0.84, 0.75, 0.66]
+            : [1.22, 0.68, 0.43]
+        : skin
+          ? [1.1, 1.04, 0.62]
+          : fur
+            ? [1.37, 1.12, 0.91]
+            : [0.5, 0.86, 1.19]
+    const mix = Math.min(0.88, (light - 38) / 45, (222 - light) / 39)
+    for (let k = 0; k < 3; k++) d[j + k] += mix * (light * shade[k] - d[j + k])
+  }
+  ctx.putImageData(pixels, 0, 0)
+  dyes.set(id, cell)
+  return cell
+}
+function stamp(
+  c: Brush,
+  key: Sheet,
+  i: number,
+  x: number,
+  y: number,
+  w: number,
+  h = w,
+  mirror = false,
+  look = 0,
+) {
   const img = images.get(key)
   if (!img) return
   const [cols, rows] = grids[key],
@@ -153,17 +213,35 @@ function stamp(c: Brush, key: Sheet, i: number, x: number, y: number, w: number,
     c.translate(2 * x, 0)
     c.scale(-1, 1)
   }
-  c.drawImage(
-    img,
-    sw * (i % cols) + pad,
-    sh * Math.floor(i / cols) + pad,
-    sw - 2 * pad,
-    sh - 2 * pad,
-    x - w / 2,
-    y - h,
-    w,
-    h,
-  )
+  if (look)
+    c.drawImage(
+      dyed(
+        key,
+        i,
+        look,
+        img,
+        sw * (i % cols) + pad,
+        sh * Math.floor(i / cols) + pad,
+        sw - 2 * pad,
+        sh - 2 * pad,
+      ),
+      x - w / 2,
+      y - h,
+      w,
+      h,
+    )
+  else
+    c.drawImage(
+      img,
+      sw * (i % cols) + pad,
+      sh * Math.floor(i / cols) + pad,
+      sw - 2 * pad,
+      sh - 2 * pad,
+      x - w / 2,
+      y - h,
+      w,
+      h,
+    )
   if (mirror) c.restore()
 }
 const wave = (t: number) => Math.sin(t * Math.PI * 2)
@@ -449,6 +527,7 @@ function fighter(
   y: number,
   h: number,
   ground?: number,
+  look = 0,
 ) {
   const m = motion(role, order, time)
   const stacked = ground === undefined
@@ -456,7 +535,18 @@ function fighter(
     py = y + (stacked ? 0 : m.dy)
   const size = m.pose === 'brace' ? h * guardScale[role] : h
   if (ground !== undefined) shadow(c, px, ground, h)
-  stamp(c, m.pose, role, px, py, size)
+  const waiting = m.pose === 'folk' && look === 1 && time > 1.2
+  stamp(
+    c,
+    waiting ? 'brace' : m.pose,
+    role,
+    px,
+    py,
+    waiting ? size * guardScale[role] : size,
+    waiting ? size * guardScale[role] : size,
+    false,
+    look,
+  )
   return { x: px, y: py, size }
 }
 // One arrow or sunbolt per represented ranged role keeps large formations readable.
@@ -496,9 +586,28 @@ function missile(c: Brush, role: number, x: number, y: number, t: number, counte
   }
   c.restore()
 }
+const lookAt = (roles: number[], j: number) =>
+  roles.slice(0, j).filter((role) => role === roles[j]).length % 3
+const offsets = [-6, 7, 1, -9, 4, 10, -3, 9, -8]
 function pack(c: Brush, s: g.Tribe, t: number, elapsed: number) {
   const line = g.active(s)
-  const roles = crowd(s, [6, 6, 8, 9][line])
+  const ranks = g.field(s)
+  const roles = crowd(s, ranks < 12 ? 6 : ranks < 40 ? 8 : 9)
+  // Depth is representative. Protect the silhouettes of the front four and let a
+  // single wave of movement cross the back ranks before the vanguard hits.
+  const reserves = ranks >= 150 ? 14 : ranks >= 40 ? 7 : 0
+  for (let j = 0; j < reserves; j++) {
+    const role = roles[(j * 5 + 2) % roles.length]
+    const lane = j % 7,
+      far = j < reserves - 7,
+      u = elapsed - 0.03 * lane
+    const h = heights[role] * (far ? 0.55 : 0.68)
+    const x = 22 + lane * 44 + (far ? 19 : 0) + offsets[j % 9] * 0.45 + arc(u / 0.87) * 16
+    const y = (far ? 147 : 177) + offsets[(j + 3) % 9]
+    const pose = u > 0 && u < 0.69 ? motion(role, s.lastOrder, u).pose : 'folk'
+    stamp(c, pose, role, x, y, h, h, false, (j + 1) % 3)
+  }
+  if (line !== 1) roles.sort((a, b) => Number([2, 3, 7].includes(b)) - Number([2, 3, 7].includes(a)))
   const top = line === 1 && roles.length >= 2 ? roles.pop() : undefined
   const n = roles.length
   const order = s.lastOrder
@@ -507,21 +616,32 @@ function pack(c: Brush, s: g.Tribe, t: number, elapsed: number) {
     const role = roles[j],
       back = n > 4 && j < n - 4
     const lane = back ? j : Math.max(0, j - (n - 4))
-    const x0 = back ? 80 + j * (n === 9 ? 49 : 61) : 63 + lane * 68
+    const x0 = back ? 51 + j * (n === 9 ? 55 : 65) : 55 + lane * 71
     const y0 = back ? 201 + (j % 2) * 10 : 232 + (j % 2) * 9
-    const h = heights[role] * (back ? 0.91 : 1)
-    const delay = order === 0 ? 0 : (j % 4) * 0.034
+    const look = lookAt(roles, j),
+      h = heights[role] * (back ? 0.83 : 1) * (reserves ? 0.9 : 1) * [1, 0.93, 1.05][look]
+    const delay = (j % 4) * (order === 0 ? 0.018 : 0.06) + (back ? 0 : 0.095)
     const time = elapsed >= 0 ? Math.max(0, elapsed - delay) : 2
     const advance =
       order === 0 || role === 2 || role === 3 ? 0 : arc(time / 0.91) * (line === 3 ? 43 : line === 2 ? 21 : 0)
-    const x = x0 + advance + wave(t * 0.42 + j) * 3
+    const x = x0 + offsets[j] + advance + wave(t * 0.43 - lane * 0.07) * 4
     const y = y0 - (order === 0 && time < 0.86 ? 0 : Math.max(0, wave(t * 1.13 + j * 0.31)) * 3)
-    const body = fighter(c, role, order, time, x, y, h, y0)
+    const body = fighter(c, role, order, time, x, y, h, y0, look)
     if (role === 2 || role === 3) shots.set(role, [body.x + h * 0.33, body.y - h * 0.62])
     if (j === 0 && top !== undefined) {
       const contact = body.y - body.size * 0.69
       const rider = Math.min(heights[top], Math.max(70, contact))
-      fighter(c, top, order, time, body.x + 7, contact, rider)
+      fighter(
+        c,
+        top,
+        order,
+        time,
+        body.x + 7,
+        contact,
+        rider,
+        undefined,
+        roles.filter((v) => v === top).length % 3,
+      )
       if (top === 2 || top === 3) shots.set(top, [body.x + rider * 0.3, contact - rider * 0.46])
     }
   }
@@ -602,10 +722,11 @@ function gathering(c: Brush, s: g.Tribe, t: number) {
       rear = j >= 10
     const x = [390, 212, 550, 113, 649, 314, 472, 53, 709, 254][lane] + (rear ? (j < 20 ? 32 : -27) : 0)
     const role = roles[seated + j] ?? (s.crew.some(Boolean) ? 8 + (j % 7) : 15)
-    const size = (heights[role] ?? 94) * (rear ? 0.87 : 1.06)
+    const look = lookAt(roles, seated + j),
+      size = (heights[role] ?? 94) * (rear ? 0.81 : 1.04) * [1, 0.92, 1.06][look]
     const y = (j >= 20 ? 157 : rear ? 176 : 196) + ((j * 7) % 9)
     shadow(c, x, y, size)
-    stamp(c, 'folk', role, x, y, size, size, x > 385)
+    stamp(c, 'folk', role, x + wave(t * 0.09 + j) * 3, y, size, size, j % 4 === 0 ? x < 385 : x > 385, look)
   }
   // The cloth clears the back row. Seated goblins hide the foot of the pole.
   standard(c, s, 411, 207, 206)
@@ -616,11 +737,22 @@ function gathering(c: Brush, s: g.Tribe, t: number) {
     const role = roles[j] ?? (j % 3 === 1 ? 1 : 0)
     const x = circle[j],
       y = [216, 211, 221, 218, 235, 233, 251, 250, 247][j]
-    const size = restSizes[role] * (j >= 6 ? 0.88 : standing ? 0.94 : 1)
-    const phase = (t * (0.15 + role * 0.009) + j * 0.381 + role * 0.13) % 1
-    const gesture = t > 0 && (phase > 0.7 || (role === 2 && phase > 0.31 && phase < 0.43))
+    const look = lookAt(roles, j),
+      size = restSizes[role] * [1, 0.91, 1.05][look] * (j >= 6 ? 0.88 : standing ? 0.94 : 1)
+    const phase = (t * (0.13 + role * 0.009 + look * 0.032) + j * 0.381 + role * 0.13) % 1
+    const gesture = phase > 0.54 || (role === 2 && phase > 0.31 && phase < 0.43)
     shadow(c, x, y, size)
-    stamp(c, 'leisure', role * 2 + Number(gesture), x, y, size, size, x > 385)
+    stamp(
+      c,
+      'leisure',
+      role * 2 + Number(gesture),
+      x + offsets[j] * 0.55,
+      y,
+      size,
+      size,
+      j % 3 === 2 ? x < 385 : x > 385,
+      look,
+    )
   }
   if (seated < 7) fire(c, 420, 194, t)
   if (s.pop >= 51) fire(c, 201, 54, t)

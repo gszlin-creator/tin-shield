@@ -1,3 +1,5 @@
+import * as fx from './effects'
+const notebook = (enabled = true) => ({ enabled, read: [] as string[] })
 import * as civic from './civic'
 import { harbour, arrive, repeat, building } from './river'
 import { free, strength, slots, fitRoster, drillBook, files, distribute, drillIndex } from './roster'
@@ -103,6 +105,8 @@ export function found(now: number) {
     ...w.foundation(now),
     heroes: heroes.roll(),
     river: harbour(),
+    guide: notebook(),
+    effects: fx.clean(),
     civic: civic.town(),
     drills: drillBook(),
     ticks: 0,
@@ -367,8 +371,10 @@ export function display(s: Tribe, n: number) {
   if (!treasures[n] || !(n >= 20 ? s.crafted[n - 20] : has(s, n))) return
   const k = treasures[n].slot
   s.shrine[k] = s.shrine[k] === n ? -1 : n
+  s.hp = Math.min(s.hp, maxHP(s))
 }
 function reset(s: Tribe) {
+  s.effects = fx.clean()
   s.enemy = targetHP(s.zone, s.contract >= 0)
   s.turn = 0
   s.order = -1
@@ -555,6 +561,16 @@ function victory(s: Tribe) {
       : r.enemy + ' · +' + paid + ' gold'
   if (foundRare && !first && s.wins.reduce((a, b) => a + b, 0) > 1)
     s.last = 'Rare find · ' + w.rare[w.region(n)]
+  if (s.shrine[0] === 20 && heavy(s)) {
+    s.salvage += 3
+    s.last += ' · Claw +3 salvage'
+  }
+  if (s.shrine[2] === 12 && wounded(s)) {
+    const k = s.wounds.findIndex(Boolean)
+    s.wounds[k]--
+    s.army[k]++
+    s.last += ' · Bell returned a fighter'
+  }
   if (commandAt(s, n + 1) && s.rally.mode === 2 && !s.rally.paused && rallyReady(s)) {
     s.zone = n + 1
     s.last = 'Fen marches on ' + routes[s.zone].enemy
@@ -566,15 +582,20 @@ export const healing = (s: Tribe) =>
   Math.min(maxHP(s) - s.hp, Math.ceil(maxHP(s) * (0.3 + 0.2 * s.studies[4])))
 export function forecast(s: Tribe, order = nextOrder(s)) {
   const manual = heavy(s) && s.order >= 0 && s.order === order
-  const damage = Math.floor(
-    (power(s) *
-      (s.captain >= 3 && heavy(s) ? 1.1 : 1) *
-      (order === 1 ? (manual ? 3 : 2) : 1) *
-      (active(s) === 3 && heavy(s) ? 2 : 1) +
-      (heavy(s) ? boon(s, 'skill damage') : 0)) *
-      (s.contract === 1 && !synergy(s) ? 0.5 : 1),
-  )
-  const tonic = heavy(s) && s.stock[5] > 0 && !(manual && order === 0)
+  const damage =
+    fx.poison(s.effects.foe, targetHP(s.zone, s.contract >= 0)) +
+    Math.floor(
+      fx.attack(s.effects.band) *
+        fx.exposed(s.effects.foe) *
+        (power(s) *
+          (s.captain >= 3 && heavy(s) ? 1.1 : 1) *
+          (order === 1 ? (manual ? 3 : 2) : 1) *
+          (active(s) === 3 && heavy(s) ? 2 : 1) +
+          (heavy(s) ? boon(s, 'skill damage') : 0)) *
+        (s.contract === 1 && !synergy(s) ? 0.5 : 1),
+    )
+  const caught = s.turn === 2 && s.shrine[1] === 21
+  const tonic = !caught && heavy(s) && s.stock[5] > 0 && !(manual && order === 0)
   let multiplier = (s.charter === 1 ? 0.85 : 1) * (1 - 0.05 * equipped(s, 1))
   if (heavy(s)) {
     if (s.zone >= 5 && s.zone < 8 && active(s) === 1) multiplier *= 0.75
@@ -583,15 +604,18 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
     if (s.contract === 0 && order !== 0) multiplier *= 2
   }
   const taken =
-    damage >= s.enemy
+    damage >= s.enemy || caught
       ? 0
-      : Math.ceil(
-          incoming(s) *
+      : fx.poison(s.effects.band, maxHP(s)) +
+        Math.ceil(
+          fx.attack(s.effects.foe) *
+            fx.exposed(s.effects.band) *
+            incoming(s) *
             multiplier *
             (order === 0 ? (manual ? 0 : 0.2) : 1) *
             (tonic ? (s.studies[12] ? 0.35 : 0.5) : 1),
         )
-  return { damage, taken, tonic }
+  return { damage, taken, tonic, caught }
 }
 function tick(s: Tribe, made?: number[]) {
   // Complete the holiday's last shift and fight before the bells fall silent.
@@ -631,6 +655,7 @@ function advance(s: Tribe, made?: number[]) {
     return
   }
   if (hit.tonic) s.stock[5]--
+  fx.exchange(s, heavy(s) && order !== 0 && !hit.tonic && hit.taken > 0)
   s.taken = hit.taken
   s.hp = Math.max(0, s.hp - s.taken)
   s.turn++
@@ -647,6 +672,7 @@ function advance(s: Tribe, made?: number[]) {
     ' dealt · −' +
     s.taken +
     ' HP'
+  if (hit.caught) s.last = 'Carapace caught the blow · ' + s.damage + ' dealt'
   if (s.hp) return
   s.drills.loss = {
     zone: s.zone,
@@ -781,6 +807,7 @@ export function restore(tribe: Tribe) {
   const s = {
     ...found(tribe.time),
     ...tribe,
+    guide: tribe.guide ?? notebook(false),
     river: { ...harbour(), ...tribe.river },
     heroes: { ...heroes.roll(), ...tribe.heroes },
   }

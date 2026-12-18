@@ -108,7 +108,7 @@ function roster(s: g.Tribe, i: number) {
       .map((p, j) => {
         const met = h.ready(s, j),
           post = r.posts.indexOf(j)
-        return `<button data-id="hero${j}" aria-pressed="${j === i}" class="${met ? '' : 'unknown'}">${portrait(j)}<b>${p.name}</b>${small(r.joined[j] ? (post < 0 ? 'Resting' : h.posts[post]) : met ? 'Invite' : s.front >= p.floor ? 'Kin Hall' : 'Floor ' + p.floor)}</button>`
+        return `<button data-id="hero${j}" aria-pressed="${j === i}" class="${met ? '' : 'unknown'}">${portrait(j)}${r.joined[j] ? '<span class="rankDots" aria-label="Rank ' + h.rank(s, j) + '">' + '◆'.repeat(h.rank(s, j)) + '◇'.repeat(3 - h.rank(s, j)) + '</span>' : ''}<b>${p.name}</b>${small(r.joined[j] ? (post < 0 ? 'Resting' : '✓ ' + h.posts[post]) : met ? 'Invite' : s.front >= p.floor ? 'Kin Hall' : 'Floor ' + p.floor)}</button>`
       })
       .join('') +
     '</div>'
@@ -228,7 +228,7 @@ function tale(s: g.Tribe, k: number, pending: number) {
   const story =
     d >= 0
       ? tip(t.ends[d]) +
-        title(t.choices[d], reward(d) + ' while paired') +
+        title('✓ ' + t.choices[d], reward(d) + ' while paired') +
         (active && d === 1 && !s.crew[t.job]
           ? action('job' + t.job, 'Staff ' + g.sites[t.job + 1], 'Bond needs ' + g.work[t.job])
           : !active

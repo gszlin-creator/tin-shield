@@ -72,6 +72,13 @@ try {
     await use('unroll')
     await use('desk0')
     await shot('today')
+    await use('reach')
+    for(const level of [1,2,0]){
+      await use('focusMap'+level)
+      const frame = await p.locator('.atlasInk.focus' + level).boundingBox()
+      assert(frame.height > 160 && frame.width < width, 'Map must fill the page at a readable scale')
+    }
+    await use('returnHere')
     if (phone) {
       const client = await p.context().newCDPSession(p)
       const send = (type, x, y) =>

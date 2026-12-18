@@ -1,3 +1,4 @@
+import { enchantment } from './effects'
 import { people } from './heroes'
 import * as g from './tribe'
 import * as w from './works'
@@ -23,7 +24,11 @@ function bill(s: g.Tribe, b: w.Bill) {
 const choice = (k: number, selected: number, id: string, label: string) =>
   btn(id + k, workArt(k + (id === 'plot' ? 3 : 6)) + label, k === selected)
 const farmLink = (s: g.Tribe, k: number) =>
-  action('source' + k, 'Hunt for ' + w.rare[k], w.zones[k] + ' · ' + s.finds[k] + ' stored')
+  action(
+    'source' + k,
+    w.known(s, k) ? 'Hunt for ' + w.rare[k] : 'Investigate a rumour',
+    w.zones[k] + ' · ' + s.finds[k] + ' stored',
+  )
 export function planning(s: g.Tribe, k: number) {
   const site = w.host[k],
     b = w.price(s, 'build', k)
@@ -118,6 +123,7 @@ export function craftedCard(s: g.Tribe, k: number) {
       t.name + ' · ' + (rank ? 'Rank ' + rank + '/3' : 'Unmade'),
       slots[k] + ' · Warren · ' + (rank ? bonus(rank) : bonus(1)) + ' on display',
     ) +
+    tip(enchantment(n)) +
     (rank
       ? btn(
           'display' + n,
@@ -130,10 +136,12 @@ export function craftedCard(s: g.Tribe, k: number) {
   )
 }
 export function workshop(s: g.Tribe, k: number) {
+  if (!w.known(s, k))
+    return title('The smith’s notebook', 'Recipes come from rare finds') + tip(w.clues[k]) + farmLink(s, k)
   const b = w.price(s, 'craft', k)
   return (
     '<div class="picks">' +
-    ['Claw', 'Shield', 'Lantern'].map((name, i) => choice(i, k, 'recipe', name)).join('') +
+    w.crafts.map((name, i) => (w.known(s, i) ? choice(i, k, 'recipe', name) : '')).join('') +
     '</div>' +
     '<div class="commission">' +
     craftedCard(s, k) +
@@ -160,9 +168,19 @@ export function hunting(s: g.Tribe, k: number) {
     left = Math.max(1, w.limit(s) - s.misses[k])
   return (
     '<div class="picks">' +
-    w.rare.map((x, i) => btn('source' + i, workArt(i) + x, i === k)).join('') +
+    w.rare
+      .map((x, i) =>
+        s.front >= w.starts[i] || w.known(s, i)
+          ? btn('source' + i, w.known(s, i) ? workArt(i) + x : w.zones[i], i === k)
+          : '',
+      )
+      .join('') +
     '</div>' +
-    title(w.zones[k], s.finds[k] + ' stored · guaranteed within ' + left + ' wins here') +
+    title(w.zones[k], 'Guaranteed within ' + left + ' wins here') +
+    (w.known(s, k)
+      ? action('relic' + k, w.crafts[k], s.finds[k] + ' ' + w.rare[k] + ' stored · View recipe')
+      : tip(w.clues[k])) +
+    small('Each win rolls once. All floors here share the guarantee. A find restarts the count.') +
     '<div class="rail"><i style="width:' +
     (1 - left / w.limit(s)) * 100 +
     '%"></i></div>' +
@@ -179,7 +197,7 @@ export function hunting(s: g.Tribe, k: number) {
     (s.front < start
       ? btn('map', 'Reach floor ' + (start + 1))
       : g.routes
-          .slice(start, end + 1)
+          .slice(start, Math.min(s.front, end) + 1)
           .map((r, i) => {
             const n = start + i
             return btn(
@@ -188,13 +206,7 @@ export function hunting(s: g.Tribe, k: number) {
                 (n + 1) +
                 ' · ' +
                 r.enemy +
-                small(
-                  (n > s.front ? 'Locked · ' : '') +
-                    w.odds(s, n) +
-                    '% ' +
-                    w.rare[k] +
-                    (r.boss ? ' · Boss' : ''),
-                ),
+                small(w.chance(s, n) + '% per win' + (r.boss ? ' · Boss' : '')),
               s.farm === n,
               n > s.front || s.contract >= 0,
             )

@@ -132,6 +132,7 @@ try {
   await p.locator('.gallery:has([data-gallery="3"])').tap()
   await painted('[data-working] canvas[data-crew="2"]')
   await tab(4)
+  await tap('library')
   assert.equal(await p.locator('.leaf.learned').count(), 2)
   await tap('journal')
   assert.equal(await p.locator('.history button').count(), 53)

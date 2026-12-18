@@ -86,6 +86,7 @@ function today(s: g.Tribe) {
   return (
     note(
       title('On the blotter', 'Copper Kettle Inn') +
+        action('reach', 'Tribe’s reach', s.pop + ' residents · ' + s.front + ' floors explored') +
         (i >= 0
           ? action('desk1', c.petitions[i].title, 'Hear the complaint')
           : action('desk1', 'Life under the inn', moods(s))) +
@@ -218,13 +219,13 @@ function society(s: g.Tribe, pick: number) {
         btn('input4', 'Kitchen →'),
     ) +
     note(
-      title('Warren customs', 'Signed in gravy') +
+      title('Warren customs', v.votes.filter((n) => n >= 0).length + ' / 3 signed') +
         c.petitions
           .map((q, j) =>
             v.votes[j] < 0
               ? small(q.title + ' · ' + q.at + ' residents')
               : tip(
-                  '<b>' +
+                  '<b>✓ ' +
                     q.answers[v.votes[j]] +
                     '</b> · ' +
                     q.effects[v.votes[j]] +
@@ -408,16 +409,16 @@ function workshop(s: g.Tribe) {
 export function desk(s: g.Tribe, page: number, pick: number) {
   return (
     '<div class="desk">' +
-    group(['Today', 'Society', 'Trade'].map((x, k) => btn('desk' + k, x, k === Math.min(2, page)))) +
     (page === 0
       ? today(s)
       : page === 1
         ? society(s, pick)
         : s.front < 8
           ? action('map', 'Follow the draught', 'Clear the Old Gate on floor 8 to reach the quay')
-          : group(['Orders', 'Buyers', 'Fittings'].map((x, k) => btn('desk' + (2 + k), x, page === 2 + k))) +
+          : action('quay', 'River quay', 'Voyages, shipyard and letters') +
+            group(['Orders', 'Buyers', 'Fittings'].map((x, k) => btn('desk' + (2 + k), x, page === 2 + k))) +
             [orders, market, workshop][page - 2](s)) +
-    btn('page0', '← Den rooms') +
+    btn('tab2', 'Den rooms') +
     '</div>'
   )
 }

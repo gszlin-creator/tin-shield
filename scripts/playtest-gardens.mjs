@@ -110,6 +110,7 @@ try {
     }
     if (t % 3 === 1) {
       await tap('tab4')
+      await tap('library')
       for (const [i, branch] of (process.env.COMMAND_TENT
         ? [0, 1, 2, 1, 1, null, 0, 0, 1, 2, 2, 0, 2, 1]
         : [0, 1, 2, 1, 1]
@@ -170,6 +171,7 @@ try {
           s.stock[3] >= [2, 5, 9][i]
         ) {
           await tap('tab3')
+          await tap('page0')
           await tap('recipe' + i)
           if (await tap('forge' + i, true)) {
             await tap('display' + (20 + i))

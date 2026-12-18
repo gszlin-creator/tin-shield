@@ -1,5 +1,11 @@
 # Kesh mobile playtest
 
+## Navigation, discoveries and combat effects
+
+A fresh save using the new controls in 390 × 844 touch Chromium cleared floor 20 at 20m15s and reached the Outer Light at 23m45s on an accelerated game clock. The run used 660 taps, finished with 600 residents, one defeat and visits to all six ports. No browser errors were logged. The campaign ran before the final map and Council illustration adjustments. Treat this as a check that the route works. A scripted player spends resources much faster than someone reading the story.
+
+A visual check caught the global icon height shrinking Tribe’s reach into a strip. The Desk test now measures the map at all three scales and checks return navigation. The existing touch test also covers Pip’s opening note and both answers to the reset prompt.
+
 ## Chief’s Desk and Kesh trade
 
 Two fresh 390 × 844 Chromium touch runs used the normal controls with an accelerated clock. Neither measures real play time or physical phone performance.

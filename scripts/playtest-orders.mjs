@@ -121,6 +121,7 @@ try {
     await use('page3')
     await use('meet3')
     await use('tab3')
+    await use('page0')
     for (let k = 0; k < 3; k++) {
       await use('recipe' + k)
       await use('forge' + k)
@@ -160,6 +161,7 @@ try {
     await use('less5')
     await use('attempts1')
     await use('tab4')
+    await use('library')
     for (const [i, root, choice, end] of [
       [0, 0, 6, 11],
       [1, 1, 8, 4],
@@ -182,6 +184,7 @@ try {
       10,
     )
     await use('tab4')
+    await use('library')
     await use('branch1')
     await use('pinstudy3')
     await use('tab2')

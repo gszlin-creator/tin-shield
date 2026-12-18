@@ -1,6 +1,6 @@
 # Goblins! · Founding a tribe
 
-The Chief left home to try a ridiculous idea. What if goblins planned ahead? The Chief arrives in Kesh as the city announces a newly discovered dungeon beneath its streets. The first rat gives up a prisoner. Pip needs a bed. The next three want supper. A place under the Copper Kettle becomes a warren, and the warren can send an army under Kesh.
+On the plains beside [Kesh](KESH.md), the Chief’s small tribe competed with dozens of others. The Chief left home to try a ridiculous idea. What if goblins planned ahead? The Chief arrives in Kesh as the city announces a newly discovered dungeon beneath its streets. The first rat gives up a prisoner. Pip needs a bed. The next three want supper. A place under the Copper Kettle becomes a warren, and the warren can send an army under Kesh.
 
 ## One population
 
@@ -98,7 +98,7 @@ Clear floor 1 to choose one specialisation. Switching is free. Merchants increas
 
 Adventure offers Regroup when the warband slot count is below the recommendation before a boss or after a loss. It pins the last cleared floor and shows progress toward the suggested slot count. Stop farming to resume travel. With Command tent orders off, the player chooses when to retry.
 
-The Hoard opens on Craft. The hiding place becomes a treasure room with the floor 5 trophy and a great vault with the floor 14 trophy. Spending gold never reverses those milestones. The three foreground positions show regional finds and crafted relics. Hunt pins one accessible floor until the player stops, travels, takes a contract or falls back. Ordinary foes drop 1–3 salvage and bosses drop 5–7. A Tide shell comes from the Cellars, a Votive bell from the Chapel, and a Night orchid from the Gardens. Base odds are 3% on a region’s opening floor, 5% on later ordinary floors and 12% on bosses. Each region counts its own misses. The fortieth win guarantees a rare if none dropped earlier. Offline and online victories use the same saved random sequence.
+The Hoard opens on Collection. Show only discovered trophies and forged items. A rumour leads to a hunt, the first rare find reveals its recipe and a forged relic remains in the collection. The shrine gains a slot when the tribe owns something that fits. Show the current occupant, replacement cost in lost effects and any change in family synergy. The hiding place becomes a treasure room with the floor 5 trophy and a great vault with the floor 14 trophy. Spending gold never reverses those milestones. The three foreground positions show regional finds and crafted relics. Hunt pins one accessible floor until the player stops, travels, takes a contract or falls back. Ordinary foes drop 1–3 salvage and bosses drop 5–7. A Tide shell comes from the Cellars, a Votive bell from the Chapel, and a Night orchid from the Gardens. Base odds are 3% on a region’s opening floor, 5% on later ordinary floors and 12% on bosses. Each region counts its own misses. The fortieth win guarantees a rare if none dropped earlier. Offline and online victories use the same saved random sequence.
 
 The Foundry can temper three Warren pieces through three ranks each. Display the Kettle claw for 5% power per rank, Carapace for 5% damage reduction per rank or Witchlight for two extra percentage points of rare chance per rank. Any two count as a matching family. Floor trophies keep their permanent bonuses even if replaced on the shrine.
 
@@ -134,3 +134,20 @@ Track follows a single construction stage or discovery. It reports the next prer
 ## River trade and the Drill yard
 
 See [The river beneath Kesh](RIVER.md) for the stages, crew rules, cargo, letters and drills. The quay opens at eight cleared floors. Its crew uses the same free population as manual assignment. Intake respects worker priorities before the next fighter in a mixed file. Refit spends only current marching slots. Recall may also draw from free residents. Brindle’s ward choice adds one patient per treatment. This affects the displayed wait, live combat and time away.
+
+
+## Conditions and relic triggers
+
+Open Tactics during a fight to inspect both sides. Enemy numbers there are after guard and before situational modifiers. The three-turn forecast uses the actual combat routine. Each side can carry one condition. The duration counts exchanges, pauses at rest and clears on encounter reset. Existing saves start with both clear. A heavy attack applies its condition only if it deals damage through an unblocked reply without Tonic.
+
+| Condition | Effect |
+| --- | --- |
+| Poison | Add 1% of the target’s maximum HP, rounded up, to the next two damage rolls. |
+| Burn | Amplify the next two incoming attacks by 20%. |
+| Shock | Amplify the next incoming attack by 35%. |
+| Paralysis | Halve the next outgoing attack. |
+| Stun | Skip the next ordinary attack. The three-beat clock continues. |
+
+Opening hits rotate through displayed enchanted pieces, in shelf order, once every three beats. Bilge fang, Dusk lily and Heart of Rue poison. Bottled wobble and Pew pincer paralyse. Storm coil shocks. Everwick and Witchlight burn. Porter’s stomp stuns. An opening hit can never cancel the following heavy beat.
+
+Carapace catches the first heavy of every fight without using Tonic. A displayed Cracked bell brings one patient back to duty on a patrol win. A Kettle claw finishing on a heavy beat brings three extra salvage from that patrol. Contracts retain their separate victory rewards. Ownership and display remain separate. Each floor bonus stays with the tribe, while special triggers follow the shrine.
