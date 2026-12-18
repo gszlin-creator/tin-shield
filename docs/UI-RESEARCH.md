@@ -29,3 +29,17 @@ For direct player evidence, see the [Slay the Spire Steam review archive](https:
 ## Checks for future passes
 
 At 320 pixels wide, return to a tracked project after changing a workshop limit. Check that the right article is in view, the note clears on purchase and scrolling still works. Compare predicted stock against twenty seconds of unchanged play, including a meal. Verify that a paused workshop spends nothing during offline progress. Watch the Tribe at low and high population with motion enabled and reduced.
+
+## Mobile management and the Fireside Council
+
+I checked the following mobile games using public game sources and archived publisher descriptions. Direct Apple store lookup was unavailable. The counts are historical Steam recommendations from the archive above. They say nothing about current mobile downloads or retention.
+
+| Game and evidence | Design question | Decision in Kesh |
+| --- | --- | --- |
+| [Fallout Shelter](https://store.steampowered.com/app/588430/) · 63,280 positive out of 71,420. The [publisher description archive](https://github.com/NewbieIndieGameDev/steam-insights/blob/4530e75befa1a01da33d77ffaab3d4e76fdaa766/descriptions.zip) describes resident jobs, training, personal lives and exploring outside the vault. | How do individual people stay meaningful when the settlement grows? | Promote known residents into two visible posts. Players can keep staffing hundreds of workers as groups. A named resident brings their own benefit to a shift. |
+| [Stardew Valley](https://store.steampowered.com/app/413150/) · 756,701 positive out of 769,592. The same archive describes changing dialogue, schedules and individual scenes. | Can a player notice a friendship forming before the payoff? | Six pairs get a halfway exchange, a hand-painted scene and a permanent entry about what the player chose. Context changes dialogue after defeat, during hunger and as the dungeon opens. |
+| [Unciv on Android](https://play.google.com/store/apps/details?id=com.unciv.app) · [citizen focus and reassignment](https://github.com/yairm210/Unciv/blob/bf3fe836a37b93eefd6cf4ef1f556da486b7a66e/core/src/com/unciv/ui/screens/cityscreen/CitizenManagementTable.kt#L60-L87) | How much work should it take to switch jobs? | Show both posts beside the portrait. State who will be relieved or swapped. Allow the player to staff a missing job with one free worker. |
+| [Industry Idle on iOS](https://apps.apple.com/us/app/industry-idle-factory-tycoon/id1554773046) · [policy cost and active state](https://github.com/fishpondstudio/IndustryIdle/blob/2f0cc5092ae1a4a6efd9d99aa07521e2d660666e/assets/Script/UI/PolicyCenterPage.ts#L72-L106) | How do people know what a standing choice is doing? | Put the rate and active state on the post itself. Attribute the actual Hearth contribution in Stores. Surface a blocking production limit in the tracked cost. |
+| [Mindustry](https://github.com/Anuken/Mindustry/blob/19a0f40d44514f4802a8b79770456e7e32e34da0/core/src/mindustry/input/MobileInput.java#L226-L288) · mobile confirmation and cancellation | Which taps should require a second decision? | Make reassignment immediate and reversible. Give permanent story decisions a preview, Go back and Write it down. Scouting tells the player what will happen before a boss challenge. |
+
+These sources informed the mechanics and interaction design. The stories, characters, portraits, banners and vignettes belong to the Kesh setting. See the [council review](FIRESIDE.md) for the iteration record.

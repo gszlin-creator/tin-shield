@@ -118,6 +118,28 @@ try {
         await tap('study' + i, true)
       }
     }
+    if (process.env.HEROES) {
+      const v = await read()
+      const r = v.heroes
+      const fresh = [v.pop > 1, ...v.kin.slice(0, 3)].findIndex((ready, i) => ready && !r.joined[i])
+      const title = r.xp.findIndex((x, i) => x >= 20 && r.titles[i] < 0)
+      const rotating = !!process.env.ROTATE
+      const story = r.bonds.findIndex((b, i) => b >= 30 && r.decisions[i] === -1)
+      if (fresh >= 0 || title >= 0 || story >= 0) {
+        await tap('tab1')
+        await p.locator('.fireLink').tap()
+        taps++
+        if (await tap(rotating ? 'choose1' : 'choose0', true)) await tap(rotating ? 'resolve1' : 'resolve0')
+        else if (fresh >= 0) {
+          await tap('hero' + fresh)
+          await tap('invite' + fresh)
+          if (fresh < 2 || rotating) await tap('appoint' + (1 - (fresh % 2)))
+        } else {
+          await tap('hero' + title)
+          await tap('honour' + (1 - (title % 2)))
+        }
+      }
+    }
     if (investment) {
       s = await read()
       const chapel = s.front >= 8 && s.front < 14
@@ -219,7 +241,21 @@ try {
       !delegate && process.env.HOLD_GUARD && s.front === 16 && s.army.reduce((sum, n) => sum + n, 1) < 250
     if (training && s.farm < 0) await tap('farm15')
     if (!training && s.farm === 15) await tap('stopFarm')
-    if (s.front > s.zone && !s.rest && !training && !delegate) await tap('zone' + s.front, true)
+    if (s.front > s.zone && !s.rest && !training && !delegate) {
+      const danger = p.locator('.scout.loss')
+      if (process.env.SCOUT && (await danger.count())) {
+        const switchTo = danger.locator('[data-id^=policy]')
+        if (await switchTo.count()) {
+          await switchTo.tap()
+          taps++
+        }
+        if (await danger.count()) {
+          console.log('Training before', s.front + 1)
+          continue
+        }
+      }
+      await tap('zone' + s.front, true)
+    }
     if (s.front === 19) await saveShot('orchard')
   }
   assert.equal((await read()).front, 20)
@@ -231,6 +267,12 @@ try {
     }
     assert.equal(end.captain, 3)
     assert.deepEqual(end.shrine, [20, 21, 22])
+  }
+  if (process.env.HEROES) {
+    const r = (await read()).heroes
+    console.log('Council', r)
+    assert.ok(r.decisions.includes(process.env.ROTATE ? 1 : 0))
+    assert.deepEqual(r.joined, [true, true, true, true])
   }
   assert.deepEqual(errors, [])
 } finally {

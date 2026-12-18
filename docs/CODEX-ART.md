@@ -84,3 +84,9 @@ The Hoard grows from a box of buttons and a stolen spoon to chests, pearls and a
 The gathering outside the Copper Kettle Inn uses the leisure plate. Read its 4 × 4 cells in pairs, in troop order. A Raider drinks, a Shield yawns, an Archer strums, a Shaman tends a light, a Hob eats, a Bugbear helps itself to honey, a Fomirelin smells a flower and a Lord laughs. Keep gestures on separate clocks with the seat and contact shadow planted. With reduced motion use the first illustration of each pair.
 
 The Chief sits in the middle. Reserve places by the fire for different folk before weighting additional onlookers by the roster. A mature crowd can show up to 32 companions. Place taller onlookers in the gaps and keep the front edge uneven. Combat formations and shoulder riders belong on patrol.
+
+## Named goblins
+
+The portraits and colours use 2 × 2 transparent sheets in reading order. Pip wears a patched red hat and carries a spoon. Fen wears a pot helm and blue scarf. Brindle has a red kerchief, shaggy cinnamon fur and a nose for honey. Saff wears purple, brass spectacles and a white quill. Keep the curved eyes and broken sepia contours legible at the smallest roster size.
+
+The six episodes use a two-column, three-row sheet. Pair Pip with each of the others, then Fen with Brindle and Saff, then Brindle with Saff. One shared prop carries the incident. Let the ink sit directly on the page. Use the same small painting in the Chronicle. Draw earned colours between the standing crowd and the seated circle in Tribe, and ahead of the pack behind the Chief on patrol.

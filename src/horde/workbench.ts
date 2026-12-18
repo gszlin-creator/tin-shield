@@ -1,3 +1,4 @@
+import { people } from './heroes'
 import * as g from './tribe'
 import * as w from './works'
 import { btn, small, title, tip, face, group, num, action } from './markup'
@@ -75,7 +76,15 @@ export function hall(s: g.Tribe) {
         return (
           `<article class="commission"><div class="heir">${face(p.role)}<div><b>${g.troops[p.role]}</b>${small(g.roles[p.role])}</div></div>` +
           (s.kin[k]
-            ? tip(p.result) + btn('tab1', 'Joined · Manage warband')
+            ? tip(p.result) +
+              (k < 3
+                ? action(
+                    'hero' + (k + 1),
+                    people[k + 1].name + (s.heroes.joined[k + 1] ? ' · Council' : ' · Invite to council'),
+                    people[k + 1].trade,
+                  )
+                : '') +
+              btn('tab1', 'Joined · Manage warband')
             : !known
               ? small('Look for clues on floor ' + p.gate + ' · ' + g.routes[p.gate - 1].name)
               : tip(p.story) +

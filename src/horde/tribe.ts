@@ -1,3 +1,4 @@
+import * as heroes from './heroes'
 import { discoveries } from './discoveries'
 export { study } from './discoveries'
 import { routes, treasures as trophies } from './campaign'
@@ -93,13 +94,14 @@ export function found(now: number) {
   return {
     time: now,
     ...w.foundation(now),
+    heroes: heroes.roll(),
     ticks: 0,
     pop: 1,
     waiting: 0,
     army: zeros(8),
     crew: zeros(7),
     limits: Array<number>(7).fill(-1),
-    pin: null as { kind: 'build' | 'upgrade' | 'study'; index: number; level: number } | null,
+    pin: null as { kind: 'build' | 'upgrade' | 'study' | 'gift'; index: number; level: number } | null,
     wounds: zeros(8),
     stock: [0, 0, 14, 0, 0, 0, 0],
     gold: 0,
@@ -176,6 +178,7 @@ export const maxHP = (s: Tribe) =>
   s.army[6] * 10 +
   boon(s, 'HP')
 export const guard = (s: Tribe) =>
+  heroes.watch(s, 'guard') +
   s.upgrades[10] +
   8 * s.seals[1] +
   s.army[7] * 2 +
@@ -187,6 +190,7 @@ export const guard = (s: Tribe) =>
 export const power = (s: Tribe) =>
   Math.floor(
     (6 +
+      heroes.watch(s, 'power') +
       chief(s) * 2 +
       2 * s.upgrades[8] +
       boon(s, 'power') +
@@ -269,7 +273,7 @@ export function leaveContract(s: Tribe) {
   reset(s)
   s.last = 'Contract ended · Back on patrol'
 }
-export const feast = (s: Tribe) => Math.ceil(s.pop / 6)
+export const feast = (s: Tribe) => Math.max(1, Math.ceil(s.pop / 6) - Number(s.heroes.gifts[0]))
 export function recruitable(s: Tribe) {
   return Math.min(s.waiting, beds(s) - s.pop, Math.floor(s.stock[2] / 2))
 }
@@ -416,7 +420,7 @@ function produce(s: Tribe, made?: number[]) {
     if (made) made[2]++
   }
   for (let j = 0; j < 7; j++) {
-    const count = output(s, j)
+    const count = output(s, j) + (j < 3 && s.ticks % 10 === 0 ? heroes.hearth(s, j) : 0)
     if (!count) continue
     if (j >= 3) recipes[j].forEach((n, k) => (s.stock[k] -= n * count))
     s.stock[j] += count
@@ -429,7 +433,8 @@ function produce(s: Tribe, made?: number[]) {
   }
   if (s.stock[2] >= feast(s)) s.hungry = false
   if (s.ticks % (s.rooms[6] ? 3 : 8) === 0) {
-    let bedsLeft = Math.ceil(s.pop / 18) + s.upgrades[9] + (s.rooms[6] ? 2 * s.studies[8] : 0)
+    let bedsLeft =
+      Number(s.heroes.gifts[1]) + Math.ceil(s.pop / 18) + s.upgrades[9] + (s.rooms[6] ? 2 * s.studies[8] : 0)
     for (let k = 0; k < s.wounds.length && bedsLeft; k++) {
       const healed = Math.min(bedsLeft, s.wounds[k])
       s.wounds[k] -= healed
@@ -454,7 +459,8 @@ function victory(s: Tribe) {
     r = routes[n],
     first = ++s.wins[n] === goals[n]
   const paid = Math.floor(
-    ((1 + s.studies[5]) * r.reward + boon(s, 'gold per win')) * (s.charter === 0 ? 1.3 : 1),
+    ((1 + s.studies[5]) * r.reward + heroes.watch(s, 'gold per win') + boon(s, 'gold per win')) *
+      (s.charter === 0 ? 1.3 : 1),
   )
   s.gold += paid
   const foundRare = w.scavenge(s, n)
@@ -479,6 +485,8 @@ function victory(s: Tribe) {
     10 +
       Math.ceil(field(s) * (n >= 14 ? 0.55 : n >= 8 ? 0.75 : 1)) +
       (active(s) === 0 ? 5 : 0) +
+      3 * Number(s.heroes.gifts[2]) +
+      heroes.watch(s, 'HP per win') +
       boon(s, 'HP per win') +
       (s.captain >= 2 ? Math.ceil(maxHP(s) * 0.05) : 0) +
       (stew ? 12 + 12 * s.studies[7] : 0),
@@ -531,6 +539,8 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
 function tick(s: Tribe, made?: number[]) {
   s.ticks++
   produce(s, made)
+  const host = heroes.people[s.heroes.posts[1]]
+  heroes.shift(s, !!host && !!s.crew[host.job])
   s.damage = s.taken = 0
   if (s.rest || !s.patrol) {
     if (s.rest) s.rest--
@@ -634,9 +644,14 @@ export function lookout(s: Tribe) {
 export function ledger(s: Tribe) {
   const copy = structuredClone(s),
     made = zeros(supplies.length)
-  for (let i = 0; i < 10; i++) tick(copy, made)
+  let hearth = zeros(3)
+  for (let i = 0; i < 10; i++) {
+    if ((copy.ticks + 1) % 10 === 0) hearth = hearth.map((_, j) => heroes.hearth(copy, j))
+    tick(copy, made)
+  }
   return made.map((n, k) => ({
     made: n,
+    hearth: hearth[k] ?? 0,
     used: s.stock[k] + n - copy.stock[k],
     net: copy.stock[k] - s.stock[k],
   }))
@@ -683,7 +698,7 @@ function excavate(s: Tribe, i: number) {
   if (i > 0 && !s.depths.includes(i)) s.depths.push(i)
 }
 export function restore(tribe: Tribe) {
-  const s = { ...found(tribe.time), ...tribe }
+  const s = { ...found(tribe.time), ...tribe, heroes: { ...heroes.roll(), ...tribe.heroes } }
   s.studies = discoveries.map((_, k) => tribe.studies?.[k] ?? 0)
   // Keep access to every folk already encountered on older campaigns.
   if (!tribe.policy) s.policy = 2
@@ -723,4 +738,17 @@ export function improve(s: Tribe, i: number) {
   s.stock[1] -= p.oak
   s.upgrades[i]++
   excavate(s, i)
+}
+
+// Simulate a manual trip, with the same healing, production and wounds as live play.
+export function scout(s: Tribe, n: number, policy = s.policy) {
+  const trial = structuredClone(s)
+  travel(trial, n)
+  trial.policy = policy
+  for (let turn = 1; turn <= 24; turn++) {
+    tick(trial)
+    if (trial.wins[n] > s.wins[n]) return { result: 'win', turn, hp: trial.hp }
+    if (trial.losses > s.losses) return { result: 'loss', turn, hp: 0 }
+  }
+  return { result: 'open', turn: 24, hp: trial.hp }
 }

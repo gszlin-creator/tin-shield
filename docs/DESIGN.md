@@ -58,3 +58,9 @@ The [earlier project archive](https://github.com/gszlin-creator/tin-shield/tree/
 ## Decisions across pages
 
 Follow the [interface research notes](UI-RESEARCH.md). Keep the current project within the scrolling page, below urgent battle orders. Use tabular figures for comparisons and a signed change so colour is optional. A supply should lead to the place where a player can change its production. Show the outcome of a combat order before committing, with arithmetic available in the expanded forecast.
+
+## A council at the inn
+
+Use [the Fireside Council](FIRESIDE.md) as the pattern for named people. Introduce a friend through something the player has done. Give them a reason to care about a particular job, a line of dialogue that changes as the world changes and a visible effect on the work. Preserve mass assignment for everyone else.
+
+Offer two reversible choices side by side for the posts. Every action that displaces someone names them. Keep story decisions in the ordinary page flow, with a readable preview, an explicit commitment and an exit. The Chronicle should lead back to the people involved. Test touch on a screen tall enough for the entire page and one where the invitation would otherwise be beneath the dock.

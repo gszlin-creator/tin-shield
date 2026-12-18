@@ -109,3 +109,7 @@ Each branch has one foundation, two independent experiments and a final discover
 Den → Stores forecasts production and use over the next twenty seconds. Select a row to reach the job or the construction it needs. Workshops can hold 10 or 50 units, pause or run without a cap. These orders apply offline too. Pausing leaves the workers assigned. A full store never discards surplus. At 600 beds, workshops release the bunk budget and protect only 30 Copper, 30 Oak and 8 Steel plus the usual meal reserve. To free the workers, use the minus control. The last bunk expansion takes 18 Steel. If the Foundry is set to 10, raise the limit to 50 or Unlimited before saving up for it.
 
 Track follows a single construction stage or discovery. It reports the next prerequisite, then shortages, then readiness. Select the note to return or use × to drop it. Completion clears it. See [design evidence and examples](UI-RESEARCH.md).
+
+## Fireside Council
+
+[Heroes and Bonds](FIRESIDE.md) open through the prisoner rescue and Kin Hall. Personal requests spend ordinary supplies and respect project tracking. Production caps still apply. Council bonuses run through the same simulation as the ledger, scouting and time away. A boss preview on the road simulates up to 24 turns from current conditions. Its alternative tactic is offered only when the simulation wins. Players can still attack, train or use their own manual timing.

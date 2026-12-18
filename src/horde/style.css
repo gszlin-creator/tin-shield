@@ -222,12 +222,12 @@ main {
 #app[data-rank='1']:after {
   opacity: 0.7;
 }
+.notice[hidden] {
+  display: none;
+}
 .notice {
-  position: fixed;
-  top: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
+  display: block;
+  margin: 0 auto 6px;
   padding: 10px;
   border: 3px double var(--gold);
   width: min(90%, 560px);
@@ -1761,4 +1761,183 @@ section .project {
 .turn small {
   font-size: 0.83rem;
   color: inherit;
+}
+
+/* The innkeeper's roll. Portraits use the ink silhouette as their border. */
+.fireLink,
+.heroIntro,
+.portraits button,
+.fireside,
+.anecdote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fireLink {
+  width: 100%;
+  padding: 3px 7px;
+  text-align: left;
+  color: var(--blue);
+  border-block: 3px double var(--gold);
+  background: linear-gradient(95deg, #dcae4836, transparent);
+}
+.fireLink span {
+  flex: 1;
+}
+.fireLink strong {
+  font-size: 1.7rem;
+}
+.likeness {
+  display: block;
+  flex: none;
+  width: 54px;
+  aspect-ratio: 1;
+  background: url(./plates/heroes.webp) 0 0/200% 200% no-repeat;
+}
+.fireside,
+.anecdote {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+}
+.portraits,
+.pairList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.portraits button {
+  flex-direction: column;
+  padding: 4px 0;
+  gap: 0;
+  color: var(--blue);
+  border-bottom: 3px double transparent;
+}
+.portraits .likeness {
+  width: min(96%, 84px);
+}
+.portraits .unknown .likeness {
+  filter: sepia(0.95);
+  opacity: 0.59;
+}
+.portraits button[aria-pressed='true'] {
+  border-color: var(--red);
+  color: var(--red);
+  background: radial-gradient(ellipse, #ffc14459, transparent 75%);
+}
+.portraits small {
+  margin: 0;
+}
+.heroIntro {
+  padding: 7px 0;
+  border-block: 3px double var(--gold);
+}
+.heroIntro b,
+.anecdote h2 {
+  font-size: 1.29rem;
+  color: var(--red);
+}
+.heroIntro .likeness {
+  width: min(32%, 135px);
+}
+.heroIntro .saying {
+  display: block;
+  font-style: italic;
+  line-height: 1.2;
+  margin-top: 5px;
+}
+.pairList {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fireside .pill {
+  padding: 6px 3px;
+}
+.fireside .preview {
+  text-align: center;
+  color: var(--blue);
+}
+.fireside .rail {
+  margin: 0;
+}
+.anecdote h2 {
+  margin: 0;
+  text-align: center;
+}
+.storyHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-block: 3px double var(--gold);
+  padding: 5px 0;
+}
+.storyHead > div {
+  flex: 1;
+}
+.storyHead .heading {
+  border: 0;
+  background: none;
+  text-align: center;
+  padding: 0;
+  margin: 0;
+}
+.episode {
+  flex: none;
+  display: block;
+  width: 39%;
+  aspect-ratio: 1.5;
+  background: url(./plates/tales.webp) 0 0/200% 300% no-repeat;
+}
+@media (max-width: 809px) {
+  .fireside {
+    scroll-margin-top: 6px;
+  }
+  .fireside .portraits .likeness {
+    width: min(85%, 62px);
+  }
+}
+.scout .heading {
+  background: linear-gradient(90deg, #ad753026, transparent);
+}
+.scout.win .heading {
+  background: linear-gradient(90deg, #7e9c394f, transparent);
+}
+.scout.win .heading b {
+  color: #38561a;
+}
+.scout.loss .heading {
+  background: linear-gradient(90deg, #be352d32, transparent);
+}
+.scout .pill {
+  width: 100%;
+}
+.colours {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  color: var(--blue);
+  border-block: 3px double var(--gold);
+}
+.colours i {
+  display: block;
+  background: url(./plates/colours.webp) 0 0/200% 200%;
+  width: 72px;
+  aspect-ratio: 1;
+  flex: none;
+}
+.colours[aria-pressed='true'] {
+  background: linear-gradient(90deg, #29498927, transparent);
+}
+.history button .likeness,
+.history button .episode {
+  float: left;
+  width: 68px;
+  margin: 0 10px 2px 0;
+}
+.history button .episode {
+  width: 95px;
+}
+.history button + button {
+  border-top: 1px solid #a16a2d73;
 }

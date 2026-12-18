@@ -1,3 +1,5 @@
+import { group, btn, tip } from './markup'
+import { stories } from './heroes'
 import { discoveries } from './discoveries'
 import * as w from './works'
 import * as g from './tribe'
@@ -111,6 +113,7 @@ function unlocked(s: g.Tribe) {
     ...studies.flatMap((story, i) =>
       s.studies[i] ? [{ name: discoveries[i].name, story, id: 'discovery' + i }] : [],
     ),
+    ...stories(s),
   ]
 }
 // New leaves and galleries are append-only, even when a worker moves away.
@@ -119,16 +122,40 @@ export function entries(s: g.Tribe) {
   for (const leaf of book) if (!s.leaves.includes(leaf.name)) s.leaves.push(leaf.name)
   return book.sort((a, b) => s.leaves.indexOf(b.name) - s.leaves.indexOf(a.name))
 }
-export function chronicle(s: g.Tribe) {
-  const all = entries(s)
+export function chronicle(s: g.Tribe, filter = 0) {
+  const book = entries(s)
+  const visible = book.filter(
+    (e) =>
+      !filter ||
+      (filter === 1
+        ? /^(hero|tale)/.test(e.id)
+        : filter === 2
+          ? e.id.startsWith('find')
+          : !/^(hero|tale|find)/.test(e.id)),
+  )
   return (
+    group(['All', 'Heroes', 'Road', 'Den'].map((name, i) => btn('journalFilter' + i, name, filter === i))) +
     '<div class="history"><h2>Notes from the Copper Kettle Inn</h2><small>' +
-    all.length +
-    (all.length === 1 ? ' entry' : ' entries') +
+    visible.length +
+    (visible.length === 1 ? ' entry' : ' entries') +
     ' in the Chief’s hand</small>' +
-    all
-      .map((e) => '<button data-id="' + e.id + '"><b>' + e.name + ' ›</b>' + e.story + '</button>')
-      .join('') +
+    (visible.length
+      ? visible
+          .map((e) => {
+            const k = Number(e.id.slice(4))
+            const art = e.id.startsWith('tale')
+              ? `<i class="episode" style="background-position:${(k % 2) * 100}% ${Math.floor(k / 2) * 50}%"></i>`
+              : e.id.startsWith('hero')
+                ? `<i class="likeness" style="background-position:${(k % 2) * 100}% ${Math.floor(k / 2) * 100}%"></i>`
+                : ''
+            return '<button data-id="' + e.id + '">' + art + '<b>' + e.name + ' ›</b>' + e.story + '</button>'
+          })
+          .join('')
+      : tip(
+          filter === 1
+            ? 'Invite Pip under Tribe → Heroes to start the first leaf.'
+            : 'Clear a dungeon floor to record the tale.',
+        )) +
     '</div>'
   )
 }

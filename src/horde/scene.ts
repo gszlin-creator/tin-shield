@@ -1,3 +1,4 @@
+import colours from './plates/colours.webp'
 import * as g from './tribe'
 import { host, kin } from './works'
 import standards from './plates/standards.webp'
@@ -25,6 +26,7 @@ const sources = {
   camp,
   hallsOfTrade,
   citadel,
+  colours,
   standards,
   vault,
   halls,
@@ -47,6 +49,7 @@ const grids: Record<Sheet, number[]> = {
   camp: [2, 6],
   hallsOfTrade: [2, 6],
   citadel: [2, 6],
+  colours: [2, 2],
   standards: [3, 1],
   vault: [1, 3],
   halls: [1, 3],
@@ -90,7 +93,7 @@ function roomSheet(i: number, level: number): Sheet {
 function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
   if (tab === 0 && s.patrol && !s.rest)
     return [
-      ...(s.captain ? ['standards' as const] : []),
+      ...(s.heroes.banner >= 0 ? ['colours' as const] : s.captain ? ['standards' as const] : []),
       'lands',
       'chief',
       'march',
@@ -98,7 +101,8 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
       'tokens',
       ...(g.field(s) > 1 || s.studies[5] ? (['folk', 'action'] as const) : []),
     ]
-  if (tab === 1) return ['standards', 'districts', 'props', 'march', 'folk', 'leisure']
+  if (tab === 1)
+    return [s.heroes.banner >= 0 ? 'colours' : 'standards', 'districts', 'props', 'march', 'folk', 'leisure']
   if (tab === 3) return ['vault', 'works', 'folk', 'tokens']
   if (tab === 2 && job === 10) return ['halls', 'folk', 'action']
   if (tab === 4) return [s.rooms[4] ? 'districts' : 'den', 'props', 'march']
@@ -330,7 +334,10 @@ function room(c: Brush, s: g.Tribe, i: number, t: number, small = false) {
 }
 
 // Clip the three uneven, overlapping pennant bounds in sheet space.
-function standard(c: Brush, level: number, x: number, y: number, h: number) {
+function standard(c: Brush, s: g.Tribe, x: number, y: number, h: number) {
+  const level = s.captain
+  if (s.heroes.banner >= 0) return stamp(c, 'colours', s.heroes.banner, x - h * 0.31, y, h)
+
   const img = images.get('standards')
   if (!img || !level) return
   const scale = h / 1024
@@ -435,8 +442,9 @@ function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
   const base = group ? 353 : 270
   const x = base + (k < 0 ? 85 * k : k < 0.84 ? Math.sin((k * Math.PI) / 0.84) * 67 : 0)
   const h = group ? 137 : 155
-  standard(c, s.captain, base - 42, 226, 216)
+  if (group && s.heroes.banner < 0) standard(c, s, base - 42, 226, 216)
   if (group) pack(c, s, t, k)
+  if (!group || s.heroes.banner >= 0) standard(c, s, base - 28, 220, 218)
   shadow(c, x, 232, h)
   if (s.studies[5]) stamp(c, hit ? 'action' : 'folk', 7, x, 232, h)
   else if (k < 0) {
@@ -488,7 +496,6 @@ function gathering(c: Brush, s: g.Tribe, t: number) {
       if (spare >= 0) roles[spare] = visitor.role
       else if (roles.length < seated) roles.push(visitor.role)
     }
-  standard(c, s.captain, 392, 207, 202)
   if (!count) stamp(c, 'props', 1, 154, 213, 127)
   const standing = count - seated
   for (let j = standing - 1; j >= 0; j--) {
@@ -501,6 +508,8 @@ function gathering(c: Brush, s: g.Tribe, t: number) {
     shadow(c, x, y, size)
     stamp(c, 'folk', role, x, y, size, size, x > 385)
   }
+  // The cloth clears the back row. Seated goblins hide the foot of the pole.
+  standard(c, s, 411, 207, 206)
   // The Chief always has a seat at the fire, including the first evening.
   shadow(c, 386, 218, 116)
   stamp(c, 'march', 5, 386, 218, 116)
@@ -524,7 +533,7 @@ function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: 
   if (tab === 1) {
     stamp(c, 'districts', s.pop >= 51 ? 5 : s.pop >= 6 ? 4 : 6, 384, 256, 768, 256)
     if (job === -2) {
-      standard(c, s.captain, 332, 235, 226)
+      standard(c, s, 332, 235, 226)
       shadow(c, 406, 233, 170)
       stamp(c, 'march', t % 6 > 5 ? 2 : 0, 406, 233, 170)
       if (s.pop > 1) stamp(c, 'folk', 0, 540, 228, heights[0])

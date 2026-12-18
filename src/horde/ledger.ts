@@ -1,3 +1,4 @@
+import { gifts } from './heroes'
 import * as g from './tribe'
 import { discoveries, requirement } from './discoveries'
 import { btn, group, small, title, num, tip } from './markup'
@@ -11,8 +12,20 @@ export function pinButton(s: g.Tribe, kind: Work, index: number) {
   return `<button class="bookmark" aria-pressed="${active}" data-id="pin${kind}${index}">${active ? '★ Tracked' : '☆ Track'}</button>`
 }
 export function toggle(s: g.Tribe, kind: Work, index: number) {
-  const level = kind === 'study' ? s.studies[index] : kind === 'upgrade' ? s.upgrades[index] : s.rooms[index]
+  const level =
+    kind === 'gift'
+      ? 0
+      : kind === 'study'
+        ? s.studies[index]
+        : kind === 'upgrade'
+          ? s.upgrades[index]
+          : s.rooms[index]
   s.pin = s.pin?.kind === kind && s.pin.index === index ? null : { kind, index, level }
+}
+export function capWarning(s: g.Tribe, j: number, cost: number) {
+  const limit = s.limits[j]
+  if (s.stock[j] >= cost || limit < 0 || limit >= cost) return ''
+  return g.supplies[j] + (limit ? ' capped at ' + limit : ' paused') + ' · Need ' + cost + ' total'
 }
 export function progress(s: g.Tribe) {
   const p = s.pin
@@ -25,6 +38,17 @@ export function progress(s: g.Tribe) {
     gold = 0,
     steel = 0,
     sigils = 0
+  if (p.kind === 'gift') {
+    const a = gifts[i]
+    if (!a || s.heroes.gifts[i]) return null
+    const need = a.cost - s.stock[a.job]
+    return {
+      name: a.name,
+      detail:
+        capWarning(s, a.job, a.cost) ||
+        (need > 0 ? 'Need ' + need + ' ' + g.supplies[a.job] : 'Ready to give'),
+    }
+  }
   if (p.kind === 'study') {
     if (s.studies[i]) return null
     const d = discoveries[i]
@@ -56,7 +80,7 @@ export function progress(s: g.Tribe) {
       gate && s.front < gate
         ? 'Clear floor ' + gate
         : missing.length
-          ? 'Need ' + missing.join(' · ')
+          ? capWarning(s, 3, steel) || capWarning(s, 6, sigils) || 'Need ' + missing.join(' · ')
           : 'Ready to ' + (p.kind === 'study' ? 'learn' : p.kind),
   }
 }
@@ -109,10 +133,10 @@ export function stores(s: g.Tribe, icons: string[]) {
     title('Next 20 seconds', 'Forecast at current orders, including meals and patrols.') +
     '<div class="stockbook"><div><span>In store</span><span>Made</span><span>Used</span><span>Net</span></div>' +
     rows
-      .map(({ made, used, net }, i) => {
+      .map(({ made, used, net, hearth }, i) => {
         const locked = !g.unlocked(s, false, i)
         const id = locked ? 'site' + (i + 1) : 'job' + i
-        return `<button data-id="${id}"><span>${icon(icons[i])}${g.supplies[i]} · ${num(s.stock[i])}</span><span>${made}</span><span>${used}</span><strong class="${net < 0 ? 'short' : net > 0 ? 'done' : ''}">${net > 0 ? '+' : ''}${net}</strong>${small(supplyNote(s, i, made) + ' ›')}</button>`
+        return `<button data-id="${id}"><span>${icon(icons[i])}${g.supplies[i]} · ${num(s.stock[i])}</span><span>${made}</span><span>${used}</span><strong class="${net < 0 ? 'short' : net > 0 ? 'done' : ''}">${net > 0 ? '+' : ''}${net}</strong>${small(supplyNote(s, i, made) + (hearth ? ' · Includes ' + hearth + ' from Hearth' : '') + ' ›')}</button>`
       })
       .join('') +
     '</div>' +

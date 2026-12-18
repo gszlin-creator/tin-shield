@@ -1,5 +1,22 @@
 # Kesh mobile playtest
 
+## Fireside Council
+
+These are fresh saves using the same 390 × 844 Chromium touch setup, fixed starting time and accelerated game clock. The pilot checks progress at 24-second intervals after the opening. It buys all three standards and equips the three crafted relics. No manual Brace or Counter. Time includes recovery.
+
+| Route | All 20 floors | Defeats | Population | Shared stories |
+| --- | ---: | ---: | ---: | ---: |
+| Before the council, corrected reserves | 17m 54s | 7 | 490 | — |
+| Fen on patrol, Pip at the hearth, immediate challenges | 18m 18s | 10 | 491 | 1 |
+| Same posts, consult scout | 15m 30s | 0 | 477 | 1 |
+| Rotate Brindle and Saff in, consult scout | 15m 30s | 0 | 467 | 3 |
+
+The first hero run repeatedly challenged the Abbess too early. Consulting the forecast delayed the first pair at the Old Gate and the Abbess. Rotation needed two more waits at the Abbess, then caught up. The rotating route gave all four heroes a title and finished at maximum personal rank with Saff on Patrol and Brindle at the Hearth. The fixed-pair run chose a guard bonus. Rotation took the supply choices. Personal gifts were checked separately with a mature save.
+
+Two perfect clears under identical starting conditions leave an open tuning question. A player who always follows the suggested response may avoid much of the risk. Try varied seeds, interrupted sessions and blind human play before changing boss health or damage. These are reproducible examples. Player win rates remain unknown.
+
+Run `HEROES=1 COMMAND_TENT=1 HOLD_GUARD=1 AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs` after a build. Add `SCOUT=1` to consult the boss forecast and `ROTATE=1` to change posts as later heroes join. The regular playtest includes a separate mature-save tour at 320 and 1024 pixels in `scripts/playtest-fireside.mjs`.
+
 ## Stores and the Copper Kettle
 
 Two fresh 390 × 844 Chromium touch runs used the same accelerated clock and default unlimited workshops. Reproduce with `COMMAND_TENT=1 HOLD_GUARD=1 AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs`.

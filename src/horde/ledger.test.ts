@@ -77,3 +77,20 @@ describe('Stewardship', () => {
     expect(progress(s)).toBeNull()
   })
 })
+it('identifies workshop limits blocking a gift and the last bunk upgrade', () => {
+  const s = g.found(0)
+  s.rooms[0] = 7
+  s.limits[3] = 10
+  toggle(s, 'build', 0)
+  expect(progress(s)?.detail).toContain('Steel capped at 10')
+  s.heroes.joined[1] = true
+  s.heroes.xp[1] = 60
+  toggle(s, 'gift', 1)
+  expect(progress(s)?.detail).toContain('Need 12 total')
+  s.limits[3] = 50
+  expect(progress(s)?.detail).toBe('Need 12 Steel')
+  s.stock[3] = 12
+  expect(progress(s)?.detail).toBe('Ready to give')
+  s.heroes.gifts[1] = true
+  expect(progress(s)).toBeNull()
+})

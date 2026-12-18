@@ -1,3 +1,5 @@
+import * as heroes from './heroes'
+import { link as heroLink, duty, fireside, requests, flags } from './fireside'
 import { pinButton, toggle, tracker, progress, stores, workshopOrder, limits, supplyNote } from './ledger'
 import { library, commandLink, tent } from './council'
 import { branchOf } from './discoveries'
@@ -24,7 +26,11 @@ let s = g.found(Date.now()),
   job = -1,
   gem = 0,
   plot = 0,
+  journalFilter = 0,
   recipe = 0,
+  hero = 0,
+  tale = -1,
+  pendingChoice = -1,
   branch = 0,
   details = false,
   map = false,
@@ -54,6 +60,8 @@ function catchUp() {
   const gold = s.gold,
     waiting = s.waiting,
     pop = s.pop
+  const oldStories = s.heroes.bonds.slice(),
+    oldRanks = heroes.people.map((_, i) => heroes.rank(s, i))
   const salvage = s.salvage
   const n = g.settle(s, Date.now())
   if (n >= 15)
@@ -68,7 +76,13 @@ function catchUp() {
       (s.waiting - waiting + s.pop - pop) +
       ' arrivals · ' +
       g.free(s) +
-      ' free'
+      ' free' +
+      heroes.people
+        .map((a, i) => (oldRanks[i] < heroes.rank(s, i) ? ' · ' + a.name + ' rank ' + heroes.rank(s, i) : ''))
+        .join('') +
+      (s.heroes.bonds.some((b, i) => b >= heroes.trust && oldStories[i] < heroes.trust)
+        ? ' · New story at the fire'
+        : '')
   if (n) save()
   return n
 }
@@ -124,6 +138,14 @@ function stageTop() {
   )
 }
 function status() {
+  if (tab === 1 && page === 5)
+    return title(
+      'The fireside council',
+      heroes.posts
+        .map((post, j) => post + ' · ' + (heroes.people[s.heroes.posts[j]]?.name ?? 'Open'))
+        .join(' / '),
+    )
+
   if (job === 9) return title('Boss orders', s.rooms[7] ? 'Fen’s map table' : 'Build the Command tent')
   if (job === 10)
     return title('Kin Hall · ' + (1 + s.kin.filter(Boolean).length) + '/5', 'Each alliance expands the hall')
@@ -263,6 +285,36 @@ function clock() {
         1,
       ) + 's'
 }
+function scouting(target: number) {
+  if (!g.routes[target].boss || s.front !== target || !s.heroes.joined.some(Boolean)) return ''
+  const result = g.scout(s, target)
+  const label =
+    result.result === 'win'
+      ? 'Win in ' + result.turn + ' turns'
+      : result.result === 'loss'
+        ? 'Defeat on turn ' + result.turn
+        : 'Still fighting after 24 turns'
+  const who = heroes.people[s.heroes.posts[0]]?.name ?? 'Chief'
+  const alternative =
+    result.result === 'loss'
+      ? [1, 2, 3].find((p) => p !== s.policy && g.scout(s, target, p).result === 'win')
+      : undefined
+  return (
+    '<div class="scout ' +
+    result.result +
+    '">' +
+    title(who + ' reckons · ' + label, policies[s.policy] + ' · current HP and supplies · no manual orders') +
+    (alternative
+      ? btn(
+          'policy' + alternative,
+          'Switch to ' + policies[alternative] + small('Forecast · win with this tactic'),
+        )
+      : result.result === 'loss'
+        ? action('tab1', 'Review warband', 'Add fighters or change the patrol leader')
+        : '') +
+    '</div>'
+  )
+}
 function adventure() {
   if (map && page === 3) return contractBoard()
   if (map)
@@ -376,7 +428,8 @@ function adventure() {
         )
       : '') +
     (next && s.contract < 0 && s.farm < 0
-      ? action(
+      ? scouting(target) +
+        action(
           'zone' + target,
           (g.routes[target].boss ? 'Challenge ' : 'Travel to ') + g.routes[target].name,
           g.suggested[target] + ' marching recommended · ' + g.routes[target].enemy,
@@ -392,6 +445,7 @@ function adventure() {
       : '') +
     (s.front >= 8 && s.contract < 0 ? contractLink() : '') +
     nextStep() +
+    duty(s, 0) +
     (s.farm < 0 && g.field(s) < g.suggested[target]
       ? action(
           'tab1',
@@ -541,8 +595,9 @@ function steps() {
   )
 }
 function tribe() {
+  if (page === 5) return fireside(s, hero, tale, pendingChoice)
   const sub = menuTabs(['Warband', 'Workers', 'Formation', 'Intake'])
-  if (page === 4) return sub + captain(s) + btn('page0', 'Back to warband')
+  if (page === 4) return sub + captain(s) + flags(s) + btn('page0', 'Back to warband')
   if (page === 3) return sub + intake()
   if (page === 2)
     return (
@@ -563,7 +618,8 @@ function tribe() {
     )
   return (
     sub +
-    title(tally(), g.wounded(s) + ' wounded · ' + s.waiting + ' waiting outside') +
+    (!page ? heroLink(s) : '') +
+    (s.waiting && !g.recruitable(s) ? small(s.waiting + ' waiting outside') : '') +
     (g.recruitable(s)
       ? action('recruit', 'Welcome ' + g.recruitable(s), 'Two food per recruit', true)
       : s.pop === g.beds(s) && s.pop < 600
@@ -727,7 +783,7 @@ function den() {
   if (page === 4) return sub + tent(s)
   if (page === 3) return sub + hall(s)
   if (page === 1) return sub + construction()
-  if (page === 2) return sub + stores(s, jobIcons)
+  if (page === 2) return sub + stores(s, jobIcons) + duty(s, 1)
   const doors = ['Hearth', 'Mine', 'Yard', 'Pool', 'Forge', 'Kitchen', 'Still', 'Runes']
   return (
     sub +
@@ -761,6 +817,7 @@ function den() {
         action('page1', 'Expand the Den', 'Bunks, workshops and training')
       : steps() +
         units(false, [job]) +
+        requests(s, job) +
         workshopOrder(s, job) +
         (g.available(s, job + 1) ? upgrade(job + 1) : '') +
         tip(
@@ -827,7 +884,7 @@ function research() {
   return (
     menuTabs(['Research', 'Chronicle', 'Settings']) +
     (page === 1
-      ? chronicle(s) +
+      ? chronicle(s, journalFilter) +
         title(
           'From one to many',
           s.pop + (s.pop === 1 ? ' goblin' : ' goblins') + ' · Chief Lv ' + g.chief(s),
@@ -838,12 +895,7 @@ function research() {
               `<div class="milestone ${s.pop >= g.thresholds[k] ? 'done' : ''}">${face([15, 0, 1, 4, 5, 6, 7][k])}<b>${r}</b><span>${s.pop >= g.thresholds[k] ? '✓ ' : ''}${g.thresholds[k]}</span></div>`,
           )
           .join('') +
-        title('Friends of the tribe', s.front >= 5 ? 'Fen · captain rescued' : 'Free Fen on floor 5') +
-        tip(
-          s.front >= 14
-            ? 'Saff brought a charter home. Visit the Kin Hall to read it.'
-            : 'Find Saff beyond the Drowned Abbess on floor 14.',
-        )
+        heroLink(s)
       : page === 0
         ? library(s, branch)
         : title('Your tribe', s.losses + ' defeats · ' + s.xp + ' Chief XP') +
@@ -916,7 +968,13 @@ function reconcile(parent: Element, source: ParentNode) {
 function render(attack = false) {
   const destination = unfolded
     ? 'The Warren'
-    : ['The Road', 'The Tribe', 'The Den', 'The Hoard', ['Research', 'Chronicle', 'Settings'][page]][tab]
+    : [
+        'The Road',
+        heroes.colours[s.heroes.banner] ?? 'The Tribe',
+        'The Den',
+        'The Hoard',
+        ['Research', 'Chronicle', 'Settings'][page],
+      ][tab]
   const notes = entries(s)
   const chapter =
     `<h1><button class="unroll" data-id="unroll" aria-expanded="${unfolded}">` +
@@ -958,6 +1016,7 @@ function render(attack = false) {
     s.studies,
     s.front,
     s.captain,
+    s.heroes.banner,
     s.kin,
     s.works,
     s.charter,
@@ -1018,6 +1077,9 @@ app.addEventListener('click', (e) => {
   catchUp()
   let scrollId = ''
   switch (id.replace(/\d+x?$/, '')) {
+    case 'pingift':
+      toggle(s, 'gift', n)
+      break
     case 'pinbuild':
       toggle(s, 'build', n)
       break
@@ -1033,7 +1095,12 @@ app.addEventListener('click', (e) => {
     case 'tracked': {
       const p = s.pin
       if (!p) break
-      if (p.kind === 'study') {
+      if (p.kind === 'gift') {
+        hero = p.index
+        tale = pendingChoice = -1
+        go(1, 5)
+        scrollId = 'wish'
+      } else if (p.kind === 'study') {
         branch = Math.max(0, branchOf(p.index))
         go(4)
         scrollId = 'leaf' + p.index
@@ -1083,6 +1150,57 @@ app.addEventListener('click', (e) => {
     case 'attempts':
       s.rally.retries = n
       if (s.rally.failures > n) s.rally.paused = true
+      break
+    case 'heroes':
+    case 'hero':
+      if (tab !== 1 || page !== 5) go(1, 5)
+      scrollId = 'council'
+      hero = heroes.people[n] ? n : hero
+      tale = pendingChoice = -1
+      break
+    case 'tale':
+      if (tab !== 1 || page !== 5) go(1, 5)
+      tale = n
+      pendingChoice = -1
+      scrollId = 'council'
+      break
+    case 'fly':
+      heroes.fly(s, s.heroes.banner === n ? -1 : n)
+      break
+    case 'wish':
+      scrollId = 'wish'
+      break
+    case 'staffHero':
+      if (s.heroes.posts[1] === n && !s.crew[heroes.people[n].job])
+        g.assign(s, false, heroes.people[n].job, 1)
+      break
+    case 'give':
+      heroes.give(s, n)
+      break
+    case 'invite':
+      heroes.invite(s, n)
+      scrollId = 'council'
+      break
+    case 'appoint':
+      heroes.post(s, hero, n)
+      break
+    case 'honour':
+      heroes.title(s, hero, n)
+      break
+    case 'together': {
+      const pair = heroes.tales[n].pair
+      if (pair.every((i) => s.heroes.joined[i])) s.heroes.posts = [...pair]
+      break
+    }
+    case 'choose':
+      pendingChoice = n
+      break
+    case 'rethink':
+      pendingChoice = -1
+      break
+    case 'resolve':
+      if (n === pendingChoice) heroes.decide(s, tale, n)
+      pendingChoice = -1
       break
     case 'captain':
       go(1, 4)
@@ -1143,7 +1261,11 @@ app.addEventListener('click', (e) => {
       unfolded = !unfolded
       window.scrollTo(0, 0)
       break
+    case 'journalFilter':
+      journalFilter = n
+      break
     case 'journal':
+      journalFilter = 0
       go(4, 1)
       break
     case 'tab':
@@ -1162,6 +1284,9 @@ app.addEventListener('click', (e) => {
     case 'reset':
       if (confirm('Start again with one goblin? All progress in this tribe will be lost.')) {
         s = g.found(Date.now())
+        journalFilter = 0
+        hero = 0
+        tale = pendingChoice = -1
         amount = 1
         gem = plot = recipe = branch = 0
         details = false
@@ -1319,7 +1444,8 @@ app.addEventListener('click', (e) => {
   save()
   pending = false
   render()
-  if (scrollId) document.getElementById(scrollId)?.scrollIntoView({ block: 'center' })
+  if (scrollId)
+    document.getElementById(scrollId)?.scrollIntoView({ block: scrollId === 'council' ? 'start' : 'center' })
   if (id.startsWith('discovery')) document.getElementById('leaf' + n)?.scrollIntoView({ block: 'center' })
   if (id.startsWith('host'))
     document.getElementById('building' + (w.host[n] - 3))?.scrollIntoView({ block: 'start' })

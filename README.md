@@ -4,6 +4,8 @@
 
 A single-player idle horde simulator in Kesh. You arrive in Kesh just as the town crier announces a newly discovered dungeon beneath the city. A stolen tarp under the Copper Kettle becomes the start of your warren. Rescue Pip, staff the Den and lead up to 600 goblins through the Drowned Cellars and Poison Gardens. The repository and deployment path retain the original Tin Shield name.
 
+**New · [Fireside Council](docs/FIRESIDE.md)** — After rescuing Pip, open **Tribe → Heroes**. Give two friends different posts and follow their story in **Bonds**.
+
 ## First patrol
 
 1. Open **Adventure**. The Chief fights automatically. During a heavy attack warning, choose Brace or Counter any time before impact. Tap again to use your standing tactic. The first win brings Pip home.
