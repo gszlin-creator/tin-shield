@@ -1,3 +1,4 @@
+import * as river from './river'
 import { gifts } from './heroes'
 import * as g from './tribe'
 import { discoveries, requirement } from './discoveries'
@@ -13,13 +14,15 @@ export function pinButton(s: g.Tribe, kind: Work, index: number) {
 }
 export function toggle(s: g.Tribe, kind: Work, index: number) {
   const level =
-    kind === 'gift'
-      ? 0
-      : kind === 'study'
-        ? s.studies[index]
-        : kind === 'upgrade'
-          ? s.upgrades[index]
-          : s.rooms[index]
+    kind === 'quay'
+      ? s.river.level
+      : kind === 'gift'
+        ? 0
+        : kind === 'study'
+          ? s.studies[index]
+          : kind === 'upgrade'
+            ? s.upgrades[index]
+            : s.rooms[index]
   s.pin = s.pin?.kind === kind && s.pin.index === index ? null : { kind, index, level }
 }
 export function capWarning(s: g.Tribe, j: number, cost: number) {
@@ -49,7 +52,14 @@ export function progress(s: g.Tribe) {
         (need > 0 ? 'Need ' + need + ' ' + g.supplies[a.job] : 'Ready to give'),
     }
   }
-  if (p.kind === 'study') {
+  if (p.kind === 'quay') {
+    const b = river.building[i]
+    if (!b || s.river.level !== i) return null
+    const lock = river.improveLock(s)
+    name = river.stages[i + 1]
+    if (lock !== 'Gather materials') return { name, detail: lock || 'Ready to build' }
+    ;({ oak, gold, steel } = b)
+  } else if (p.kind === 'study') {
     if (s.studies[i]) return null
     const d = discoveries[i]
     name = d.name

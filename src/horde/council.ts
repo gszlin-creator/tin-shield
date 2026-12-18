@@ -1,3 +1,4 @@
+import { files, drillIndex } from './roster'
 import { pinButton } from './ledger'
 import * as g from './tribe'
 import { branches, discoveries, requirement } from './discoveries'
@@ -186,7 +187,10 @@ export function tent(s: g.Tribe) {
     fighters = g.strength(s)
   const capacity = Math.max(
     fighters,
-    g.beds(s) - s.crew.reduce((a, b) => a + b, 0) - (s.intake ? s.reserveFree : 0),
+    g.beds(s) -
+      (s.river.trip?.crew ?? 0) -
+      s.crew.reduce((a, b) => a + b, 0) -
+      (s.intake ? s.reserveFree : 0),
   )
   const help =
     target > g.beds(s)
@@ -199,7 +203,14 @@ export function tent(s: g.Tribe) {
               'Set up reinforcements',
               'Enable Auto welcome, Auto jobs and a marching role in Intake',
             )
-          : action('staff', 'Review intake', g.troops[s.destination] + ' · ' + s.reserveFree + ' kept free')
+          : action(
+              'staff',
+              'Review intake',
+              (g.troops[s.destination] ?? files[s.destination - drillIndex]?.name) +
+                ' · ' +
+                s.reserveFree +
+                ' kept free',
+            )
   return (
     '<div class="ordersBook">' +
     title('F' + (boss + 1) + ' · ' + g.routes[boss].enemy, progress(s)) +

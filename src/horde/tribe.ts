@@ -1,4 +1,5 @@
-import { free, strength, slots, fitRoster } from './roster'
+import { harbour, arrive } from './river'
+import { free, strength, slots, fitRoster, drillBook, files, distribute, drillIndex } from './roster'
 export { free, strength, slots } from './roster'
 import * as heroes from './heroes'
 import { discoveries } from './discoveries'
@@ -100,6 +101,8 @@ export function found(now: number) {
     time: now,
     ...w.foundation(now),
     heroes: heroes.roll(),
+    river: harbour(),
+    drills: drillBook(),
     ticks: 0,
     pop: 1,
     waiting: 0,
@@ -107,7 +110,11 @@ export function found(now: number) {
     intakeCarry: 0,
     crew: zeros(7),
     limits: Array<number>(7).fill(-1),
-    pin: null as { kind: 'build' | 'upgrade' | 'study' | 'gift'; index: number; level: number } | null,
+    pin: null as {
+      kind: 'build' | 'upgrade' | 'study' | 'gift' | 'quay'
+      index: number
+      level: number
+    } | null,
     wounds: zeros(8),
     stock: [0, 0, 14, 0, 0, 0, 0],
     gold: 0,
@@ -323,6 +330,13 @@ export function applyStaffing(s: Tribe, limit = free(s)) {
     if (add) assign(s, false, k, add)
     left -= add
   }
+  const file = files[s.destination - drillIndex]
+  if (left && file && file.pattern.every((k) => unlocked(s, true, k))) {
+    const result = distribute(s.army, left, file.pattern, s.drills.cursor % file.pattern.length)
+    s.intakeCarry = result.left
+    s.drills.cursor = result.cursor
+    return
+  }
   if (left && s.destination >= 0 && unlocked(s, true, s.destination)) {
     const size = slots[s.destination]
     assign(s, true, s.destination, Math.floor(left / size))
@@ -445,9 +459,8 @@ function produce(s: Tribe, made?: number[]) {
     s.stock[2] = Math.max(0, s.stock[2] - need)
   }
   if (s.stock[2] >= feast(s)) s.hungry = false
-  if (s.ticks % (s.rooms[6] ? 3 : 8) === 0) {
-    let bedsLeft =
-      Number(s.heroes.gifts[1]) + Math.ceil(s.pop / 18) + s.upgrades[9] + (s.rooms[6] ? 2 * s.studies[8] : 0)
+  if (s.ticks % treatmentInterval(s) === 0) {
+    let bedsLeft = treatment(s)
     for (let k = 0; k < s.wounds.length && bedsLeft; k++) {
       const healed = Math.min(bedsLeft, s.wounds[k])
       s.wounds[k] -= healed
@@ -456,10 +469,23 @@ function produce(s: Tribe, made?: number[]) {
     }
   }
 }
+export const treatmentInterval = (s: Tribe) => (s.rooms[6] ? 3 : 8)
+export const treatment = (s: Tribe) =>
+  Number(s.river.choices[2] === 1) +
+  Number(s.heroes.gifts[1]) +
+  Math.ceil(s.pop / 18) +
+  s.upgrades[9] +
+  (s.rooms[6] ? 2 * s.studies[8] : 0)
+export function wardTime(s: Tribe) {
+  const cycle = treatmentInterval(s)
+  return wounded(s) ? Math.ceil(wounded(s) / treatment(s)) * cycle - (s.ticks % cycle) : 0
+}
+export const regroup = (s: Tribe) => (s.rest ? Math.max(s.rest, s.drills.wait ? wardTime(s) : 0) : 0)
 function heal(s: Tribe, n: number) {
   s.hp = Math.min(maxHP(s), s.hp + n)
 }
 function victory(s: Tribe) {
+  if (s.drills.loss?.zone === s.zone) s.drills.loss = null
   if (s.contract >= 0) {
     const k = s.contract
     s.seals[k] = 1
@@ -551,14 +577,19 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
 }
 function tick(s: Tribe, made?: number[]) {
   s.ticks++
+  arrive(s)
   produce(s, made)
   const host = heroes.people[s.heroes.posts[1]]
   heroes.shift(s, !!host && !!s.crew[host.job])
   s.damage = s.taken = 0
   if (s.rest || !s.patrol) {
-    if (s.rest) s.rest--
+    if (s.rest) s.rest = Math.max(s.rest - 1, s.drills.wait && wounded(s) ? 1 : 0)
     heal(s, Math.ceil(maxHP(s) / 4))
-    s.last = s.rest ? 'Regrouping · ' + s.rest * 2 + 's' : s.patrol ? 'Ready to march' : 'Resting in the Den'
+    s.last = s.rest
+      ? 'Regrouping · ' + regroup(s) * 2 + 's'
+      : s.patrol
+        ? 'Ready to march'
+        : 'Resting in the Den'
     return
   }
   const order = nextOrder(s)
@@ -593,6 +624,18 @@ function tick(s: Tribe, made?: number[]) {
     s.taken +
     ' HP'
   if (s.hp) return
+  s.drills.loss = {
+    zone: s.zone,
+    turn: s.turn,
+    hit: s.taken,
+    heavy: s.turn % 3 === 0,
+    order,
+    left: s.enemy,
+    hungry: s.hungry,
+    guard: guard(s),
+    medics: s.army[3],
+    formation: active(s),
+  }
   s.losses++
   if (s.contract >= 0) {
     leaveContract(s)

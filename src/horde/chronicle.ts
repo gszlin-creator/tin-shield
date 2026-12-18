@@ -1,3 +1,4 @@
+import { leaves } from './river'
 import { group, btn, tip } from './markup'
 import { stories } from './heroes'
 import { discoveries } from './discoveries'
@@ -114,6 +115,7 @@ function unlocked(s: g.Tribe) {
       s.studies[i] ? [{ name: discoveries[i].name, story, id: 'discovery' + i }] : [],
     ),
     ...stories(s),
+    ...leaves(s),
   ]
 }
 // New leaves and galleries are append-only, even when a worker moves away.
@@ -128,10 +130,10 @@ export function chronicle(s: g.Tribe, filter = 0) {
     (e) =>
       !filter ||
       (filter === 1
-        ? /^(hero|tale)/.test(e.id)
+        ? /^(hero|tale|letter)/.test(e.id)
         : filter === 2
           ? e.id.startsWith('find')
-          : !/^(hero|tale|find)/.test(e.id)),
+          : !/^(hero|tale|letter|find)/.test(e.id)),
   )
   return (
     group(['All', 'Heroes', 'Road', 'Den'].map((name, i) => btn('journalFilter' + i, name, filter === i))) +

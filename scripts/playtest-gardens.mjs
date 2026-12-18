@@ -182,7 +182,7 @@ try {
       s = await read()
       const marching = s.army.reduce((sum, n) => sum + n, 1)
       const formation = marching >= 40 ? 3 : marching >= 12 ? 2 : marching >= 3 ? 1 : 0
-      const role = s.kin[3] ? 6 : s.kin[0] ? 4 : s.rooms[5] ? 2 : 0
+      const role = process.env.REEDS && s.rooms[5] ? 8 : s.kin[3] ? 6 : s.kin[0] ? 4 : s.rooms[5] ? 2 : 0
       if (!s.intake || (!expanded && s.pop >= threshold) || role !== s.destination) {
         await tap('tab1')
         await tap('page3')
@@ -194,7 +194,7 @@ try {
           await tap('warren')
           expanded = true
         }
-        if (role !== s.destination) await tap('dest' + role)
+        if (role !== s.destination) await tap(role === 8 ? 'file0' : 'dest' + role)
         await tap('fill', true)
       }
       if (formation !== s.formation) {

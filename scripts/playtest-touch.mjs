@@ -232,3 +232,5 @@ await import('./playtest-warren.mjs')
 await import('./playtest-orders.mjs')
 
 await import('./playtest-fireside.mjs')
+
+await import('./playtest-quay.mjs')

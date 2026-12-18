@@ -4,7 +4,11 @@ Goblins! is the main game. The Chief arrives in Kesh on the day the town crier a
 
 ## Geography and future chapters
 
-Kesh is the first city. Its dungeon connects the Drowned Cellars, Sunken Chapel and Poison Gardens. The Den is the tribe’s home beneath the inn. Keep its rooms separate from the dungeon’s floors. The Crown of Kesh is a local milestone. Rue’s shipping chart and the docks point to other cities and continents. Future journeys should extend the map through named roads and ports with a clear way home. Start each destination on a new chapter with its own local route and numbering. Preserve Kesh, its galleries and its Chronicle when travelling. Only Kesh is currently playable.
+Kesh is the first city. Its dungeon connects the Drowned Cellars, Sunken Chapel and Poison Gardens. The Den is the tribe’s home beneath the inn. Keep its rooms separate from the dungeon’s floors. The Crown of Kesh is a local milestone. Rue’s shipping chart and the docks point to other cities and continents. Future journeys should extend the map through named roads and ports with a clear way home. Start each destination on a new chapter with its own local route and numbering. Preserve Kesh, its galleries and its Chronicle when travelling. Only Kesh is currently playable. [The quay](RIVER.md) extends its river to the outer light. Present it as a side passage from the pool. Retain the five main banners and the positions of existing rooms. The shore belongs beside the lift. Reuse the same bridge and river direction at all five stages.
+
+Show the manifest before dispatch. If food and crew are both short, help the player feed the tribe first. Releasing fighters and dispatching them are separate taps. Crew, cargo, journey time and payout stay fixed at departure. A letter requires a preview and an explicit seal. Personal choices should leave a trace in daily work and a line in the Chief’s book.
+
+A Drill yard preview is a proposed line. Show changes before committing them. Recall may spend free slots and must leave workers, sailors and patients alone. After a loss, report the actual exchange and offer options. Keep extended recovery optional.
 
 ## Make growth visible
 

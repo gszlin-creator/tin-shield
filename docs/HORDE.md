@@ -45,7 +45,7 @@ The first Fomirelin needs a marching hobgoblin and one free helper. Formations c
 
 Loose ranks heal on victory. Stack adds guard at three marching, Swarm boosts power at twelve and Goblintide doubles every third attack at forty. A formation falls back to Loose ranks when understaffed.
 
-Defeat costs eight seconds. Every sixteen seconds the tribe treats one patient per eighteen residents, rounded up. An Infirmary cuts this to six seconds and each improvement treats one more goblin per visit. Spare capacity carries across roles. By default three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five to begin negotiations in the Kin Hall. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
+Defeat costs eight seconds by default. Wait for wounded in Formation extends the rest until the last patient returns. A retreat report records the actual exchange and offers a fallback patrol. Every sixteen seconds the tribe treats one patient per eighteen residents, rounded up. An Infirmary cuts this to six seconds and each improvement treats one more goblin per visit. Spare capacity carries across roles. By default three consecutive defeats on a floor cause a retreat. The Map can advance on first clear and stops before bosses. Rescue Fen on floor five to begin negotiations in the Kin Hall. Free Saff on floor fourteen. Clear all twenty floors, reach 500 goblins and research the Crown of Kesh to become King.
 
 Each cleared floor gives a permanent Hoard bonus. Claw, Shell and Spark each hold one extra effect. A pair from one family adds ten percent power. Research uses gold and Sigils.
 
@@ -110,7 +110,7 @@ The study gains a resident after each decision. Sign Fen’s pact after floor 5 
 
 After floor 5, build the Command tent and open it in Den → Rooms. Orders default to Off. Hold retreats after the first defeat against an uncleared boss and leaves the next challenge to the Chief. Challenge can send the warband from the preceding patrol after a win, including the first clear. Count the Chief and occupied marching slots after recruitment and healing. The target is the boss recommendation plus the chosen reserve of slots, capped at 600. Require at least 80% HP and a fed tribe. Assigned workers and patients remain home. Welcome and job priorities remain separate decisions under Intake.
 
-A boss defeat still wounds troops and costs eight seconds. Challenge can retry zero, one or two times after the first attempt. Exhaustion keeps the prior patrol running until orders are reset or the Chief wins manually. Clearing a boss renews the allowance. Orders work during catch-up. A pinned farm, contract or resting tribe takes precedence. Regular Map advancement remains independent.
+A boss defeat still wounds troops and uses the same recovery preference. Challenge can retry zero, one or two times after the first attempt. Exhaustion keeps the prior patrol running until orders are reset or the Chief wins manually. Clearing a boss renews the allowance. Orders work during catch-up. A pinned farm, contract or resting tribe takes precedence. Regular Map advancement remains independent.
 
 ## Research in Kesh
 
@@ -130,3 +130,7 @@ Track follows a single construction stage or discovery. It reports the next prer
 ## Fireside Council
 
 [Heroes and Bonds](FIRESIDE.md) open through the prisoner rescue and Kin Hall. Personal requests spend ordinary supplies and respect project tracking. Production caps still apply. Council bonuses run through combat, production and time away. A scout comments on the frontier boss using information available to the tribe. Ask another recruited hero without changing posts. The live three-turn forecast remains available once the fight begins.
+
+## River trade and the Drill yard
+
+See [The river beneath Kesh](RIVER.md) for the stages, crew rules, cargo, letters and drills. The quay opens at eight cleared floors. Its crew uses the same free population as manual assignment. Intake respects worker priorities before the next fighter in a mixed file. Refit spends only current marching slots. Recall may also draw from free residents. Brindle’s ward choice adds one patient per treatment. This affects the displayed wait, live combat and time away.

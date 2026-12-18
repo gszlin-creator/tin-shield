@@ -134,11 +134,11 @@ try {
   await tab(4)
   assert.equal(await p.locator('.leaf.learned').count(), 2)
   await tap('journal')
-  assert.equal(await p.locator('.history button').count(), 52)
+  assert.equal(await p.locator('.history button').count(), 53)
   await tap('find19')
   assert.equal(await p.locator('[aria-current]').getAttribute('data-id'), 'tab3')
   assert.deepEqual(errors, [])
-  console.log('Warren passed · 55 painted stages, 52 leaves, save migration, map links')
+  console.log('Warren passed · 55 painted stages, 53 leaves, save migration, map links')
 } finally {
   await browser.close()
 }

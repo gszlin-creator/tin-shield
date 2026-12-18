@@ -94,3 +94,11 @@ The Chief sits in the middle. Reserve places by the fire for different folk befo
 The portraits and colours use 2 × 2 transparent sheets in reading order. Pip wears a patched red hat and carries a spoon. Fen wears a pot helm and blue scarf. Brindle has a red kerchief, shaggy cinnamon fur and a nose for honey. Saff wears purple, brass spectacles and a white quill. Keep the curved eyes and broken sepia contours legible at the smallest roster size.
 
 The six episodes use a two-column, three-row sheet. Pair Pip with each of the others, then Fen with Brindle and Saff, then Brindle with Saff. One shared prop carries the incident. Let the ink sit directly on the page. Use the same small painting in the Chronicle. Draw earned colours between the standing crowd and the seated circle in Tribe, and ahead of the pack behind the Chief on patrol.
+
+## River quay
+
+The quay is a side passage beyond the fishing pool. Use the five original paintings in `quay.webp` for the entrance, room and construction preview. Preserve the stone arch, skyline, patches of turquoise and bare strip of ground. The changing pier and increasingly ambitious boats carry the progression. Row boundaries are 0, 302, 609, 919, 1206 and 1536 in the source. Crop inside the canvas renderer so the same plate serves the two views.
+
+The waiting hand sits on the dry foreground and leaves on dispatch. Draw the selected hero colours or captain standard at the pier. Water catches short warm highlights. The answering lamp lights after its commission. Hold a single frame with reduced motion. Load the quay only where it appears. Do not animate a whole background to suggest a current.
+
+See [the river study](RIVER.md) for captures at 390 CSS pixels.

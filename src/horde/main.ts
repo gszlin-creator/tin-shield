@@ -1,3 +1,7 @@
+import * as drills from './drills'
+import { drillIndex } from './roster'
+import * as river from './river'
+import { quay, quayLink, news } from './quay'
 import { scouting } from './scouting'
 import * as heroes from './heroes'
 import { link as heroLink, duty, fireside, requests, flags } from './fireside'
@@ -14,6 +18,10 @@ import { icon } from './icons'
 import { scene, animate, galleries, vaultStage } from './scene'
 import * as g from './tribe'
 
+let drill = 0,
+  overwrite = -1
+let riverPage = 0,
+  letterPick = -1
 const key = 'goblins-tribe-v1'
 const app = document.querySelector<HTMLElement>('#app')!
 const builtHere = new Set<number>()
@@ -61,6 +69,7 @@ function catchUp() {
   const gold = s.gold,
     waiting = s.waiting,
     pop = s.pop
+  const atSea = !!s.river.trip
   const oldStories = s.heroes.bonds.slice(),
     oldRanks = heroes.people.map((_, i) => heroes.rank(s, i))
   const salvage = s.salvage
@@ -78,6 +87,7 @@ function catchUp() {
       ' arrivals · ' +
       g.free(s) +
       ' free' +
+      (atSea && !s.river.trip ? ' · ' + news(s) : '') +
       heroes.people
         .map((a, i) => (oldRanks[i] < heroes.rank(s, i) ? ' · ' + a.name + ' rank ' + heroes.rank(s, i) : ''))
         .join('') +
@@ -89,7 +99,7 @@ function catchUp() {
 }
 const menuTabs = (list: string[]) =>
   '<div class="choices chapters">' +
-  list.map((t, k) => btn('page' + k, t, k === (tab === 2 && page === 4 ? 0 : page))).join('') +
+  list.map((t, k) => btn('page' + k, t, k === (tab === 2 && page >= 4 ? 0 : page))).join('') +
   '</div>'
 const tally = () => g.ranks[g.rank(s)] + ' · ' + s.pop + ' / ' + g.beds(s) + ' beds'
 const art = (n: number) =>
@@ -118,27 +128,30 @@ function stageTop() {
     )
   return (
     '<div class="denTitle"><b>' +
-    (job === 10
-      ? 'Kin Hall'
-      : job >= 0
-        ? g.sites[job + 1]
-        : tab === 2
-          ? g.stageNames[0][s.upgrades[0]]
-          : tab === 4
-            ? ['The study', 'The Chief’s record', 'Settings'][page]
-            : tab === 3
-              ? ['The hiding place', 'Treasure room', 'The great vault'][vaultStage(s)]
-              : tab === 1
-                ? page === 4
-                  ? 'The Captain'
-                  : 'Copper Kettle Inn'
-                : 'At the hearth') +
+    (job === 11
+      ? river.stages[s.river.level]
+      : job === 10
+        ? 'Kin Hall'
+        : job >= 0
+          ? g.sites[job + 1]
+          : tab === 2
+            ? g.stageNames[0][s.upgrades[0]]
+            : tab === 4
+              ? ['The study', 'The Chief’s record', 'Settings'][page]
+              : tab === 3
+                ? ['The hiding place', 'Treasure room', 'The great vault'][vaultStage(s)]
+                : tab === 1
+                  ? page === 4
+                    ? 'The Captain'
+                    : 'Copper Kettle Inn'
+                  : 'At the hearth') +
     '</b>' +
     small(tally()) +
     '</div>'
   )
 }
 function status() {
+  if (job === 11) return title('Kesh · River quay', news(s))
   if (tab === 1 && page === 5)
     return title(
       'The fireside council',
@@ -171,7 +184,8 @@ function status() {
       g.field(s) +
         ' marching · ' +
         s.crew.reduce((a, b) => a + b, 0) +
-        ' working · ' +
+        (s.river.trip ? ' working · ' + s.river.trip.crew + ' sailing' : ' working') +
+        ' · ' +
         g.free(s) +
         ' free · ' +
         g.wounded(s) +
@@ -293,6 +307,7 @@ function adventure() {
     return (
       title('Kesh · Chapter I', 'A dungeon beneath the city. Choose a floor to patrol.') +
       btn('map', '← Back to patrol') +
+      quayLink(s) +
       commandLink(s) +
       contractLink() +
       btn(
@@ -351,12 +366,13 @@ function adventure() {
     (fight
       ? ordersPanel()
       : s.rest
-        ? tip('Recovering · ' + s.rest * 2 + 's. The Den keeps working.')
+        ? tip('Recovering · ' + g.regroup(s) * 2 + 's. The Den keeps working.')
         : action('march', 'Return to the fight', 'The Den keeps working')) +
     `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div>${btn('map', 'Map')}</div>
  <div class="rail"><i style="width:${100 * Math.min(s.wins[s.zone] / g.goals[s.zone], 1)}%"></i></div>
  <div class="facts"><span>${g.has(s, s.zone) ? '✓ Cleared' : s.wins[s.zone] + ' / ' + g.goals[s.zone] + ' wins'}</span><span>${g.power(s)} power · ${g.guard(s)} guard</span></div>` +
     tracker(s) +
+    drills.report(s) +
     (s.contract >= 0
       ? action('abandon', 'End contract · ' + g.contracts[s.contract].name, g.contracts[s.contract].rule)
       : '') +
@@ -415,6 +431,7 @@ function adventure() {
             : 'The Orchard is clear. Raise 500 goblins and forge the Crown in Research.',
         )
       : '') +
+    (s.river.unread || s.front === 20 || (s.front === 8 && !s.river.visits[0]) ? quayLink(s) : '') +
     (s.front >= 8 && s.contract < 0 ? contractLink() : '') +
     nextStep() +
     duty(s, 0) +
@@ -552,6 +569,7 @@ function intake() {
     title('Remaining recruits', 'Choose a marching role or keep them free') +
     '<div class="destinations">' +
     btn('keep', 'Stay free', s.destination < 0) +
+    drills.intakeFiles(s) +
     g.troops
       .map((x, k) =>
         g.unlocked(s, true, k)
@@ -573,6 +591,7 @@ function steps() {
   )
 }
 function tribe() {
+  if (page === 6) return drills.board(s, drill, overwrite)
   if (page === 5) return fireside(s, hero, tale, pendingChoice)
   const sub = menuTabs(['Warband', 'Workers', 'Formation', 'Intake'])
   if (page === 4) return sub + captain(s) + flags(s) + btn('page0', 'Back to warband')
@@ -580,6 +599,7 @@ function tribe() {
   if (page === 2)
     return (
       sub +
+      (s.rooms[5] ? action('drills', 'Drill yard', 'Compare lineups and recall saved rolls') : '') +
       title('Battle lines', g.field(s) + ' fighters · Helpers sit out') +
       g.tactics
         .map((t, n) =>
@@ -592,11 +612,19 @@ function tribe() {
         )
         .join('') +
       title('Standing tactic', 'Used on heavy hits unless you intervene.') +
-      [1, 2, 3].map((k) => btn('policy' + k, policies[k] + small(plans[k]), s.policy === k)).join('')
+      [1, 2, 3].map((k) => btn('policy' + k, policies[k] + small(plans[k]), s.policy === k)).join('') +
+      drills.recovery(s)
     )
   return (
     sub +
     (!page ? heroLink(s) : '') +
+    (!page && s.rooms[5]
+      ? action(
+          'drills',
+          'Drill yard',
+          g.power(s) + ' power · ' + g.guard(s) + ' guard · Refit or save a line',
+        )
+      : '') +
     (s.waiting && !g.recruitable(s) ? small(s.waiting + ' waiting outside') : '') +
     (g.recruitable(s)
       ? action('recruit', 'Welcome ' + g.recruitable(s), 'Two food per recruit', true)
@@ -758,12 +786,14 @@ function tapestry() {
     '<div class="cutaway">' +
     title('Under the hill', s.depths.length + ' galleries') +
     warren() +
+    quayLink(s, true) +
     action('kinhall', 'Kin Hall', 'New allies and experiments') +
     '</div></div>'
   )
 }
 function den() {
   const sub = menuTabs(['Rooms', 'Build', 'Stores', 'Kin Hall'])
+  if (page === 5) return quay(s, riverPage, letterPick)
   if (page === 4) return sub + tent(s)
   if (page === 3) return sub + hall(s)
   if (page === 1) return sub + construction()
@@ -772,7 +802,10 @@ function den() {
   return (
     sub +
     (job < 0
-      ? action('unroll', 'Plan the warren', 'Specialisation and landmarks') + commandLink(s) + warren()
+      ? action('unroll', 'Plan the warren', 'Specialisation and landmarks') +
+        quayLink(s, true) +
+        commandLink(s) +
+        warren()
       : '') +
     '<div class="doors burrows">' +
     doors
@@ -1001,6 +1034,9 @@ function render(attack = false) {
     s.front,
     s.captain,
     s.heroes.banner,
+    s.river.level,
+    s.river.beacon,
+    !!s.river.trip,
     s.kin,
     s.works,
     s.charter,
@@ -1051,7 +1087,8 @@ function go(t: number, p = 0) {
   page = p
   map = false
   unfolded = false
-  job = t === 2 && p === 4 ? 9 : t === 1 && p === 4 ? -2 : t === 2 && p === 3 ? 10 : -1
+  job =
+    t === 2 && p === 5 ? 11 : t === 2 && p === 4 ? 9 : t === 1 && p === 4 ? -2 : t === 2 && p === 3 ? 10 : -1
   window.scrollTo(0, 0)
   section.scrollTop = 0
 }
@@ -1062,6 +1099,112 @@ app.addEventListener('click', (e) => {
   catchUp()
   let scrollId = ''
   switch (id.replace(/\d+x?$/, '')) {
+    case 'ward':
+      s.drills.wait = !s.drills.wait
+      break
+    case 'drills':
+      if (s.rooms[5]) {
+        drill = 0
+        overwrite = -1
+        go(1, 6)
+      }
+      break
+    case 'drill':
+      drill = n
+      overwrite = -1
+      break
+    case 'applyDrill':
+      drills.apply(s, drills.muster(s, drill))
+      overwrite = -1
+      break
+    case 'saveRoll':
+      if (s.drills.rolls[n]) overwrite = n
+      else {
+        drills.saveRoll(s, n)
+        drill = 4 + n
+      }
+      break
+    case 'writeRoll':
+      if (overwrite === n) {
+        drills.saveRoll(s, n)
+        drill = 4 + n
+      }
+      overwrite = -1
+      break
+    case 'cancelRoll':
+      overwrite = -1
+      break
+    case 'dismissLoss':
+      s.drills.loss = null
+      break
+    case 'file':
+    case 'follow':
+      if (drills.available(s, n) && s.destination !== drillIndex + n) {
+        s.destination = drillIndex + n
+        s.drills.cursor = 0
+        s.intakeCarry = 0
+      }
+      break
+    case 'quay':
+    case 'port':
+    case 'letter':
+      if (s.front < 8) break
+      if (tab !== 2 || page !== 5 || unfolded) go(2, 5)
+      riverPage = id.startsWith('letter') ? 2 : 0
+      letterPick = -1
+      s.river.unread = false
+      if (id.startsWith('port') && river.ports[n]) s.river.selected = n
+      if (riverPage === 2) scrollId = 'letter' + n
+      break
+    case 'riverTab':
+      riverPage = n
+      letterPick = -1
+      if (!n) s.river.unread = false
+      break
+    case 'buildQuay':
+      river.improve(s)
+      break
+    case 'cargo':
+      s.river.mode = n
+      break
+    case 'runs':
+      s.river.count = n
+      break
+    case 'volunteer':
+      g.assign(s, true, n, -river.volunteers(s, n))
+      break
+    case 'embark':
+      river.depart(s, g.feast(s))
+      if (s.river.trip) {
+        s.river.unread = false
+        scrollId = 'riverTop'
+      }
+      break
+    case 'answer':
+      letterPick = n
+      scrollId = 'letter' + Math.floor(n / 2)
+      break
+    case 'cancelLetter':
+      letterPick = -1
+      break
+    case 'seal':
+      if (n === letterPick) river.answer(s, Math.floor(n / 2), n % 2)
+      letterPick = -1
+      break
+    case 'lamp':
+      river.light(s)
+      break
+    case 'nameShip':
+      if (n >= 0 && n <= river.names.length) s.river.name = n
+      break
+    case 'yard':
+      go(2, 5)
+      riverPage = 1
+      letterPick = -1
+      break
+    case 'pinquay':
+      toggle(s, 'quay', n)
+      break
     case 'pingift':
       toggle(s, 'gift', n)
       break
@@ -1080,7 +1223,11 @@ app.addEventListener('click', (e) => {
     case 'tracked': {
       const p = s.pin
       if (!p) break
-      if (p.kind === 'gift') {
+      if (p.kind === 'quay') {
+        go(2, 5)
+        riverPage = 1
+        letterPick = -1
+      } else if (p.kind === 'gift') {
         hero = p.index
         tale = pendingChoice = -1
         go(1, 5)
@@ -1273,6 +1420,8 @@ app.addEventListener('click', (e) => {
         hero = 0
         tale = pendingChoice = -1
         amount = 1
+        drill = riverPage = 0
+        overwrite = letterPick = -1
         gem = plot = recipe = branch = 0
         details = false
         notice = ''

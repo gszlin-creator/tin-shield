@@ -1,5 +1,13 @@
 # Kesh mobile playtest
 
+## River and drill release
+
+Three checks answer different questions.
+
+- **Can a fresh tribe reach the Gardens using mixed intake?** At 390 × 844 in Chromium touch emulation, an accelerated pilot chose Reeds when the Drill yard opened. It cleared floor 20 after 1,002 simulated seconds, two losses, 489 residents and 435 taps. It earned all captain standards, displayed all three crafted pieces and resolved three shared stories. This pilot stayed on the dungeon route. Add `REEDS=1 SCOUT=1 ROTATE=1` to the council command below.
+- **Can a growing tribe trade and complete the campaign?** `src/horde/routes.test.ts` runs 50 fresh simulations with five initial preferences, decisions every four to eight beats, both Guard and Balanced starts, varying cargo and letter decisions. The first sweep reached the last port in only 11 of 50. Full rosters stranded the crew. Repeated challenges also interrupted recovery. The revised pilot releases volunteers after the campaign, waits for patients after two losses, can switch to Reeds and buys standards after three, uses Balanced after five and trains on a previous floor when below 135% of the suggested slots after a loss. All 50 reached the Crown and visited six stops. The median time to clear Kesh was 19m 10s, ranging from 17m 16s to 25m 36s. Median losses were six. These figures measure reachability with a responsive pilot. They do not estimate typical play time or isolate the effect of one mechanic.
+- **Can a player use the new controls at small and large sizes?** `scripts/playtest-quay.mjs` starts with a mature settlement and visits all six stops at 320 and 1280 px. It checks reloads, receipts, stage changes, tracking, letter confirmation, saving and recalling fighters, mixed Intake and crew release. With no fishers the test settlement exhausted its pantry. The dispatch screen now shows the missing supplies before proposing a transfer. The full sailing test staffs five fishers. Additional spot checks covered the lamp and letters at 390, 860 and 1280 px. All browser measurements use emulation.
+
 ## Warband slots and hero reports
 
 A fresh 390 × 844 Chromium touch run cleared all 20 floors in 17m 30s of accelerated game time with 540 residents, three defeats, 459 taps, all three captain standards, three displayed crafts and three shared stories. The first version of weighted recruitment stalled at the Candle Choir. Helpers now count toward endurance and post-fight recovery. Large attackers gained power and enemy health ramps more slowly past the Cellars.

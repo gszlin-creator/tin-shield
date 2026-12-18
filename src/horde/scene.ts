@@ -1,3 +1,4 @@
+import quay from './plates/quay.webp'
 import brace from './plates/brace.webp'
 import counter from './plates/counter.webp'
 import colours from './plates/colours.webp'
@@ -24,6 +25,7 @@ import props from './plates/props.webp'
 const chief = import.meta.env.BASE_URL + 'folio/poses.webp'
 
 const sources = {
+  quay,
   brace,
   counter,
   outpost,
@@ -49,6 +51,7 @@ const sources = {
 }
 type Sheet = keyof typeof sources
 const grids: Record<Sheet, number[]> = {
+  quay: [1, 5],
   brace: [3, 3],
   counter: [3, 3],
   outpost: [2, 6],
@@ -112,6 +115,7 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
   if (tab === 1)
     return [s.heroes.banner >= 0 ? 'colours' : 'standards', 'districts', 'props', 'march', 'folk', 'leisure']
   if (tab === 3) return ['vault', 'works', 'folk', 'tokens']
+  if (tab === 2 && job === 11) return ['quay', 'leisure', 'folk', 'standards', 'colours']
   if (tab === 2 && job === 10) return ['halls', 'folk', 'action']
   if (tab === 4) return [s.rooms[4] ? 'districts' : 'den', 'props', 'march']
   return [
@@ -132,6 +136,11 @@ function stamp(c: Brush, key: Sheet, i: number, x: number, y: number, w: number,
   const [cols, rows] = grids[key],
     sw = img.width / cols,
     sh = img.height / rows
+  if (key === 'quay') {
+    const edges = [0, 302, 609, 919, 1206, 1536]
+    c.drawImage(img, 0, edges[i], img.width, edges[i + 1] - edges[i], 0, 0, 768, 256)
+    return
+  }
   if (key === 'works') {
     const y0 = [0, 399, 814, 1254]
     const row = Math.floor(i / 3)
@@ -617,8 +626,34 @@ function gathering(c: Brush, s: g.Tribe, t: number) {
   if (s.pop >= 51) fire(c, 201, 54, t)
   else if (s.pop >= 6) fire(c, 140, 174, t)
 }
+function waterfront(c: Brush, s: g.Tribe, t: number, level = s.river.level) {
+  stamp(c, 'quay', level, 384, 256, 768, 256)
+  const x = [530, 690, 682, 685, 632][level]
+  for (let i = 0; i < 7; i++) {
+    c.fillStyle = 'rgba(255,241,164,' + (0.48 + wave(t * 0.45 + i * 0.68) * 0.39) + ')'
+    c.beginPath()
+    c.ellipse(
+      x + (i % 3) * 13 + wave(t * 0.23 + i) * 5,
+      178 + (i % 5) * 8,
+      8 + 4 * wave(t * 0.46 + i),
+      1.5,
+      0,
+      0,
+      Math.PI * 2,
+    )
+    c.fill()
+  }
+  if (!s.river.trip) {
+    shadow(c, 265, 222, 92)
+    stamp(c, 'leisure', t % 6 > 4 ? 1 : 0, 265, 222, 92)
+  }
+  if (level >= 1) standard(c, s, 189, 223, 146)
+  if (level === 4 && s.river.beacon) fire(c, 405, 47, t, false)
+  if (level >= 3) stamp(c, 'folk', 1, 133, 219, 82)
+}
 function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: number) {
   if (tab === 0 && s.patrol && !s.rest) return combat(c, s, t, k)
+  if (tab === 2 && job === 11) return waterfront(c, s, t)
   if (tab === 0 || tab === 2) return room(c, s, job + 1, t)
   if (tab === 1) {
     stamp(c, 'districts', s.pop >= 51 ? 5 : s.pop >= 6 ? 4 : 6, 384, 256, 768, 256)
@@ -726,6 +761,13 @@ export function galleries(s: g.Tribe) {
     if (loc < 0 && loc !== -3) for (const key of sheets(s, -loc - 1, -1)) needed.add(key)
     if (loc === -3) needed.add('halls')
     if (loc === -1) needed.add('lands')
+    if (loc === 11) {
+      needed.add('quay')
+      needed.add('standards')
+      needed.add('colours')
+      needed.add('leisure')
+      continue
+    }
     if (loc >= 0) needed.add(roomSheet(loc, Number(canvas.dataset.level ?? s.upgrades[loc])))
   }
   void Promise.all(Array.from(needed, prepare))
@@ -736,7 +778,9 @@ export function galleries(s: g.Tribe) {
         c.clearRect(0, 0, 768, 256)
         const location = Number(canvas.dataset.gallery),
           t = reduced.matches ? 0 : performance.now() / 1000
-        if (location === -3) hill(c, s, t)
+        if (location === 11)
+          waterfront(c, s, canvas.dataset.level ? 0 : t, Number(canvas.dataset.level ?? s.river.level))
+        else if (location === -3) hill(c, s, t)
         else if (location === -1 && (!s.patrol || s.rest))
           stamp(c, 'lands', g.routes[s.zone].region, 384, 256, 768, 256)
         else if (location < 0) district(c, s, -location - 1, t, 2, -1)
