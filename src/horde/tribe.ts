@@ -98,6 +98,8 @@ export function found(now: number) {
     waiting: 0,
     army: zeros(8),
     crew: zeros(7),
+    limits: Array<number>(7).fill(-1),
+    pin: null as { kind: 'build' | 'upgrade' | 'study'; index: number; level: number } | null,
     wounds: zeros(8),
     stock: [0, 0, 14, 0, 0, 0, 0],
     gold: 0,
@@ -393,27 +395,32 @@ export const recipes = [
 // Keep construction and meals viable even with a full shift of artisans.
 export function reserve(s: Tribe, k: number) {
   if (k === 2) return 2 * feast(s) + 4
-  const next = price(s, 0)
-  return k === 3 ? Math.max(8, next[3]) : Math.max(30, next[k])
+  const minimum = k === 3 ? 8 : 30
+  if (s.rooms[0] >= bunks.length - 1) return minimum
+  return Math.max(minimum, price(s, 0)[k])
 }
 export function output(s: Tribe, j: number) {
   const capacity = s.crew[j] ? s.crew[j] + s.upgrades[j + 1] + (j === 3 ? s.studies[6] : 0) : 0
   if (j < 3) return capacity * (1 + s.studies[0]) * (j === 2 ? 2 : 1)
   return Math.min(
-    capacity,
+    s.limits[j] < 0 ? capacity : Math.min(capacity, Math.max(0, s.limits[j] - s.stock[j])),
     ...recipes[j].map((qty, k) =>
       qty ? Math.max(0, Math.floor((s.stock[k] - reserve(s, k)) / qty)) : Infinity,
     ),
   )
 }
-function produce(s: Tribe) {
+function produce(s: Tribe, made?: number[]) {
   // The founder forages enough to recover from an empty pantry.
-  if (s.ticks % 5 === 0) s.stock[2]++
+  if (s.ticks % 5 === 0) {
+    s.stock[2]++
+    if (made) made[2]++
+  }
   for (let j = 0; j < 7; j++) {
     const count = output(s, j)
     if (!count) continue
     if (j >= 3) recipes[j].forEach((n, k) => (s.stock[k] -= n * count))
     s.stock[j] += count
+    if (made) made[j] += count
   }
   if (s.ticks % 10 === 0) {
     const need = feast(s)
@@ -521,9 +528,9 @@ export function forecast(s: Tribe, order = nextOrder(s)) {
         )
   return { damage, taken, tonic }
 }
-function tick(s: Tribe) {
+function tick(s: Tribe, made?: number[]) {
   s.ticks++
-  produce(s)
+  produce(s, made)
   s.damage = s.taken = 0
   if (s.rest || !s.patrol) {
     if (s.rest) s.rest--
@@ -622,6 +629,17 @@ export function lookout(s: Tribe) {
       won: !resting && copy.turn === 0 && copy.hp > 0,
     }
   })
+}
+// Forecast one supper cycle using the real patrol, recipes and intake.
+export function ledger(s: Tribe) {
+  const copy = structuredClone(s),
+    made = zeros(supplies.length)
+  for (let i = 0; i < 10; i++) tick(copy, made)
+  return made.map((n, k) => ({
+    made: n,
+    used: s.stock[k] + n - copy.stock[k],
+    net: copy.stock[k] - s.stock[k],
+  }))
 }
 export function settle(s: Tribe, now: number) {
   const count = Math.floor(Math.min(offlineLimit, Math.max(0, now - s.time)) / beat)

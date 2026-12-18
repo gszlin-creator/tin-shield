@@ -1,3 +1,4 @@
+import { pinButton, toggle, tracker, progress, stores, workshopOrder, limits, supplyNote } from './ledger'
 import { library, commandLink, tent } from './council'
 import { branchOf } from './discoveries'
 import * as w from './works'
@@ -115,7 +116,7 @@ function stageTop() {
               : tab === 1
                 ? page === 4
                   ? 'The Captain'
-                  : 'Under the Kettle'
+                  : 'Copper Kettle Inn'
                 : 'At the hearth') +
     '</b>' +
     small(tally()) +
@@ -139,7 +140,7 @@ function status() {
   if (tab === 2 && job >= 0)
     return title(
       g.work[job] + ' · ' + s.crew[job] + ' assigned',
-      s.crew[job] && !g.output(s, job) ? 'Waiting for supplies above the reserve' : g.stockLabel(s, job),
+      !g.output(s, job) ? supplyNote(s, job) : g.stockLabel(s, job),
     )
   if (tab)
     return title(
@@ -208,7 +209,7 @@ function ordersPanel() {
         ? 'Finish · no hit'
         : hit.down
           ? 'Defeat · −' + hit.taken + ' HP'
-          : 'Deal ' + hit.dealt + ' · Take ' + hit.taken
+          : 'Deal ' + hit.dealt + ' · ' + hit.hp + ' HP left'
       return btn((k ? 'counter' : 'brace') + due, label + small(result), s.order === k)
     }
     const move = g.routes[s.zone].signature || 'Heavy hit'
@@ -230,7 +231,7 @@ function ordersPanel() {
       turns
         .map(
           (t, i) =>
-            `<div class="turn ${t.down ? 'fatal' : t.heavy ? 'danger' : t.won ? 'finish' : ''}"><span>${['Next', 'Turn 2', 'Turn 3'][i]}</span><b>${t.resting ? 'Rest' : t.won ? 'Finish' : t.down ? 'Defeat' : t.heavy ? (s.order === 0 ? 'Brace' : s.order === 1 ? 'Counter' : g.orders[t.order]) : 'Attack'}</b><span>Deal ${t.dealt}<br>Take ${t.taken}</span></div>`,
+            `<div class="turn ${t.down ? 'fatal' : t.heavy ? 'danger' : t.won ? 'finish' : ''}"><span>${['Next', 'Turn 2', 'Turn 3'][i]}</span><b>${t.resting ? 'Rest' : t.won ? 'Finish' : t.down ? 'Defeat' : t.heavy ? (s.order === 0 ? 'Brace' : s.order === 1 ? 'Counter' : g.orders[t.order]) : 'Attack'}</b><span>Deal ${t.dealt}<br>Take ${t.taken}</span><small>${t.hp} HP left</small></div>`,
         )
         .join('') +
       '</div>'
@@ -331,6 +332,7 @@ function adventure() {
     `<div class="spread"><div><div class="eyebrow">${r.boss ? 'Boss' : 'Floor'} ${s.zone + 1} · ${r.dungeon}</div><h1>${r.name}</h1></div>${btn('map', 'Map')}</div>
  <div class="rail"><i style="width:${100 * Math.min(s.wins[s.zone] / g.goals[s.zone], 1)}%"></i></div>
  <div class="facts"><span>${g.has(s, s.zone) ? '✓ Cleared' : s.wins[s.zone] + ' / ' + g.goals[s.zone] + ' wins'}</span><span>${g.power(s)} power · ${g.guard(s)} guard</span></div>` +
+    tracker(s) +
     (s.contract >= 0
       ? action('abandon', 'End contract · ' + g.contracts[s.contract].name, g.contracts[s.contract].rule)
       : '') +
@@ -594,9 +596,9 @@ function tribe() {
         : 'The Chief leads for free. Use − to bring troops home. Wounded fighters return to their old jobs.',
     ) +
     action(
-      page ? 'tab2' : 'tab0',
-      page ? 'Visit the Den' : 'Return to patrol',
-      page ? 'Build and manage production' : 'View the warband',
+      page ? 'stores' : 'tab0',
+      page ? 'Den stores' : 'Return to patrol',
+      page ? 'Check production, usage and limits' : 'View the warband',
     )
   )
 }
@@ -633,7 +635,7 @@ function upgrade(i: number) {
   const portrait = (stage: number) =>
     `<div><canvas aria-hidden="true" width="384" height="128" data-gallery="${i}" data-level="${stage}"></canvas><small>${stage === tier ? 'Now' : 'Next'} · ${stage + 1}/5</small><b>${g.stageNames[i][stage]}</b></div>`
   return (
-    `<article class="project renovation" id="building${i > 3 ? i - 3 : '-site-' + i}"><b>${siteName(i)}</b><div class="compare">${portrait(tier)}${next ? '<span>→</span>' + portrait(tier + 1) : ''}</div>` +
+    `<article class="project renovation" id="building${i > 3 ? i - 3 : '-site-' + i}"><div class="projectName"><b>${siteName(i)}</b>${next ? pinButton(s, 'upgrade', i) : ''}</div><div class="compare">${portrait(tier)}${next ? '<span>→</span>' + portrait(tier + 1) : ''}</div>` +
     (next
       ? small(benefit) +
         materials([ore, oak, gold]) +
@@ -664,7 +666,7 @@ function construction() {
       s.front >= gate && s.stock[0] >= ore && s.stock[1] >= wood && s.gold >= gold && s.stock[3] >= steel
     const label = k ? 'Build ' + name : 'Expand to ' + g.bunks[s.rooms[0] + 1] + ' beds'
     return (
-      `<article class="project blueprint" id="building${k}"><div class="proposal"><i aria-hidden="true" class="sketch tier${sketch}" style="background-position:${(tile % 2) * 100}% ${Math.floor(tile / 2) * 20}%"></i><div><b>${name}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds · ' + s.waiting + ' waiting')}</div></div>` +
+      `<article class="project blueprint" id="building${k}"><div class="proposal"><i aria-hidden="true" class="sketch tier${sketch}" style="background-position:${(tile % 2) * 100}% ${Math.floor(tile / 2) * 20}%"></i><div><b>${name}</b>${small(k ? g.benefits[k] : g.beds(s) + ' beds · ' + s.waiting + ' waiting')}</div>${cap ? '' : pinButton(s, 'build', k)}</div>` +
       (cap
         ? '<em>✓ All 600 beds built</em>'
         : materials([ore, wood, gold, steel]) +
@@ -725,24 +727,7 @@ function den() {
   if (page === 4) return sub + tent(s)
   if (page === 3) return sub + hall(s)
   if (page === 1) return sub + construction()
-  if (page === 2)
-    return (
-      sub +
-      title('Stores', 'Provisions and craft materials') +
-      g.supplies
-        .map((x, k) =>
-          btn(
-            'job' + k,
-            icon(jobIcons[k]) +
-              x +
-              ' · ' +
-              num(s.stock[k]) +
-              small(g.work[k] + ' · +' + g.output(s, k) + ' per beat →'),
-          ),
-        )
-        .join('') +
-      tip('The tribe eats ' + g.feast(s) + ' food every 20 seconds. The Chief forages 1 every 10 seconds.')
-    )
+  if (page === 2) return sub + stores(s, jobIcons)
   const doors = ['Hearth', 'Mine', 'Yard', 'Pool', 'Forge', 'Kitchen', 'Still', 'Runes']
   return (
     sub +
@@ -776,6 +761,7 @@ function den() {
         action('page1', 'Expand the Den', 'Bunks, workshops and training')
       : steps() +
         units(false, [job]) +
+        workshopOrder(s, job) +
         (g.available(s, job + 1) ? upgrade(job + 1) : '') +
         tip(
           job >= 3
@@ -786,6 +772,7 @@ function den() {
                   .join(' · ')
             : 'Assign goblins here to produce ' + g.supplies[job] + ' while you adventure.',
         ) +
+        action('stores', 'Den stores', 'Forecast production and usage') +
         action('workers', 'All workers', 'Release goblins from other jobs')) +
     action('tab0', 'Back to the warband', g.field(s) + ' marching')
   )
@@ -985,7 +972,9 @@ function render(attack = false) {
     artKey = art
     if (!unfolded) animate(el('.window'), s, tab, job, attack)
   }
-  const menu = unfolded ? tapestry() : [adventure, tribe, den, hoard, research][tab]()
+  const menu = unfolded
+    ? tracker(s) + tapestry()
+    : (tab ? tracker(s) : '') + [adventure, tribe, den, hoard, research][tab]()
   if (previous !== menu) {
     refresh(section, menu)
     previous = menu
@@ -1027,7 +1016,44 @@ app.addEventListener('click', (e) => {
   if (!id) return
   const n = Number(id.match(/\d+/)?.[0])
   catchUp()
+  let scrollId = ''
   switch (id.replace(/\d+x?$/, '')) {
+    case 'pinbuild':
+      toggle(s, 'build', n)
+      break
+    case 'pinupgrade':
+      toggle(s, 'upgrade', n)
+      break
+    case 'pinstudy':
+      toggle(s, 'study', n)
+      break
+    case 'unpin':
+      s.pin = null
+      break
+    case 'tracked': {
+      const p = s.pin
+      if (!p) break
+      if (p.kind === 'study') {
+        branch = Math.max(0, branchOf(p.index))
+        go(4)
+        scrollId = 'leaf' + p.index
+      } else {
+        go(2, 1)
+        scrollId =
+          'building' + (p.kind === 'build' ? p.index : p.index > 3 ? p.index - 3 : '-site-' + p.index)
+      }
+      break
+    }
+    case 'stores':
+      go(2, 2)
+      break
+    case 'input':
+      go(2)
+      job = n
+      break
+    case 'limit':
+      if (job >= 3 && job < 7 && limits[n] !== undefined) s.limits[job] = limits[n]
+      break
     case 'discovery':
       branch = Math.max(0, branchOf(n))
       go(4)
@@ -1289,9 +1315,11 @@ app.addEventListener('click', (e) => {
       job = id.endsWith('x') ? n - 1 : n
       break
   }
+  if (s.pin && !progress(s)) s.pin = null
   save()
   pending = false
   render()
+  if (scrollId) document.getElementById(scrollId)?.scrollIntoView({ block: 'center' })
   if (id.startsWith('discovery')) document.getElementById('leaf' + n)?.scrollIntoView({ block: 'center' })
   if (id.startsWith('host'))
     document.getElementById('building' + (w.host[n] - 3))?.scrollIntoView({ block: 'start' })

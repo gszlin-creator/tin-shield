@@ -78,3 +78,9 @@ Each site has five panoramic paintings. Read the two-column sheets in site order
 Keep the lift on its own narrow margin. The brass hub belongs to the wooden crossbeam. The rope travels with the bucket and stays attached at the ring while the bucket sways. Keep passengers in view during the landing pauses. Freeze the whole assembly at the upper landing for reduced motion.
 
 The Hoard grows from a box of buttons and a stolen spoon to chests, pearls and a crown beneath golden arches. Keep the foreground open for the keeper and discoveries. Animate small glints on metal. Store permanent growth in campaign trophies so that buying a room never empties the vault.
+
+## Tribe at rest
+
+The gathering outside the Copper Kettle Inn uses the leisure plate. Read its 4 × 4 cells in pairs, in troop order. A Raider drinks, a Shield yawns, an Archer strums, a Shaman tends a light, a Hob eats, a Bugbear helps itself to honey, a Fomirelin smells a flower and a Lord laughs. Keep gestures on separate clocks with the seat and contact shadow planted. With reduced motion use the first illustration of each pair.
+
+The Chief sits in the middle. Reserve places by the fire for different folk before weighting additional onlookers by the roster. A mature crowd can show up to 32 companions. Place taller onlookers in the gaps and keep the front edge uneven. Combat formations and shoulder riders belong on patrol.

@@ -1,3 +1,4 @@
+import { pinButton } from './ledger'
 import * as g from './tribe'
 import { branches, discoveries, requirement } from './discoveries'
 import { action, btn, group, small, title, tip } from './markup'
@@ -31,7 +32,7 @@ function leaf(s: g.Tribe, k: number) {
               false,
               !!lock,
             )
-  return `<article class="leaf ${s.studies[k] ? 'learned' : ''}" id="leaf${k}"><b>${d.name}</b>${small(d.effect)}${s.studies[k] ? '<em>✓ Learned</em>' : link}</article>`
+  return `<article class="leaf ${s.studies[k] ? 'learned' : ''}" id="leaf${k}"><b>${d.name}</b>${small(d.effect)}${s.studies[k] ? '<em>✓ Learned</em>' : link + pinButton(s, 'study', k)}</article>`
 }
 export function library(s: g.Tribe, index: number) {
   const branch = branches[index]

@@ -3,7 +3,7 @@ import * as w from './works'
 import * as g from './tribe'
 
 const ranks = [
-  'I arrived in Kesh with one dry sock just as the crier announced a newly discovered dungeon beneath the city. Rooms at the Copper Kettle went up to six silver. The cellar, he said, was free.',
+  'I arrived in Kesh with one dry sock just as the crier announced a newly discovered dungeon beneath the city. Rooms at the Copper Kettle Inn went up to six silver. The cellar, he said, was free.',
   'Pip has moved in. He asked which half of the fire was his. I have drawn a line through the middle of it.',
   'Six of us now. We held a vote on whether to eat the last fish. The fish abstained.',
   'We have a marching song. Those who know the words march a safe distance ahead of those who know the tune.',
@@ -122,7 +122,7 @@ export function entries(s: g.Tribe) {
 export function chronicle(s: g.Tribe) {
   const all = entries(s)
   return (
-    '<div class="history"><h2>Notes from under the Kettle</h2><small>' +
+    '<div class="history"><h2>Notes from the Copper Kettle Inn</h2><small>' +
     all.length +
     (all.length === 1 ? ' entry' : ' entries') +
     ' in the Chief’s hand</small>' +

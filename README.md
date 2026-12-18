@@ -12,6 +12,8 @@ A single-player idle horde simulator in Kesh. You arrive in Kesh just as the tow
 4. Visit **Hoard → Hunt** to repeat a floor for rare ingredients. Forge a relic in **Craft**, then display it in **Shrine**. Each floor also has a permanent trophy.
 5. Raise the first standard under **Tribe → Warband → Captain** after floor 2. Visit **Den → Kin Hall** for Fen’s pact after floor 5. Open **Research** from the bottom bar to learn discoveries. The leaf counter opens **Chronicle**. Reset lives under **Research → Settings**.
 
+Use **Track** on a build, upgrade or discovery to follow its cost across pages. **Den → Stores** shows the next twenty seconds of supply and demand. Select a workshop supply to set a stock limit. [Read the interface study](docs/UI-RESEARCH.md).
+
 In **Research**, choose Industry, Military or Kin lab. Study either route to open the last discovery. You can come back for the other. After the Old Gate, Military’s Candle Choir lets you compare the next boss’s opening blows at Fen’s map table.
 
 Build the **Command tent** after floor 5 and open it under **Den → Rooms**. Hold waits for you to challenge a boss. Challenge attacks after a win on the preceding patrol when the tribe is fed, at 80% health or better, and enough fighters are marching. Choose extra fighters and a retry limit. Set **Tribe → Intake** separately for automatic recruitment and jobs.

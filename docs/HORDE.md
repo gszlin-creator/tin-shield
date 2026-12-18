@@ -103,3 +103,9 @@ Each branch has one foundation, two independent experiments and a final discover
 - Fen’s Military starts with Shield drills. Long march increases power. Stretcher drill recovers two more patients per Infirmary visit. War songs improves Balanced healing.
 - The Kin lab starts with Signal fires. Meet the relevant kin before learning Fen’s long reach or Winter coat. Marching hobs add one power each and bugbears gain four HP each. Pollen trials at the Still increase Tonic protection to 65%.
 - The optional Candle Choir field study requires Shield drills, the Old Gate and a Command tent. Compare the opening three beats from full health with the same standing tactic, supplies and current shrine. Where possible, show an owned pair with the fewest shelf changes alongside the active formation. Forecasts stop at victory or defeat. No items are moved or spent. Basic hazard advice remains free.
+
+## The steward's orders
+
+Den → Stores forecasts production and use over the next twenty seconds. Select a row to reach the job or the construction it needs. Workshops can hold 10 or 50 units, pause or run without a cap. These orders apply offline too. Pausing leaves the workers assigned. A full store never discards surplus. At 600 beds, workshops release the bunk budget and protect only 30 Copper, 30 Oak and 8 Steel plus the usual meal reserve. To free the workers, use the minus control. The last bunk expansion takes 18 Steel. If the Foundry is set to 10, raise the limit to 50 or Unlimited before saving up for it.
+
+Track follows a single construction stage or discovery. It reports the next prerequisite, then shortages, then readiness. Select the note to return or use × to drop it. Completion clears it. See [design evidence and examples](UI-RESEARCH.md).

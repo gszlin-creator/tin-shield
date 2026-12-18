@@ -11,6 +11,7 @@ import halls from './plates/halls.webp'
 import tokens from './plates/tokens.webp'
 import districts from './plates/districts.webp'
 import action from './plates/action.webp'
+import leisure from './plates/leisure.webp'
 import folk from './plates/folk.webp'
 import den from './plates/den.webp'
 import lands from './plates/lands.webp'
@@ -31,6 +32,7 @@ const sources = {
   tokens,
   districts,
   action,
+  leisure,
   folk,
   den,
   lands,
@@ -52,6 +54,7 @@ const grids: Record<Sheet, number[]> = {
   tokens: [4, 4],
   districts: [2, 4],
   action: [4, 4],
+  leisure: [4, 4],
   folk: [4, 4],
   den: [2, 4],
   lands: [2, 4],
@@ -95,7 +98,7 @@ function sheets(s: g.Tribe, tab: number, job: number): Sheet[] {
       'tokens',
       ...(g.field(s) > 1 || s.studies[5] ? (['folk', 'action'] as const) : []),
     ]
-  if (tab === 1) return ['standards', 'districts', 'props', 'march', 'folk', 'action']
+  if (tab === 1) return ['standards', 'districts', 'props', 'march', 'folk', 'leisure']
   if (tab === 3) return ['vault', 'works', 'folk', 'tokens']
   if (tab === 2 && job === 10) return ['halls', 'folk', 'action']
   if (tab === 4) return [s.rooms[4] ? 'districts' : 'den', 'props', 'march']
@@ -468,6 +471,53 @@ function combat(c: Brush, s: g.Tribe, t: number, elapsed: number) {
     }
   }
 }
+// A seated circle, then standing onlookers in the gaps. All coordinates are
+// ground contacts. Alternate whole poses without moving the feet or shadows.
+const circle = [297, 464, 170, 590, 76, 694, 374, 230, 535]
+const restSizes = [100, 100, 104, 109, 121, 136, 148, 119]
+function gathering(c: Brush, s: g.Tribe, t: number) {
+  const count = Math.min(s.pop - 1, [0, 5, 9, 14, 20, 26, 32][g.rank(s)])
+  const seated = Math.min(count, count < 7 ? count : count < 14 ? 6 : 9)
+  const assigned = crowd(s, count)
+  // Give each kind a place at the fire before filling the crowd by strength.
+  const roles = [...new Set(assigned), ...assigned.filter((role, i) => assigned.indexOf(role) !== i)]
+  // Alliance delegates also visit the fire before their first assignment.
+  for (const [index, visitor] of kin.entries())
+    if (s.kin[index] && !roles.slice(0, seated).includes(visitor.role)) {
+      const spare = roles.findIndex((k, j) => j < seated && roles.indexOf(k) !== j)
+      if (spare >= 0) roles[spare] = visitor.role
+      else if (roles.length < seated) roles.push(visitor.role)
+    }
+  standard(c, s.captain, 392, 207, 202)
+  if (!count) stamp(c, 'props', 1, 154, 213, 127)
+  const standing = count - seated
+  for (let j = standing - 1; j >= 0; j--) {
+    const lane = j % 10,
+      rear = j >= 10
+    const x = [390, 212, 550, 113, 649, 314, 472, 53, 709, 254][lane] + (rear ? (j < 20 ? 32 : -27) : 0)
+    const role = roles[seated + j] ?? (s.crew.some(Boolean) ? 8 + (j % 7) : 15)
+    const size = (heights[role] ?? 94) * (rear ? 0.87 : 1.06)
+    const y = (j >= 20 ? 157 : rear ? 176 : 196) + ((j * 7) % 9)
+    shadow(c, x, y, size)
+    stamp(c, 'folk', role, x, y, size, size, x > 385)
+  }
+  // The Chief always has a seat at the fire, including the first evening.
+  shadow(c, 386, 218, 116)
+  stamp(c, 'march', 5, 386, 218, 116)
+  for (let j = 0; j < seated; j++) {
+    const role = roles[j] ?? (j % 3 === 1 ? 1 : 0)
+    const x = circle[j],
+      y = [216, 211, 221, 218, 235, 233, 251, 250, 247][j]
+    const size = restSizes[role] * (j >= 6 ? 0.88 : standing ? 0.94 : 1)
+    const phase = (t * (0.15 + role * 0.009) + j * 0.381 + role * 0.13) % 1
+    const gesture = t > 0 && (phase > 0.7 || (role === 2 && phase > 0.31 && phase < 0.43))
+    shadow(c, x, y, size)
+    stamp(c, 'leisure', role * 2 + Number(gesture), x, y, size, size, x > 385)
+  }
+  if (seated < 7) fire(c, 420, 194, t)
+  if (s.pop >= 51) fire(c, 201, 54, t)
+  else if (s.pop >= 6) fire(c, 140, 174, t)
+}
 function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: number) {
   if (tab === 0 && s.patrol && !s.rest) return combat(c, s, t, k)
   if (tab === 0 || tab === 2) return room(c, s, job + 1, t)
@@ -480,24 +530,7 @@ function district(c: Brush, s: g.Tribe, tab: number, t: number, k: number, job: 
       if (s.pop > 1) stamp(c, 'folk', 0, 540, 228, heights[0])
       return
     }
-    if (s.rooms[5]) stamp(c, 'march', 7, 606, 182, 174)
-
-    standard(c, s.captain, 390, 220, 210)
-    const band = crowd(s, 9)
-    const count = Math.min(9, s.pop - 1)
-    for (let j = 0; j < count; j++) {
-      const role = band[j] ?? 15
-      const back = count > 5 && j < count - 5
-      const h = (heights[role] ?? 93) * (back ? 0.96 : 1.14)
-      const x = back ? 176 + j * 136 : 110 + (j - Math.max(0, count - 5)) * 133
-      const y = back ? 198 : 235
-      shadow(c, x, y, h)
-      stamp(c, t % 3 > 2.5 && j === 1 ? 'action' : 'folk', role, x + wave(t * 0.25 + j) * 5, y, h)
-    }
-    if (s.pop === 1) stamp(c, 'props', 1, 166, 214, 121)
-    if (s.pop < 6) fire(c, 554, 56, t)
-    if (s.pop >= 51) fire(c, 201, 54, t)
-    if (s.pop >= 6 && s.pop < 51) fire(c, 140, 174, t)
+    gathering(c, s, t)
   } else if (tab === 3) {
     treasureRoom(c, s, t)
   } else {

@@ -178,6 +178,18 @@ try {
       (await read()).studies.reduce((a, b) => a + b),
       10,
     )
+    await use('tab4')
+    await use('branch1')
+    await use('pinstudy3')
+    await use('tab2')
+    await use('page2')
+    await use('job3')
+    await use('limit1')
+    await p.reload()
+    assert.equal((await read()).limits[3],10)
+    await use('tracked')
+    await use('study3')
+    assert.equal((await read()).pin,null)
     assert.deepEqual(errors, [])
     console.log(
       width,

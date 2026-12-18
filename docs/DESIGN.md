@@ -54,3 +54,7 @@ Use one vertical document on phones, including wide touchscreens. Keep horizonta
 Follow [the release routine](../README.md). The fresh campaign test makes decisions every ten seconds and measures reachability. The browser warren test seeds late resources to inspect all 55 existing setting states, links and 52 original leaves. Also exercise the Kin Hall, standards, all three landmark purchases, crafting, display and a pinned patrol on a small phone and desktop. Repeat with a small phone, wide touch viewport and desktop. Measure callback timing separately from the painted cadence. Emulation cannot establish battery drain, real touch feel or sustained performance on a physical phone.
 
 The [earlier project archive](https://github.com/gszlin-creator/tin-shield/tree/1235e86/docs) preserves the prototype lore, art and balance sheets for reference.
+
+## Decisions across pages
+
+Follow the [interface research notes](UI-RESEARCH.md). Keep the current project within the scrolling page, below urgent battle orders. Use tabular figures for comparisons and a signed change so colour is optional. A supply should lead to the place where a player can change its production. Show the outcome of a combat order before committing, with arithmetic available in the expanded forecast.

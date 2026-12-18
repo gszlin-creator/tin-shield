@@ -1018,7 +1018,7 @@ header .token {
   font-weight: 700;
 }
 .action.gold,
-.project button:enabled,
+.project .pill:enabled,
 .training .pill {
   border-radius: 30px;
   border: 3px double #8d5518;
@@ -1440,7 +1440,7 @@ section .project {
   background-image: url(./plates/citadel.webp);
 }
 .proposal b,
-.renovation > b {
+.projectName b {
   font-size: 1.13rem;
   color: var(--blue);
 }
@@ -1473,12 +1473,12 @@ section .project {
 .relics button[aria-pressed='true'],
 .chapters .pill[aria-pressed='true'],
 .pill[aria-pressed='true']:not(.chapters *),
-.project button:enabled,
+.project .pill:enabled,
 .action.gold,
 .commission .pill:enabled,
 .training .pill,
 .contract button:enabled,
-.leaf button:enabled {
+.leaf .pill:enabled {
   isolation: isolate;
   position: relative;
   background: none;
@@ -1490,12 +1490,12 @@ section .project {
 :is(
   .pill[aria-pressed='true'],
   .relics button[aria-pressed='true'],
-  .project button:enabled,
+  .project .pill:enabled,
   .action.gold,
   .commission .pill:enabled,
   .training .pill,
   .contract button:enabled,
-  .leaf button:enabled
+  .leaf .pill:enabled
 ):before {
   content: '';
   position: absolute;
@@ -1508,12 +1508,12 @@ section .project {
 }
 /* Vermilion marks an action. A selected choice always keeps the lapis wash. */
 :is(
-    .project button:enabled,
+    .project .pill:enabled,
     .action.gold,
     .commission .pill:enabled,
     .training .pill,
     .contract button:enabled,
-    .leaf button:enabled
+    .leaf .pill:enabled
   ):not([aria-pressed='true']):before {
   background-position-y: 60%;
   filter: brightness(0.82) saturate(1.12);
@@ -1521,11 +1521,11 @@ section .project {
 :is(
     .pill[aria-pressed='true'],
     .action.gold,
-    .project button:enabled,
+    .project .pill:enabled,
     .commission .pill:enabled,
     .training .pill,
     .contract button:enabled,
-    .leaf button:enabled
+    .leaf .pill:enabled
   )
   small {
   color: var(--cream);
@@ -1665,4 +1665,100 @@ section .project {
 .relics button[aria-pressed='true'] small {
   color: var(--cream);
   text-decoration: underline;
+}
+.projectName,
+.tracking,
+.stockbook > *,
+.stockOrder {
+  display: flex;
+  align-items: center;
+}
+.projectName {
+  justify-content: space-between;
+}
+.bookmark {
+  color: var(--blue);
+  min-width: 74px;
+  font-size: 0.91rem;
+  font-weight: 800;
+  margin-left: auto;
+}
+.leaf .bookmark {
+  margin: auto;
+}
+.bookmark[aria-pressed='true'] {
+  color: var(--red);
+}
+.tracking {
+  background: linear-gradient(90deg, #d6973242, transparent);
+  border-block: 3px double var(--gold);
+}
+.tracking button {
+  font-weight: 800;
+  color: var(--blue);
+  padding: 5px 9px;
+}
+.tracking button:first-child {
+  flex: 1;
+  text-align: left;
+}
+.tracking button:last-child {
+  width: 44px;
+  font-size: 1.5rem;
+  color: var(--red);
+}
+.tracking small {
+  font-variant-numeric: tabular-nums;
+}
+.stockbook {
+  font-variant-numeric: tabular-nums;
+}
+.stockbook > * {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 15%);
+  text-align: right;
+  align-items: center;
+  padding: 8px 3px;
+  border-bottom: 1px solid #a16a2d88;
+}
+.stockbook > div {
+  color: var(--red);
+  font-weight: 800;
+  font-size: 0.87rem;
+  border-bottom: 3px double var(--gold);
+}
+.stockbook span:first-child,
+.stockbook small {
+  text-align: left;
+}
+.stockbook button span:first-child {
+  font-weight: 820;
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+.stockbook .token {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.stockbook small {
+  grid-column: 1/-1;
+  margin: 0 0 0 26px;
+}
+.stockOrder {
+  display: grid;
+  gap: 7px;
+}
+.stockOrder .choices .pill {
+  padding-inline: 3px;
+  font-size: 0.93rem;
+}
+.stockOrder .choices .pill:first-child {
+  flex: 1.7;
+}
+.turn small {
+  font-size: 0.83rem;
+  color: inherit;
 }

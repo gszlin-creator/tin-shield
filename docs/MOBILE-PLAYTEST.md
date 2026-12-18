@@ -1,5 +1,18 @@
 # Kesh mobile playtest
 
+## Stores and the Copper Kettle
+
+Two fresh 390 × 844 Chromium touch runs used the same accelerated clock and default unlimited workshops. Reproduce with `COMMAND_TENT=1 HOLD_GUARD=1 AUTO_JOBS=1 INVEST=1 PLAYTEST_CHROME=/usr/bin/chromium node scripts/playtest-gardens.mjs`.
+
+| Run | Mother of Rue cleared | Defeats | Population | Taps |
+| --- | ---: | ---: | ---: | ---: |
+| Stores with the old bunk reserve | 19m 54s | 7 | 490 | 500 |
+| Release the reserve at 600 beds | 17m 54s | 7 | 490 | 445 |
+
+Both reached 600 beds at the 11m 30s sample. The old Foundry had two Steel left, while the corrected one held 17. Keeping a budget for an impossible ninth expansion had delayed the Foundry and research. This is a single scripted route with a fixed start time. The result measures the reserve change. It cannot tell us whether a new player will find the controls faster.
+
+Separate checks covered returning to a tracked build and room upgrades at 320, 390 and 1200 pixels, plus a discovery and a saved stock order at 320 and 1280. At 320 pixels a full gathering showed visible variation across 18 samples and a still illustration with reduced motion. These checks use browser emulation.
+
 ## Captain, specialisation and relic comparison
 
 Each route began alone on the Wet Stairs with a fresh browser context. The same 390 × 844 Chromium touch harness used Balanced, Auto jobs and the same start time for the loot seed. Time advanced every 24 simulated seconds after opening while menu decisions took no simulated time. Each timestamp is the first observed checkpoint. These runs compare routes on one seed. They do not isolate each perk or measure human play time.
