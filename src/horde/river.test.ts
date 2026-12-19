@@ -179,3 +179,13 @@ it('records the fatal hit and clears the report after the rematch', () => {
   g.settle(s, 18000)
   expect(d.report(s)).toBe('')
 })
+
+it('quotes the new Outer Light rate per shipment and honours an older manifest', () => {
+  const s = port()
+  expect(r.quote(s, 5, 0, 3).gold).toBe(3990)
+  r.depart(s, g.feast(s))
+  s.river.trip!.gold = 2660
+  const loaded = g.restore(JSON.parse(JSON.stringify(s)))
+  g.settle(loaded, 3600000)
+  expect(loaded.gold - s.gold).toBe(2660)
+})

@@ -14,9 +14,11 @@ function journey(seed: number, fixed?: { style: number; mode: number }) {
   const style = fixed?.style ?? Math.floor(seed / 10)
   const helm = fixed ? 1 : seed % 2
   let cleared = 0
+  const milestones: { seconds: number; gold: number }[] = []
   for (let turn = 1; turn <= 2400; turn++) {
     g.settle(s, start + turn * g.beat)
     if (turn % cadence) continue
+    milestones[s.front] ??= { seconds: turn * 2, gold: s.gold }
     if (g.free(s) < 0 || Math.min(...s.stock) < 0 || s.pop > g.beds(s))
       throw Error('Invalid roster on turn ' + turn)
     g.recruit(s)
@@ -68,6 +70,8 @@ function journey(seed: number, fixed?: { style: number; mode: number }) {
   }
   return {
     front: s.front,
+    milestones,
+    outer: { seconds: s.ticks * 2, gold: s.gold },
     cleared,
     losses: s.losses,
     ports: s.river.visits.filter(Boolean).length,
@@ -97,4 +101,23 @@ it.each([0, 1, 2, 3])('drill %i can finish on Balanced across the same 60 starts
         crown: 1,
       })
     }
+})
+
+// Keep the same observation cadence as the pilot. No forced advances or grants.
+it('leaves room for late purchases without a long stall or runaway surplus', () => {
+  const runs = Array.from({ length: 50 }, (_, seed) => journey(seed))
+  const middle = (values: number[]) => values.sort((a, b) => a - b)[24]
+  const checkpoints = [7, 8, 11, 14, 17, 19, 20, 21].map((n) => {
+    const samples = runs.map((r) => (n === 21 ? r.outer : r.milestones[n]))
+    return {
+      floor: n === 21 ? 'Outer Light' : String(n),
+      seconds: middle(samples.map((s) => s.seconds)),
+      gold: middle(samples.map((s) => s.gold)),
+    }
+  })
+  if (import.meta.env.VITE_AUDIT_ECONOMY) console.table(checkpoints)
+  expect(checkpoints[2].seconds).toBeLessThan(540)
+  expect(checkpoints[7].seconds).toBeLessThan(1500)
+  expect(checkpoints[7].gold).toBeGreaterThan(1800)
+  expect(checkpoints[7].gold).toBeLessThan(9000)
 })

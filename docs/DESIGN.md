@@ -130,7 +130,7 @@ Unlock wider conflicts through evidence and capacity. A letter about the dispute
 
 Every field site presents a problem in the landscape. Attach two short actions to the existing Hold, Flank and Push controls. Give each action a troop affinity and a specialist who can substitute. Every untrained company must still be able to do the work. Keep raid costs in resident slots, including the Chief and any escort. A calling belongs to someone already present.
 
-Before departure show the actual time to finish each task with the selected troops. Let players compare two illustrated files, change one inline, choose local picks or recall their last types. Keep the navigation, order sequence and verb labels stable across widths. No dragging, timing window or colour-only instruction. On the order itself show current progress → forecast, damage and remaining resolve. Enemy counters and terrain work compete for the same turn. Use the same pure preview calculation for resolution. Recheck a 320 × 568 phone and a wide layout when adding longer names.
+Before departure show the actual time to finish each task with the selected troops. Let players compare two illustrated files, change one inline, restore the two largest lines with Main army or recall their last types. Keep the navigation, order sequence and verb labels stable across widths. No dragging, timing window or colour-only instruction. On the order itself show current progress → forecast, damage and remaining resolve. Enemy counters and terrain work compete for the same turn. Use the same pure preview calculation for resolution. Recheck a 320 × 568 phone and a wide layout when adding longer names.
 
 Layer translucent moving water, wind or debris on the painted scene. Thin it as the squad works, then remove it. Freeze motion under reduced motion preferences. The text announces the clear independently of the artwork. Keep orders available when the force has enough power to finish but the way is still blocked.
 
@@ -171,3 +171,10 @@ Put changes to task duration in the replacement choice, with the current and new
 Check a 320 × 568 siege as well as a full-height phone. All three orders and the reserve action should clear the dock on entry. On short phones the field hides the settlement header and duplicate caption during orders. Keep Find and Inspect accessible. Use real button bounds to verify this.
 
 Compare a fresh automatic route with taking the three Kesh raids on unlock. Keep scripted elapsed time separate from active player time. Recheck all two-type parties at each raid finale alongside the single-type audit and campaign tests. A terrain advantage should be legible before departure and measurable in the result.
+
+
+### Economy and party review
+
+Keep floor completion satisfying, with smaller, predictable repeat wages. Pay the full base bounty on the final required win. Quote the next payout in the treasury from the same calculation as victory, including Crown rounding, flat bonuses and charter. In-flight voyages keep their quoted fares. Use the milestone comparison in [the review log](REVIEW-LOOPS.md) when changing costs, especially when the captain and the next ship compete for gold.
+
+Let the player solve the terrain. Default to roster depth, keep manual picks, and show the headcount for a one-turn task alongside the current duration. Cap only the passive field guard from Shields beyond one third of deployed slots. Leave Hold and patrol guard alone.

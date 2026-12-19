@@ -74,3 +74,56 @@ These checks share builds and regression runs. A retained decision means that it
 ### Reproduce and interpret
 
 After building, set PLAYTEST_CHROME to a Chromium executable and run `node scripts/review-combat.mjs`. Set EARLY_RAIDS=1 for the alternate Kesh gate route. SHOTS optionally saves screenshots and a late browser checkpoint. Run the audits in the combat review separately. Local picks remains generous and the roster test favoured Shields. Even the revised build allowed a prepared, preview-led sweep. Further tuning should use human mistakes and time spent choosing, especially where the shipyard competes with the army for workers. The main route covers the campaign endpoints and one mixed political history. Alternate verdicts and political paths are covered by seeded tests.
+
+## Review 3 · economy, progression, Local picks and Shields
+
+Compared with 37803d4. These are twenty focused questions with grouped regression runs. The 50 adaptive pilots check in every 8–16 game seconds. Each column reports the 25th sorted observation independently. Gold is the balance before shopping at that check, after earlier spending. The pilots follow different purchase schedules as their balance changes. They sample a floor at the first check that sees it cleared.
+
+| Cleared | Old seconds | New seconds | Old gold | New gold |
+|---|---:|---:|---:|---:|
+| 7 | 220 | 224 | 115 | 116 |
+| 8 | 240 | 252 | 100 | 127 |
+| 11 | 464 | 504 | 577 | 339 |
+| 14 | 616 | 680 | 1,811 | 924 |
+| 17 | 828 | 868 | 5,158 | 1,990 |
+| 19 | 1,040 | 1,090 | 11,218 | 5,180 |
+| 20 | 1,140 | 1,164 | 12,695 | 6,212 |
+| Outer Light | 1,380 | 1,380 | 23,972 | 6,384 |
+
+1. **Opening.** Keep first-push gold through floor 11. Floor 7 moved by four seconds and one coin. Repeated farming still uses the new wages.
+2. **Clear reward.** The old curve paid the same for clearing a boss and coming back indefinitely. Keep the 480 final clear and pay 34 base for a rematch. Exercise victory and reload.
+3. **Approach.** Floor 19 alone used to pay 160 for each of 15 wins. Pay 88 for each lead-up win and 160 for the clear. Test the boundary on every floor. XP and recruitment are independent of this discount.
+4. **Fallback work.** The initial wage starting at five and growing by one per floor pushed floor 11 to 552 seconds. Double that step and cap ordinary wages at 24. Retest at 504 seconds.
+5. **Midgame alternatives.** A steeper temporary peak saved another four seconds at floor 11 but paid less on deeper repeats and took 12 seconds longer to reach the Outer Light. Keep the flat ceiling.
+6. **Bunks.** Higher tiers were cheap next to the floor 17 surplus. Raise only levels seven and eight to 590 and 1,040. The final mobile route still housed 600 at the Outer Light.
+7. **Crown.** Paying 300 to double boss gold repaid the investment on the next win. Charge 1,200 and add a quarter of base gold. All 50 adaptive and 240 fixed runs still acquired it.
+8. **Stacking.** Check rounding and bonus order. A repeat worth 34 gets eight from the Crown, then the Merchant charter brings it to 54 without flat bonuses. The same result survives reload.
+9. **River.** The last three fares escalated to 2,660 per run. Bring them to 363, 720 and 1,330. Check a three-run final quote of 3,990. Keep cargo, standing, crew, travel time and earlier fares.
+10. **Saved orders.** Preserve a voyage's agreed payment when loading. Tested a 2,660 manifest across an offline settlement and kept the existing once-only payment checks.
+11. **Shipyard.** On the first revised phone route the second upgrade waited for funds while materials were ready. With the revised fallback wage it moved from 618 to 546 seconds. The final ship still needed extra oak after clearing Kesh.
+12. **Treasury.** Show the next win, repeat or clear and the bonus breakdown in Supplies. Exclude seal contracts. Verify the gold button on fresh and late saves at widths 320, 390 and 1,366. A late repeat displayed 34 base plus eight Crown and two bonus for 44.
+13. **Idle income.** Replay the same established save over eight hours on both builds. The same 2,057 boss wins and city income yielded 2,079,634 gold before and 191,308 after. City income alone accounted for 100,800 on that save. Long absences still outpace finite purchases. Keep the offline window and treaty terms intact.
+14. **Automatic picks.** Even automatically matching just one task left the sample army with 94 resolve at the gate and 64 in the rain. Use the two largest lines by marching slots. The same army now finishes those sites at 58 and eight.
+15. **Manual teams.** Keep explicit choices through travel, including a short party. The mixed heavy default fills 11 of 12 slots in the test. Two small handpicked files can still leave with five. Verify recall and reset.
+16. **Task clarity.** Replace the generic four-slot suggestion with a fighter count. A one-turn task can take four Archers or two Bugbears depending on the task. Update Pip and exercise manual swaps on the phone.
+17. **Shield stacking.** Cutting every Shield's guard also penalised mixed parties. Compare passive limits at 25%, 33%, 40% and 50%. Pure Shields won 27, 28, 28 and 29 of 30 respectively. Use one third, keeping full passive value for four Shields in twelve slots. Confirm the eight points of passive Shield guard for eleven Shields plus Chief.
+18. **Active defence.** Retain Hold and patrol stats. Warn during deployment when the field cap applies. Recheck the full raid pair sweep and the single-type armies in the [combat notes](COMBAT-REVIEW.md#draft-and-shield-retest).
+19. **Political routes.** A mainstay plus one specialist lost eight of 32 campaign paths at sieges, where both tasks matter. Keep this distinction. With both specialists explicitly selected for sieges, all 32 combinations of mainstay, verdict and political path passed.
+20. **Full-route affordability.** A fresh 390 × 844 touch run using an accelerated clock reached floor 20 in 1,026 seconds with 2,393 gold, two defeats and 512 residents. It reached the Outer Light in 1,260 seconds with 3,085 gold, against 1,248 seconds and 28,171 gold previously. All 24 city encounters and one siege cleared, with 13 full-resolve finishes. One school needed a wait for supplies. Purchased both traditions in all three schools, won the three seals and lit the beacon at 2,120 seconds versus 2,108 before. Reload verified. The script made 695 taps including party changes. This measures game time under automation, excluding time spent reading and deciding.
+
+### Other routes and limits
+
+The 240 fixed runs use Balanced with four drills and three cargo modes. Each row includes 60 runs, using the 30th sorted value for each middle column. Every route obtained the Crown and reached all six ports.
+
+| Drill | Previous seconds | Revised seconds | Previous gold | Revised gold | Revised defeat range |
+|---|---:|---:|---:|---:|---:|
+| Reeds | 1328 | 1328 | 21074 | 5777 | 0–6 |
+| Lanterns | 1554 | 1616 | 22053 | 8175 | 0 |
+| Long paws | 1328 | 1344 | 26868 | 7264 | 0–5 |
+| Court | 1310 | 1344 | 28616 | 7498 | 0 |
+
+The lowest bank across these fixed runs was 3,037 gold. Lanterns remain safe and slow. Court also avoided losses under this policy but requires later recruits. Mobile waits and reserves depend on who is working, who is marching and when a voyage returns. Further price changes should check Lanterns and the second ship again. City income on the established save was 210 gold a minute. Avoid setting campaign prices around an overnight treasury.
+
+Reproduce the adaptive table with `VITE_AUDIT_ECONOMY=1 npm test -- src/horde/routes.test.ts`. Use the preceding review's Chromium commands for touch runs. The main script now chooses terrain teams using the actual swap buttons. See [the combat comparison](COMBAT-REVIEW.md#draft-and-shield-retest).
+
+A separate fresh touch run took Kesh raids at floors 7, 13 and 19. It cleared the bosses at 234, 666 and 1,050 game seconds with one patrol defeat. The final gate took five rounds and ended at 72 resolve with the default heavy lines and neither fast task. A specialist helps without becoming compulsory.

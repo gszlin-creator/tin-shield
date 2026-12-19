@@ -2,7 +2,7 @@
 // Cross two equal-budget parties with each raid site. Same army, captain and order policy.
 import { found } from '../src/horde/tribe'
 import { begin, issue, intent, preview } from '../src/horde/expeditions'
-import { grounds, draft } from '../src/horde/terrain'
+import { grounds, draft, routes } from '../src/horde/terrain'
 import assert from 'node:assert/strict'
 
 function run(i: number, picks: number[]) {
@@ -33,11 +33,22 @@ function run(i: number, picks: number[]) {
 const comparisons = [0, 3, 4, 5, 6, 7].map((i) => {
   const gate = run(i, [1, 0])
   const bridge = run(i, [5, 2])
-  const local = run(i, [])
+  const main = run(i, [])
+  const local = run(
+    i,
+    routes(i).map((r) => r[2]),
+  )
   assert.equal(gate.slots, 12)
   assert.equal(bridge.slots, 12)
   assert(local.hp > 0)
-  return { site: grounds[i][0], gate: gate.hp, bridge: bridge.hp, local: local.hp, localTurns: local.turns }
+  return {
+    site: grounds[i][0],
+    main: main.hp,
+    gate: gate.hp,
+    bridge: bridge.hp,
+    local: local.hp,
+    localTurns: local.turns,
+  }
 })
 console.table(comparisons)
 assert(comparisons.some((x) => x.gate > x.bridge))

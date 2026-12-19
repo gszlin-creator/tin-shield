@@ -143,3 +143,18 @@ The two-type sweep repeats with an upgraded settlement, for 336 trials altogethe
 The single-type stress test produced 118/144 raid, 45/48 warband and 36/48 siege victories by matching intent alone. Always pushing yielded 44/144, 28/48 and 0/48. Spending reserves whenever hurt still wastes turns against unfinished objectives. Shields won all 30 in the reserve-policy sample with 57.1 average resolve. Their reliability is a balance risk to watch alongside Local picks removing much of the drafting challenge. These results describe the test policies and seeded armies. They cannot predict a player's win rate.
 
 Run the three scripts with node_modules/.bin/vite-node using scripts/audit-terrain.ts, scripts/audit-raid-pairs.ts and scripts/audit-combat.ts. See [the review log](REVIEW-LOOPS.md) for the mobile journeys.
+
+## Draft and Shield retest
+
+Main army uses the two largest lines by slot cost. With 24 of each type in the audit this gives Fomirelins and Hobgoblins. The two local specialists must now be selected by hand. The table shows final resolve under the same task-first pilot in the third raid of each site. A zero means defeat.
+
+| Site | Main army | Shields + Raiders | Bugbears + Archers | Both local specialists |
+|---|---:|---:|---:|---:|
+| Kesh | 58 | 89 | 60 | 89 |
+| Highrook | 35 | 49 | 68 | 68 |
+| Khazdrum | 75 | 67 | 0 | 71 |
+| Stillwake | 57 | 24 | 18 | 55 |
+| Saltwick | 75 | 24 | 76 | 79 |
+| Ivara | 8 | 22 | 0 | 74 |
+
+A specialist can secure the crossing quickly. At Khazdrum the heavier pair still leaves with four more resolve. In the 336 pair trials, ten unupgraded pairs lost across three sites. Every upgraded pair could still clear with this policy. Matching intent alone in the single-type audit won 117/144 raids, 45/48 warband fights and 35/48 sieges. Pure Shields still led the reserve policy at 28/30 and 45.2 mean resolve. Lords and Hobgoblins followed on resolve at 39.9 and 39.2. The cap affects new deployments. In-progress fights retain their starting guard.

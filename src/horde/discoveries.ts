@@ -51,9 +51,9 @@ export const discoveries: Discovery[] = [
   },
   {
     name: 'Crown of Kesh',
-    effect: 'Double victory gold and lead as Goblin King.',
+    effect: 'Gain 25% more base patrol gold and lead as Goblin King.',
     floor: 20,
-    gold: 300,
+    gold: 1200,
     sigils: 15,
   },
   {

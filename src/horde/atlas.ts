@@ -66,7 +66,7 @@ const hints = [
   ],
   [
     'The lead line',
-    'Choose a front from the troops you have assigned. Only the chosen teams enter a raid. A warband or siege sends the full line. We remember your pick.',
+    'Choose a front from the troops you have assigned. Main army takes your two biggest lines. Swap to suit the ground. Only the chosen teams enter a raid. A warband or siege sends the full line. We remember your pick.',
   ],
   [
     'Footing',
@@ -231,7 +231,9 @@ function deployment(s: g.Tribe, i: number, m: Mode) {
             ' · ' +
             Math.ceil(3 / plan.speed[j]) +
             (plan.speed[j] === 3 ? ' turn' : ' turns') +
-            (plan.speed[j] < 3 ? ' · faster with 4 slots of ' + g.troops[role] : '') +
+            (plan.speed[j] < 3
+              ? ' · 1 turn with ' + Math.ceil(4 / g.slots[role]) + ' ' + g.troops[role]
+              : '') +
             (job ? ' · +4 ' + g.supplies[j] : ''),
         ) +
         '</div>',
@@ -301,14 +303,21 @@ function deployment(s: g.Tribe, i: number, m: Mode) {
     tasks +
     '</div>' +
     (job ? small('Keep 60 resolve to bring home the chosen materials.') : '') +
-    small(slots) +
+    small(slots + (!s.world.picks.length ? ' · Largest lines by slots' : ' · Your picks')) +
+    (canSwap ? small('Tap a team to swap. Compare turns before you march.') : '') +
+    ((raid ? counts : s.army)[1] * 3 > g.strength(raid ? { ...s, army: counts } : s)
+      ? small(
+          'Passive Shield guard stops growing at a third of the army’s slots.' +
+            (counts[1] ? ' Shields still improve Hold.' : ''),
+        )
+      : '') +
     group(choose) +
     options +
     (!raid && picks.length === 2 ? btn('reverseTeams', 'Switch positions') : '') +
     (!canSwap ? small('Assign another troop type in Tribe to swap teams.') : '') +
     (raid && plan.used < 10 ? small('Spare slots. Swap in a larger team or assign fighters in Tribe.') : '') +
     group([
-      btn('localTeams', 'Local picks', !s.world.picks.length),
+      btn('localTeams', 'Main army', !s.world.picks.length),
       btn(
         'lastTeams',
         'Use last party',

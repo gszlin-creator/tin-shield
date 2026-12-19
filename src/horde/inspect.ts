@@ -38,9 +38,34 @@ export function inspect(s: g.Tribe, k: number) {
       )
       .join('') +
     small('A heavy fighter brings helpers. They keep their places while the fighter heals.')
+  const pay = g.patrolPay(s)
   const supplies = () =>
     title('Treasury', s.gold + ' gold · ' + s.salvage + ' salvage') +
     small('Spend gold on construction and research. Salvage goes into relics and fittings.') +
+    (s.contract >= 0
+      ? small('Seal contracts replace the patrol payout.')
+      : title(
+          pay.left <= 0 ? 'Repeat patrol' : pay.left === 1 ? 'Floor clear' : 'Patrol win',
+          pay.total + ' gold',
+        ) +
+        small(
+          [
+            pay.base + ' base',
+            pay.crown ? '+' + pay.crown + ' Crown' : '',
+            pay.bonus ? '+' + pay.bonus + ' bonuses' : '',
+            s.charter === 0 ? '×1.3 charter' : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        ) +
+        (pay.left > 1
+          ? small(
+              pay.left +
+                ' wins to clear this floor. Final win pays ' +
+                g.routes[s.zone].reward +
+                ' base gold.',
+            )
+          : '')) +
     title('Next 20 seconds', 'Made − used = change') +
     g
       .ledger(s)

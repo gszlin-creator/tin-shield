@@ -63,18 +63,11 @@ export function draft(s: Tribe, i: number, m: Mode) {
   const w = s.world
   const escort = learned(s, w.escort) ? w.escort : -1
   const live = s.army.flatMap((n, k) => (n ? [k] : []))
-  const home = routes(i).map((r) => r[2])
-  const local = home.filter((k) => live.includes(k) && s.army[k] * slots[k] >= 2)
-  const depth = live.slice().sort((a, b) => s.army[b] * slots[b] - s.army[a] * slots[a])
-  // With two thin local files, keep one approach and fill the other team
-  // from the main army. Never override an explicit selection.
+  // The main army supplies the two largest lines by marching slots.
+  // Terrain matters to the forecast, never to automatic selection.
   const weight = (k: number) => s.army[k] * slots[k]
-  if (m === 'raid' && local.length === 2 && local.every((k) => weight(k) < 4) && weight(depth[0]) >= 4) {
-    local.sort((a, b) => weight(b) - weight(a)).pop()
-  }
-  const picks = [...new Set([...(w.picks ?? []), ...local, ...depth])]
-    .filter((k) => live.includes(k))
-    .slice(0, 2)
+  const depth = live.slice().sort((a, b) => weight(b) - weight(a))
+  const picks = [...new Set([...(w.picks ?? []), ...depth])].filter((k) => live.includes(k)).slice(0, 2)
   const counts = s.army.map(() => 0)
   let left = 11 - Number(escort >= 0)
   if (m === 'raid') {

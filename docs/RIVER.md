@@ -85,7 +85,7 @@ Keep port indices, drill destinations and saved leaf names stable. The river use
 
 ## Trade at the Chief’s Desk
 
-The laundress still offers 20 gold before bonuses. Base fares downstream are 63, 190, 435, 1,200 and 2,660 gold. The Outer Light takes 120 seconds with an ordinary crew. It returns lens glass as well as salvage and gold. All voyages keep their original manifest until arrival, even when letters, orders or equipment change.
+The laundress still offers 20 gold before bonuses. Base fares downstream are 63, 190, 363, 720 and 1,330 gold after rounding for standard single runs. An existing voyage keeps its original quote. The Outer Light takes 120 seconds with an ordinary crew. It returns lens glass as well as salvage and gold. All voyages keep their original manifest until arrival, even when letters, orders or equipment change.
 
 - **Orders** copies the selected port, batch size and mode. Browsing another port leaves that order alone. Stop finishes the current sailing. After each production beat, an idle boat with orders checks the route, cargo, free crew and supper again. Shortages pause dispatch. Reserve up to ten spare hands and 150 extra Food. Tracked construction protection holds its Copper, Oak and Steel back from automatic voyages and workshop inputs. Deliberate one-off purchases and departures remain under the Chief’s control.
 - **Crews** use standard deckhands by default. A pilot uses one extra hand for a 15% time saving. A broker uses one extra hand for a 25% base fare bonus. Bonuses from Kesh standing and local stamps add to the broker rate before letter and voyage modifiers.

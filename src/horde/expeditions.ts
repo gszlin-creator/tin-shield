@@ -41,6 +41,11 @@ export function blocked(s: g.Tribe, i: number, m: Mode) {
   const need = requirement(i, stage, m)
   return g.strength(s) < need ? 'Assign ' + (need - g.strength(s)) + ' more marching slots' : ''
 }
+// Shields cover at most one third of the marching slots with passive guard.
+// Their Hold bonus and the patrol formula are independent of this limit.
+export function fieldGuard(s: g.Tribe) {
+  return g.guard(s) - 2 * Math.max(0, s.army[1] - g.strength(s) / 3)
+}
 export function begin(s: g.Tribe, i: number, m: Mode) {
   if (blocked(s, i, m)) return false
   const w = s.world,
@@ -58,9 +63,10 @@ export function begin(s: g.Tribe, i: number, m: Mode) {
       ratio * 5 +
       Math.min(10, power * 1.6),
   )
+  const strength = g.strength(deployed)
   const guard = Math.min(
     7,
-    Number(g.active(deployed) === 1) * 2 + Math.round((g.guard(deployed) / g.strength(deployed)) * 4),
+    Number(g.active(deployed) === 1) * 2 + Math.round((fieldGuard(deployed) / strength) * 4),
   )
   const extra = i >= 3 ? 18 + stage * 15 + (i === 7 ? 15 : 0) : 0
   const max =

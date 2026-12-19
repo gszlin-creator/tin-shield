@@ -192,3 +192,31 @@ describe('The living record', () => {
     expect(s.leaves).toHaveLength(21)
   })
 })
+
+it('pays the last boss bounty once and applies the Crown before charter rounding', () => {
+  const s = g.found(0)
+  s.zone = s.front = 19
+  s.enemy = 1
+  const start = s.gold
+  expect(g.patrolPay(s).total).toBe(480)
+  g.settle(s, g.beat)
+  expect(s.gold - start).toBe(480)
+  expect(g.patrolPay(s, 19).total).toBe(34)
+  s.studies[5] = 1
+  s.charter = 0
+  expect(g.patrolPay(s, 19)).toMatchObject({ base: 34, crown: 8, total: 54 })
+  const loaded = g.restore(JSON.parse(JSON.stringify(s)))
+  expect(g.patrolPay(loaded, 19).total).toBe(54)
+})
+
+it('keeps opening goals intact and pays each later clear in full', () => {
+  const s = g.found(0)
+  g.routes.forEach(({ reward }, n) => {
+    if (n < 11) expect(g.patrolPay(s, n).base).toBe(reward)
+    else if (g.goals[n] > 1) expect(g.patrolPay(s, n).base).toBe(Math.round(0.55 * reward))
+    s.wins[n] = g.goals[n] - 1
+    expect(g.patrolPay(s, n).base).toBe(reward)
+    s.wins[n]++
+    expect(g.patrolPay(s, n).base).toBeLessThanOrEqual(reward)
+  })
+})

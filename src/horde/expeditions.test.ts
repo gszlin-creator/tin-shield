@@ -1,3 +1,4 @@
+import { routes } from './terrain'
 import { test, expect } from 'vitest'
 import * as g from './tribe'
 import * as x from './expeditions'
@@ -41,12 +42,17 @@ for (const path of [1, 2])
         f.decide(s, 0, 6)
         f.decide(s, 0, 8)
         for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
+          const local = routes(i).map((r) => r[2])
+          s.world.picks = [k, local.find((r) => r !== k)!]
           for (let z = 0; z < 3; z++) win(s, i, x.mode(i))
           if (i === 2) expect(f.decide(s, 2, fate)).toBe(true)
           if (i === 6) expect(f.decide(s, 6, 5)).toBe(true)
           if (i === 1 || i === 2) continue
           if (path === 1) expect(f.decide(s, i, 2)).toBe(true)
-          else win(s, i, 'siege')
+          else {
+            s.world.picks = local
+            win(s, i, 'siege')
+          }
           expect(s.world.cities[i].pact).toBe(path)
           expect(f.decide(s, i, 2)).toBe(false)
           expect(x.begin(s, i, 'siege')).toBe(false)

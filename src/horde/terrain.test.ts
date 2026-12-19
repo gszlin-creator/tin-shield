@@ -59,6 +59,7 @@ for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
 }
 test('Rally buys time but cannot open either objective. Both persist on reload.', () => {
   const s = home()
+  s.world.picks = [1, 0]
   s.world.cities[0].clears = 3
   expect(x.begin(s, 0, 'siege')).toBe(true)
   x.issue(s, 3)
@@ -80,18 +81,23 @@ test('An old save can finish a battle without retroactive tasks', () => {
   expect(s.world.cities[0].clears).toBe(1)
 })
 
-test('Local picks keep a full team when both local files are thin. Manual choices still win.', () => {
+test('Main army keeps the deepest lines across sites until the player chooses a specialist.', () => {
   const s = home()
   s.army[0] = s.army[1] = 2
   const local = draft(s, 0, 'raid')
-  expect(local.used).toBe(12)
-  expect(local.speed).toContain(2)
+  expect(local.used).toBe(11)
+  expect(local.speed).toEqual([1, 1])
+  expect(local.picks).toEqual([6, 4])
+  expect(draft(s, 3, 'raid').picks).toEqual(local.picks)
+  s.world.picks = [1, 4]
+  expect(draft(s, 0, 'raid').speed).toEqual([2, 1])
   s.world.picks = [1, 0]
   expect(draft(s, 0, 'raid').used).toBe(5)
 })
 
 test('Carapace stops the enemy but leaves the hazard until the party secures a route', () => {
   const s = home()
+  s.world.picks = [1, 0]
   s.shrine[1] = 21
   x.begin(s, 0, 'raid')
   const f = s.world.fight!
@@ -127,4 +133,15 @@ test('A partial shaman team reports the actual whole resolve restored', () => {
   x.issue(s, 1)
   expect(f.hp).toBe(70 - v.taken + v.heal)
   expect(f.log).toContain('healed 3')
+})
+
+test('Only excess Shield guard is capped in the field', () => {
+  const s = home()
+  s.army.fill(0)
+  s.army[1] = 11
+  expect(g.guard(s)).toBe(22)
+  expect(x.fieldGuard(s)).toBeCloseTo(8)
+  s.army[0] = 7
+  s.army[1] = 4
+  expect(x.fieldGuard(s)).toBe(g.guard(s))
 })

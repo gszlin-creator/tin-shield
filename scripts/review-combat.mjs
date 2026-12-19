@@ -414,6 +414,35 @@ try {
         await tap('calling2')
         await tap('returnHere')
       }
+      // Pick teams for the two tasks through the same controls as a player.
+      const names = [
+        'Raiders',
+        'Shields',
+        'Archers',
+        'Shamans',
+        'Hobgoblins',
+        'Bugbears',
+        'Fomirelins',
+        'Goblin Lords',
+      ]
+      const preferred = [
+        [1, 0],
+        [2, 0],
+        [7, 4],
+        [5, 2],
+        [0, 6],
+        [3, 6],
+        [4, 5],
+        [7, 3],
+      ][i]
+      for (const role of preferred) {
+        const teams = await p.locator('button[data-id="swap0"],button[data-id="swap1"]').allInnerTexts()
+        if (teams.some((t) => t.includes(names[role]))) continue
+        const slot = teams.findIndex((t) => !preferred.some((k) => t.includes(names[k])))
+        assert.ok(slot >= 0, teams.join(' '))
+        await tap('swap' + slot)
+        await tap('selectRole' + role)
+      }
       for (let j = (await read()).world.cities[i].clears; j < 3; j++) await battle(i)
       if (i === 6) await tap('cityChoice5')
       if (i === 1) {

@@ -356,7 +356,7 @@ export function applyStaffing(s: Tribe, limit = free(s)) {
 export function price(s: Tribe, j: number) {
   if (j) return costs[j]
   const k = s.rooms[0] + 1
-  return [4 * k * k, 6 * k * k, 10 * k * k, Math.max(0, k - 2) * 3, 0]
+  return [4 * k * k, 6 * k * k, 10 * k * k + 100 * Math.max(0, k - 6) ** 2, Math.max(0, k - 2) * 3, 0]
 }
 export function build(s: Tribe, j: number) {
   if (!costs[j] || s.rooms[j] >= (j ? 1 : bunks.length - 1)) return
@@ -510,6 +510,22 @@ export const regroup = (s: Tribe) => (s.rest ? Math.max(s.rest, s.drills.wait ? 
 function heal(s: Tribe, n: number) {
   s.hp = Math.min(maxHP(s), s.hp + n)
 }
+// The last win pays the full bounty. Once the floor is cleared, it pays
+// patrol wages even if the player leaves and comes back.
+export function patrolPay(s: Tribe, n = s.zone) {
+  const reward = routes[n].reward
+  const left = goals[n] - s.wins[n]
+  const base =
+    left <= 0
+      ? Math.min(reward, Math.min(5 + 2 * n, 24) + (routes[n].boss ? 10 : 0))
+      : left === 1 || n < 11
+        ? reward
+        : Math.round(reward * 0.55)
+  const crown = s.studies[5] ? Math.floor(base / 4) : 0
+  const bonus = heroes.watch(s, 'gold per win') + boon(s, 'gold per win')
+  const total = Math.floor((base + crown + bonus) * (s.charter === 0 ? 1.3 : 1))
+  return { base, crown, bonus, total, left }
+}
 function victory(s: Tribe) {
   if (s.drills.loss?.zone === s.zone) s.drills.loss = null
   if (s.contract >= 0) {
@@ -522,11 +538,8 @@ function victory(s: Tribe) {
   }
   const n = s.zone,
     r = routes[n],
+    paid = patrolPay(s, n).total,
     first = ++s.wins[n] === goals[n]
-  const paid = Math.floor(
-    ((1 + s.studies[5]) * r.reward + heroes.watch(s, 'gold per win') + boon(s, 'gold per win')) *
-      (s.charter === 0 ? 1.3 : 1),
-  )
   s.gold += paid
   const foundRare = w.scavenge(s, n)
   s.xp += Math.max(1, r.reward + boon(s, 'base XP'))
@@ -557,7 +570,7 @@ function victory(s: Tribe) {
       (stew ? 12 + 12 * s.studies[7] : 0),
   )
   s.last = first
-    ? r.name + ' cleared · ' + treasures[n].name
+    ? r.name + ' cleared · +' + paid + ' gold · ' + treasures[n].name
     : n === 0 && s.wins[0] === 1
       ? 'Pip joined! Give your first recruit a job.'
       : r.enemy + ' · +' + paid + ' gold'

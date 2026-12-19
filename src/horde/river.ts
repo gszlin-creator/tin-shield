@@ -236,7 +236,7 @@ export function quote(s: Tribe, i = s.river.selected, mode = s.river.mode, count
   stock[p.goods] += p.load * count
   const rate =
     1 + 0.1 * Math.min(3, r.stamps[i]) + 0.05 * Math.min(6, standing(s)) + (r.specialist === 2 ? 0.25 : 0)
-  const base = p.gold * [1, 1.4, 2, 3, 5, 7][i] * rate * (c[3] === 0 ? 1.2 : 1)
+  const base = p.gold * [1, 1.4, 2, 2.5, 3, 3.5][i] * rate * (c[3] === 0 ? 1.2 : 1)
   const gold = (Math.round(base * (mode === 1 ? 0.6 : mode === 2 ? 0.75 : 1)) + (c[0] === 0 ? 15 : 0)) * count
   const scrap = (p.scrap * (mode === 1 ? 2 : 1) + (c[1] === 0 ? 4 : 0)) * count
   const every = c[3] === 1 ? 2 : 3
